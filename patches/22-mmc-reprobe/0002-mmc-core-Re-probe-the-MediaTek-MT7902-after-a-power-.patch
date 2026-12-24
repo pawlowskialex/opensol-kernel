@@ -1,0 +1,45 @@
+From a90305be33d8cbcc37bf68f1ba98641ed87a191a Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Thu, 17 Dec 2026 15:59:40 +0000
+Subject: [PATCH] mmc: core: Re-probe the MediaTek MT7902 after a power cut
+
+When the MT7902 Wi-Fi/Bluetooth combo card loses power in system
+suspend, Wi-Fi firmware loaded again from the driver's resume path
+runs for a second or two and then trips its watchdog, while a fresh
+probe always works. Re-probe the card instead of resuming it in that
+case. The card's ID is 0x7902, as its Wi-Fi function's (mt7921s
+matches that); SDIO_DEVICE_ID_MEDIATEK_MT7902 (0x790a) is the ID of
+its Bluetooth function.
+
+Tested on a Daylight DC-1 (MT8781 with an MT7902 on SDIO, host without
+keep-power-in-suspend): Wi-Fi passes traffic again 7.6-7.9 s after
+resume, Bluetooth comes back, and suspend no longer pays the ~27 mA
+the powered card draws.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/mmc/core/quirks.h | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/drivers/mmc/core/quirks.h b/drivers/mmc/core/quirks.h
+index 98cb680e3..99825d1a8 100644
+--- a/drivers/mmc/core/quirks.h
++++ b/drivers/mmc/core/quirks.h
+@@ -187,6 +187,14 @@ static const struct mmc_fixup __maybe_unused mmc_ext_csd_fixups[] = {
+ 
+ 
+ static const struct mmc_fixup __maybe_unused sdio_fixup_methods[] = {
++	/*
++	 * MT7902: the Wi-Fi firmware hangs when reloaded after a power cut.
++	 * 0x7902 is the card (and its Wi-Fi function, see mt7921/sdio.c);
++	 * SDIO_DEVICE_ID_MEDIATEK_MT7902 (0x790a) is its Bluetooth function.
++	 */
++	SDIO_FIXUP(SDIO_VENDOR_ID_MEDIATEK, 0x7902,
++		   add_quirk, MMC_QUIRK_REPROBE_AFTER_POWER_LOSS),
++
+ 	SDIO_FIXUP(SDIO_VENDOR_ID_TI_WL1251, SDIO_DEVICE_ID_TI_WL1251,
+ 		   add_quirk, MMC_QUIRK_NONSTD_FUNC_IF),
+ 
+-- 
+2.47.3
+

@@ -1,0 +1,183 @@
+From a83b98927122bf338f94a87a1617c946070b400a Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:44 +0000
+Subject: [PATCH] media: mediatek: vcodec: Support decoders without a
+ coprocessor
+
+So far every MediaTek decoder is driven through firmware on a VPU or
+SCP coprocessor. MT6789 has no such firmware: its decoder is to be
+programmed by the kernel.
+
+Add a firmware type for that case, which loads nothing and refuses
+IPI traffic, and let the platform data select it. Drop the Kconfig
+dependency on a coprocessor driver accordingly.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../media/platform/mediatek/vcodec/Kconfig    |  2 +-
+ .../mediatek/vcodec/common/mtk_vcodec_fw.c    | 70 +++++++++++++++++++
+ .../mediatek/vcodec/common/mtk_vcodec_fw.h    |  1 +
+ .../vcodec/decoder/mtk_vcodec_dec_drv.c       |  6 +-
+ .../vcodec/decoder/mtk_vcodec_dec_drv.h       |  2 +
+ 5 files changed, 78 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/media/platform/mediatek/vcodec/Kconfig b/drivers/media/platform/mediatek/vcodec/Kconfig
+index bc8292232..61e996fa0 100644
+--- a/drivers/media/platform/mediatek/vcodec/Kconfig
++++ b/drivers/media/platform/mediatek/vcodec/Kconfig
+@@ -11,7 +11,6 @@ config VIDEO_MEDIATEK_VCODEC
+ 	depends on MTK_IOMMU || COMPILE_TEST
+ 	depends on VIDEO_DEV
+ 	depends on ARCH_MEDIATEK || COMPILE_TEST
+-	depends on VIDEO_MEDIATEK_VPU || MTK_SCP
+ 	# The two following lines ensure we have the same state ("m" or "y") as
+ 	# our dependencies, to avoid missing symbols during link.
+ 	depends on VIDEO_MEDIATEK_VPU || !VIDEO_MEDIATEK_VPU
+@@ -31,6 +30,7 @@ config VIDEO_MEDIATEK_VCODEC
+ 
+ 	  Note that support for MT8173 requires VIDEO_MEDIATEK_VPU to
+ 	  also be selected. Support for MT8183 depends on MTK_SCP.
++	  MT6789's decoder needs neither.
+ 
+ 	  To compile this driver as modules, choose M here: the
+ 	  modules will be called mtk-vcodec-dec and mtk-vcodec-enc.
+diff --git a/drivers/media/platform/mediatek/vcodec/common/mtk_vcodec_fw.c b/drivers/media/platform/mediatek/vcodec/common/mtk_vcodec_fw.c
+index 08949b08f..cb70b9492 100644
+--- a/drivers/media/platform/mediatek/vcodec/common/mtk_vcodec_fw.c
++++ b/drivers/media/platform/mediatek/vcodec/common/mtk_vcodec_fw.c
+@@ -4,6 +4,74 @@
+ #include "../encoder/mtk_vcodec_enc_drv.h"
+ #include "mtk_vcodec_fw_priv.h"
+ 
++/*
++ * Hardware programmed by the kernel itself: nothing to load or talk to. Its
++ * decoders support sizes beyond full HD.
++ */
++static int mtk_vcodec_fw_none_load_firmware(struct mtk_vcodec_fw *fw)
++{
++	return 0;
++}
++
++static unsigned int mtk_vcodec_fw_none_get_vdec_capa(struct mtk_vcodec_fw *fw)
++{
++	return 0;
++}
++
++static unsigned int mtk_vcodec_fw_none_get_venc_capa(struct mtk_vcodec_fw *fw)
++{
++	return 0;
++}
++
++static void *mtk_vcodec_fw_none_map_dm_addr(struct mtk_vcodec_fw *fw, u32 addr)
++{
++	return NULL;
++}
++
++static int mtk_vcodec_fw_none_ipi_register(struct mtk_vcodec_fw *fw, int id,
++					   mtk_vcodec_ipi_handler handler,
++					   const char *name, void *priv)
++{
++	return -ENODEV;
++}
++
++static int mtk_vcodec_fw_none_ipi_send(struct mtk_vcodec_fw *fw, int id, void *buf,
++				       unsigned int len, unsigned int wait)
++{
++	return -ENODEV;
++}
++
++static void mtk_vcodec_fw_none_release(struct mtk_vcodec_fw *fw)
++{
++	kfree(fw);
++}
++
++static const struct mtk_vcodec_fw_ops mtk_vcodec_fw_none_ops = {
++	.load_firmware = mtk_vcodec_fw_none_load_firmware,
++	.get_vdec_capa = mtk_vcodec_fw_none_get_vdec_capa,
++	.get_venc_capa = mtk_vcodec_fw_none_get_venc_capa,
++	.map_dm_addr = mtk_vcodec_fw_none_map_dm_addr,
++	.ipi_register = mtk_vcodec_fw_none_ipi_register,
++	.ipi_send = mtk_vcodec_fw_none_ipi_send,
++	.release = mtk_vcodec_fw_none_release,
++};
++
++static struct mtk_vcodec_fw *mtk_vcodec_fw_none_init(struct platform_device *pdev,
++						     enum mtk_vcodec_fw_use fw_use)
++{
++	struct mtk_vcodec_fw *fw;
++
++	fw = kzalloc_obj(*fw);
++	if (!fw)
++		return ERR_PTR(-ENOMEM);
++
++	fw->type = NO_FW;
++	fw->ops = &mtk_vcodec_fw_none_ops;
++	fw->pdev = pdev;
++	fw->fw_use = fw_use;
++	return fw;
++}
++
+ struct mtk_vcodec_fw *mtk_vcodec_fw_select(void *priv, enum mtk_vcodec_fw_type type,
+ 					   enum mtk_vcodec_fw_use fw_use)
+ {
+@@ -19,6 +87,8 @@ struct mtk_vcodec_fw *mtk_vcodec_fw_select(void *priv, enum mtk_vcodec_fw_type t
+ 		return mtk_vcodec_fw_vpu_init(priv, fw_use);
+ 	case SCP:
+ 		return mtk_vcodec_fw_scp_init(priv, fw_use);
++	case NO_FW:
++		return mtk_vcodec_fw_none_init(plat_dev, fw_use);
+ 	default:
+ 		dev_err(&plat_dev->dev, "Invalid vcodec fw type");
+ 		return ERR_PTR(-EINVAL);
+diff --git a/drivers/media/platform/mediatek/vcodec/common/mtk_vcodec_fw.h b/drivers/media/platform/mediatek/vcodec/common/mtk_vcodec_fw.h
+index 300363a40..1d36972c1 100644
+--- a/drivers/media/platform/mediatek/vcodec/common/mtk_vcodec_fw.h
++++ b/drivers/media/platform/mediatek/vcodec/common/mtk_vcodec_fw.h
+@@ -14,6 +14,7 @@ struct mtk_vcodec_enc_dev;
+ enum mtk_vcodec_fw_type {
+ 	VPU,
+ 	SCP,
++	NO_FW,
+ };
+ 
+ enum mtk_vcodec_fw_use {
+diff --git a/drivers/media/platform/mediatek/vcodec/decoder/mtk_vcodec_dec_drv.c b/drivers/media/platform/mediatek/vcodec/decoder/mtk_vcodec_dec_drv.c
+index 937f9e77a..c0684580f 100644
+--- a/drivers/media/platform/mediatek/vcodec/decoder/mtk_vcodec_dec_drv.c
++++ b/drivers/media/platform/mediatek/vcodec/decoder/mtk_vcodec_dec_drv.c
+@@ -381,8 +381,10 @@ static int mtk_vcodec_probe(struct platform_device *pdev)
+ 	}
+ 
+ 	dev->vdec_pdata = of_device_get_match_data(&pdev->dev);
+-	if (!of_property_read_u32(pdev->dev.of_node, "mediatek,vpu",
+-				  &rproc_phandle)) {
++	if (dev->vdec_pdata->fw_less) {
++		fw_type = NO_FW;
++	} else if (!of_property_read_u32(pdev->dev.of_node, "mediatek,vpu",
++					 &rproc_phandle)) {
+ 		fw_type = VPU;
+ 	} else if (!of_property_read_u32(pdev->dev.of_node, "mediatek,scp",
+ 					 &rproc_phandle)) {
+diff --git a/drivers/media/platform/mediatek/vcodec/decoder/mtk_vcodec_dec_drv.h b/drivers/media/platform/mediatek/vcodec/decoder/mtk_vcodec_dec_drv.h
+index c9d27534c..daf43d847 100644
+--- a/drivers/media/platform/mediatek/vcodec/decoder/mtk_vcodec_dec_drv.h
++++ b/drivers/media/platform/mediatek/vcodec/decoder/mtk_vcodec_dec_drv.h
+@@ -107,6 +107,7 @@ struct vdec_pic_info {
+  *
+  * @is_subdev_supported: whether support parent-node architecture(subdev)
+  * @uses_stateless_api: whether the decoder uses the stateless API with requests
++ * @fw_less: the kernel programs the hardware; no VPU or SCP firmware
+  */
+ struct mtk_vcodec_dec_pdata {
+ 	void (*init_vdec_params)(struct mtk_vcodec_dec_ctx *ctx);
+@@ -128,6 +129,7 @@ struct mtk_vcodec_dec_pdata {
+ 
+ 	bool is_subdev_supported;
+ 	bool uses_stateless_api;
++	bool fw_less;
+ };
+ 
+ /**
+-- 
+2.47.3
+

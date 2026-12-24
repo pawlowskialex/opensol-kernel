@@ -1,0 +1,28 @@
+From 5f25c49a9f9bef351656e1cd08857ad76c8ddc08 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Fri, 13 Nov 2026 02:14:35 +0000
+Subject: [PATCH 06/20] dt-bindings: display: mediatek: aal: Add MT6789
+
+Add the MT6789 adaptive ambient light processor, which is compatible
+with the MT8183 one.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../devicetree/bindings/display/mediatek/mediatek,aal.yaml       | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/display/mediatek/mediatek,aal.yaml b/Documentation/devicetree/bindings/display/mediatek/mediatek,aal.yaml
+index 4bbea72b2..0ecc95627 100644
+--- a/Documentation/devicetree/bindings/display/mediatek/mediatek,aal.yaml
++++ b/Documentation/devicetree/bindings/display/mediatek/mediatek,aal.yaml
+@@ -37,6 +37,7 @@ properties:
+           - const: mediatek,mt8173-disp-aal
+       - items:
+           - enum:
++              - mediatek,mt6789-disp-aal
+               - mediatek,mt8186-disp-aal
+               - mediatek,mt8188-disp-aal
+               - mediatek,mt8192-disp-aal
+-- 
+2.47.3
+

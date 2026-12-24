@@ -1,0 +1,53 @@
+From ecc31c55ff8647c6ad0a79f887b2f7f87e7965bd Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:34 +0000
+Subject: [PATCH] dt-bindings: input: hid-over-i2c: Document the reset GPIO
+
+i2c-hid-of has handled a reset GPIO and a delay after releasing it for
+a long time, but the binding never described them, so boards that need
+to release a reset line cannot pass dtbs_check. The driver reads the
+delay as post-reset-deassert-delay-ms and says of it: "this MUST not
+be used in devicetree files without first adding it to the DT
+bindings". Document both, the delay only together with the GPIO.
+
+Chip-specific bindings with the timing in a driver (as for
+elan,ekth6915) don't fit here: the pen controller on the Daylight
+DC-1 reports only a generic HID descriptor, and nothing names its
+chip.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../devicetree/bindings/input/hid-over-i2c.yaml        | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/input/hid-over-i2c.yaml b/Documentation/devicetree/bindings/input/hid-over-i2c.yaml
+index 138caad96..e4e2c305b 100644
+--- a/Documentation/devicetree/bindings/input/hid-over-i2c.yaml
++++ b/Documentation/devicetree/bindings/input/hid-over-i2c.yaml
+@@ -50,6 +50,13 @@ properties:
+     description: Time required by the device after enabling its regulators
+       or powering it on, before it is ready for communication.
+ 
++  post-reset-deassert-delay-ms:
++    description: Time required by the device after its reset has been
++      deasserted, before it is ready for communication.
++
++  reset-gpios:
++    maxItems: 1
++
+   touchscreen-inverted-x: true
+ 
+   touchscreen-inverted-y: true
+@@ -67,6 +74,9 @@ required:
+   - reg
+   - interrupts
+ 
++dependencies:
++  post-reset-deassert-delay-ms: [ reset-gpios ]
++
+ additionalProperties: false
+ 
+ examples:
+-- 
+2.47.3
+

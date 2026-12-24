@@ -1,0 +1,14 @@
+MT6789 (CHAIN-LOADED BY LK)
+M:	Alex Pawlowski <pawlowski.alx@gmail.com>
+S:	Maintained
+F:	arch/arm/dts/mt8781-daylight-dc1-u-boot.dtsi
+F:	arch/arm/include/asm/arch-mediatek/mt6789.h
+F:	arch/arm/mach-mediatek/mt6789/
+F:	board/mediatek/mt6789/
+F:	configs/daylight_dc1_defconfig
+F:	doc/board/mediatek/daylight-dc1.rst
+F:	drivers/button/button-mtk-keypad.c
+F:	drivers/button/button-mtk-pmic.c
+F:	drivers/clk/mediatek/clk-mt6789.c
+F:	drivers/pinctrl/mediatek/pinctrl-mt6789.c
+F:	include/configs/mt6789.h

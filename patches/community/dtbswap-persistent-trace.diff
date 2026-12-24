@@ -1,0 +1,109 @@
+--- main.c.orig	2026-11-13 13:18:40
++++ main.c	2026-11-13 13:18:40
+@@ -142,11 +142,82 @@
+ 		fill_rows(BAR_GAP + i * (BAR_H + BAR_GAP), BAR_H, BLACK);
+ }
+ 
++/*
++ * DEBUG ONLY (opensol tracing, docs/tracing.md): a persistent breadcrumb in
++ * the last 64 KiB of debug-met@9f670000. That reservation is nomap in every
++ * kernel we boot and LK leaves it alone, so the record survives the reset
++ * after a failed boot and the proven slot can read it via /dev/mem. It
++ * answers: did LK jump to us (count), how far did we get (step), and did the
++ * kernel and dtb LK decompressed for us reach DRAM intact (sums; the host
++ * compares them with the same sums of the files that were packed).
++ */
++#define PT_PA		0x9fe60000UL
++#define PT_MAGIC	0x4254534fu	/* "OSTB" */
++struct ptrace {
++	u32 magic, count, step, el;
++	u64 sctlr, vbar, t_entry, t_jump;
++	u64 sum_src, sum_dst, sum_dtb, lk_fdt;
++	u32 kern_len, dtb_len, cntfrq, done;
++};
++static volatile struct ptrace *const pt = (volatile struct ptrace *)PT_PA;
++
++static u64 cntpct(void)
++{
++	u64 v;
++	asm volatile("isb; mrs %0, cntpct_el0" : "=r"(v));
++	return v;
++}
++
++/* Sum of little-endian u32 words, tail bytes added as a short word. */
++static u64 sum32(const void *p, unsigned long n)
++{
++	const volatile u32 *w = p;
++	const u8 *b = (const u8 *)p + (n & ~3UL);
++	u64 s = 0, t = 0;
++	for (unsigned long i = 0; i < n / 4; i++)
++		s += w[i];
++	for (unsigned long i = 0; i < (n & 3); i++)
++		t |= (u64)b[i] << (8 * i);
++	return s + t;
++}
++
++static void pt_entry(unsigned long lk_fdt)
++{
++	u64 el, sctlr, vbar, frq;
++	u32 c = pt->magic == PT_MAGIC ? pt->count + 1 : 1;
++
++	asm volatile("mrs %0, CurrentEL" : "=r"(el));
++	el = (el >> 2) & 3;
++	if (el == 2) {
++		asm volatile("mrs %0, sctlr_el2" : "=r"(sctlr));
++		asm volatile("mrs %0, vbar_el2" : "=r"(vbar));
++	} else {
++		asm volatile("mrs %0, sctlr_el1" : "=r"(sctlr));
++		asm volatile("mrs %0, vbar_el1" : "=r"(vbar));
++	}
++	asm volatile("mrs %0, cntfrq_el0" : "=r"(frq));
++	pt->magic = PT_MAGIC;
++	pt->count = c;
++	pt->step = 0x100;
++	pt->el = el;
++	pt->sctlr = sctlr;
++	pt->vbar = vbar;
++	pt->t_entry = cntpct();
++	pt->t_jump = 0;
++	pt->sum_src = pt->sum_dst = pt->sum_dtb = 0;
++	pt->lk_fdt = lk_fdt;
++	pt->kern_len = payload.kern_len;
++	pt->dtb_len = payload.dtb_len;
++	pt->cntfrq = frq;
++	pt->done = 0;
++}
++
+ static void trace(u32 step)
+ {
+ 	volatile u32 *t = (volatile u32 *)TRACE_PA;
+ 	t[0] = TRACE_MAGIC;
+ 	t[1] = step;
++	pt->step = step;
+ }
+ 
+ static u32 be32(const void *p)
+@@ -387,11 +458,15 @@
+ 	void *kern_src = (void *)(base + payload.kern_off);
+ 	void *kern_dst = (void *)KERNEL_RELOC_PA;
+ 
++	pt_entry(lk_fdt);
++	pt->sum_src = sum32(kern_src, payload.kern_len);
++	pt->sum_dtb = sum32(our, payload.dtb_len);
+ 	find_live_fb();
+ 	trace(1);
+ 	/* The kernel moves either way; only the fdt choice is conditional. */
+ 	memcpy_(kern_dst, kern_src, payload.kern_len);
+ 	jump_target = KERNEL_RELOC_PA;
++	pt->sum_dst = sum32(kern_dst, payload.kern_len);
+ 	trace(2);
+ 
+ 	if (!lk || be32(lk) != FDT_MAGIC) {
+@@ -428,5 +503,7 @@
+ 	patch_framebuffer(our);
+ 
+ 	report(8);				/* 8 bars: swapped, booting our dtb */
++	pt->t_jump = cntpct();
++	pt->done = 0xd0e;
+ 	return (unsigned long)our;
+ }

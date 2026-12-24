@@ -1,0 +1,70 @@
+diff --git a/sound/soc/mediatek/Kconfig b/sound/soc/mediatek/Kconfig
+index ff2869641..a7b6a379b 100644
+--- a/sound/soc/mediatek/Kconfig
++++ b/sound/soc/mediatek/Kconfig
+@@ -217,7 +217,7 @@ config SND_SOC_MT8186
+ 	select SND_SOC_MT6358
+ 	select MFD_SYSCON if SND_SOC_MT6358
+ 	help
+-	  This adds ASoC driver for Mediatek MT8186 boards
++	  This adds ASoC driver for Mediatek MT8186 and MT6789 boards
+ 	  that can be used with other codecs.
+ 	  Select Y if you have such device.
+ 	  If unsure select "N".
+@@ -236,7 +236,7 @@ config SND_SOC_MT8186_MT6366
+ 	select SND_SOC_DMIC
+ 	select SND_SOC_HDMI_CODEC
+ 	help
+-	  This adds the ASoC machine driver for Mediatek MT8186 boards
++	  This adds the ASoC machine driver for Mediatek MT8186 and MT6789 boards
+ 	  with the MT6366(MT6358) and other I2S audio codecs.
+ 	  Select Y if you have such device.
+ 	  If unsure select "N".
+diff --git a/sound/soc/mediatek/mt8186/mt8186-afe-pcm.c b/sound/soc/mediatek/mt8186/mt8186-afe-pcm.c
+index 58c03e146..c5cae5621 100644
+--- a/sound/soc/mediatek/mt8186/mt8186-afe-pcm.c
++++ b/sound/soc/mediatek/mt8186/mt8186-afe-pcm.c
+@@ -2409,6 +2409,7 @@ static bool mt8186_is_volatile_reg(struct device *dev, unsigned int reg)
+ 	case AUDIO_TOP_CON2:
+ 	case AUDIO_TOP_CON3:
+ 	case AFE_DAC_CON0:
++	case AFE_AGENT_ON:
+ 	case AFE_DL1_CUR_MSB:
+ 	case AFE_DL1_CUR:
+ 	case AFE_DL1_END:
+@@ -3040,6 +3041,12 @@ static int mt8186_afe_pcm_dev_probe(struct platform_device *pdev)
+ 	return ret;
+ }
+ 
++static const struct mt8186_afe_soc_data mt6789_afe_soc_data = {
++	.memif_enable_reg = AFE_AGENT_ON,
++	.max_register = MT6789_AFE_MAX_REGISTER,
++	.adda_fifo_auto_rst_mask = BIT(28),
++};
++
+ static const struct mt8186_afe_soc_data mt8186_afe_soc_data = {
+ 	.memif_enable_reg = AFE_DAC_CON0,
+ 	.max_register = AFE_MAX_REGISTER,
+@@ -3050,6 +3057,7 @@ static const struct mt8186_afe_soc_data mt8186_afe_soc_data = {
+ };
+ 
+ static const struct of_device_id mt8186_afe_pcm_dt_match[] = {
++	{ .compatible = "mediatek,mt6789-sound", .data = &mt6789_afe_soc_data },
+ 	{ .compatible = "mediatek,mt8186-sound", .data = &mt8186_afe_soc_data },
+ 	{},
+ };
+diff --git a/sound/soc/mediatek/mt8186/mt8186-reg.h b/sound/soc/mediatek/mt8186/mt8186-reg.h
+index 53c3eb728..8ad5b715c 100644
+--- a/sound/soc/mediatek/mt8186/mt8186-reg.h
++++ b/sound/soc/mediatek/mt8186/mt8186-reg.h
+@@ -2905,7 +2905,10 @@ enum {
+ #define ETDM_0_3_COWORK_CON1				0x18b4
+ #define ETDM_0_3_COWORK_CON3				0x18bc
+ 
++#define AFE_AGENT_ON					0x1b00
++
+ #define AFE_MAX_REGISTER				ETDM_0_3_COWORK_CON3
++#define MT6789_AFE_MAX_REGISTER				0x1b08
+ 
+ #define AFE_IRQ_STATUS_BITS				0x87FFFFFF
+ #define AFE_IRQ_CNT_SHIFT				0

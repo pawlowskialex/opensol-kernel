@@ -1,0 +1,36 @@
+From 14acd4b35dfdb95fc29d4fb83807c5eea6fa94af Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:46:02 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Supply the GPU
+ power domains
+
+The GPU power domains switch the MT6366 VSRAM_GPU and VGPU rails.
+Hand them to the domains; the SCPSYS driver doesn't probe without them.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+index 7af76550f..e91de3935 100644
+--- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+@@ -230,6 +230,14 @@ MATRIX_KEY(0, 1, KEY_PROG1)
+ 	status = "okay";
+ };
+ 
++&mfg0 {
++	domain-supply = <&mt6366_vsram_gpu_reg>;
++};
++
++&mfg1 {
++	domain-supply = <&mt6366_vgpu_reg>;
++};
++
+ &mmc0 {
+ 	pinctrl-names = "default", "state_uhs";
+ 	pinctrl-0 = <&mmc0_pins_default>;
+-- 
+2.47.3
+

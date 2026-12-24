@@ -1,0 +1,93 @@
+From edbf9a79f07422d64eb7408dac107902a18abe0e Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <opensol@invalid>
+Date: Tue, 17 Nov 2026 04:40:12 +0000
+Subject: [PATCH] DEBUG ONLY: mt76: chip config send modes, count LP events
+
+---
+ .../wireless/mediatek/mt76/mt76_connac_mcu.c  | 35 +++++++++++++++++++
+ .../net/wireless/mediatek/mt76/mt7921/mcu.c   |  9 +++++
+ 2 files changed, 44 insertions(+)
+
+diff --git a/drivers/net/wireless/mediatek/mt76/mt76_connac_mcu.c b/drivers/net/wireless/mediatek/mt76/mt76_connac_mcu.c
+index dd0b1871d..22238e40c 100644
+--- a/drivers/net/wireless/mediatek/mt76/mt76_connac_mcu.c
++++ b/drivers/net/wireless/mediatek/mt76/mt76_connac_mcu.c
+@@ -2041,13 +2041,48 @@ int mt76_connac_mcu_sched_scan_enable(struct mt76_phy *phy,
+ }
+ EXPORT_SYMBOL_GPL(mt76_connac_mcu_sched_scan_enable);
+ 
++/*
++ * DEBUG ONLY (opensol): how the chip config string is sent.
++ * 0 = as upstream (CE command, data_size 0), 1 = CE with data_size set,
++ * 2 = UNI CHIP_CONFIG with tag CHIP_CFG (as mt7925).
++ */
++static int dbg_cc_mode;
++module_param(dbg_cc_mode, int, 0644);
++static unsigned int dbg_cc_sent;
++module_param(dbg_cc_sent, uint, 0444);
++
+ int mt76_connac_mcu_chip_config(struct mt76_dev *dev, const char *cmd)
+ {
+ 	struct mt76_connac_config req = {
+ 		.resp_type = 0,
+ 	};
+ 
++	dbg_cc_sent++;
++	if (dbg_cc_mode == 2) {
++		u16 len = strlen(cmd) + 1;
++		struct {
++			u8 _rsv[4];
++			__le16 tag;
++			__le16 len;
++			struct mt76_connac_config config;
++		} __packed ureq = {
++			.tag = cpu_to_le16(0x2),
++			.len = cpu_to_le16(sizeof(ureq) - 4),
++			.config = {
++				.data_size = cpu_to_le16(len),
++			},
++		};
++
++		memcpy(ureq.config.data, cmd, len);
++		dev_info(dev->dev, "opensol: chip config (UNI) \"%s\"\n", cmd);
++		return mt76_mcu_send_msg(dev, MCU_UNI_CMD(CHIP_CONFIG),
++					 &ureq, sizeof(ureq), false);
++	}
++
+ 	strscpy(req.data, cmd);
++	if (dbg_cc_mode == 1)
++		req.data_size = cpu_to_le16(strlen(cmd) + 1);
++	dev_info(dev->dev, "opensol: chip config (CE, mode %d) \"%s\"\n", dbg_cc_mode, cmd);
+ 
+ 	return mt76_mcu_send_msg(dev, MCU_CE_CMD(CHIP_CONFIG),
+ 				 &req, sizeof(req), false);
+diff --git a/drivers/net/wireless/mediatek/mt76/mt7921/mcu.c b/drivers/net/wireless/mediatek/mt76/mt7921/mcu.c
+index 25638c68c..c378ddab7 100644
+--- a/drivers/net/wireless/mediatek/mt76/mt7921/mcu.c
++++ b/drivers/net/wireless/mediatek/mt76/mt7921/mcu.c
+@@ -5,6 +5,10 @@
+ #include <linux/firmware.h>
+ #include <linux/of.h>
+ #include "mt7921.h"
++
++static unsigned int dbg_lp_sleepy, dbg_lp_awake;
++module_param(dbg_lp_sleepy, uint, 0444);
++module_param(dbg_lp_awake, uint, 0444);
+ #include "regd.h"
+ #include "mcu.h"
+ #include "../mt76_connac2_mac.h"
+@@ -244,6 +248,11 @@ mt7921_mcu_low_power_event(struct mt792x_dev *dev, struct sk_buff *skb)
+ 	event = (struct mt7921_mcu_lp_event *)skb->data;
+ 
+ 	trace_lp_event(dev, event->state);
++	/* DEBUG ONLY (opensol): count the firmware's sleepy notifications */
++	if (event->state)
++		dbg_lp_sleepy++;
++	else
++		dbg_lp_awake++;
+ }
+ 
+ static void
+-- 
+2.47.3
+

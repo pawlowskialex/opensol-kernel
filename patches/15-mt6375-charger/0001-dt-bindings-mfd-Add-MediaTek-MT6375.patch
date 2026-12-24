@@ -1,0 +1,289 @@
+From 4af59d2ea5a3f919095af3020c053e9ca86bcd1f Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:39 +0000
+Subject: [PATCH] dt-bindings: mfd: Add MediaTek MT6375
+
+The MT6375 is a sub-PMIC with a switching battery charger, a USB OTG
+boost, a USB Type-C/PD port controller and an ADC, reached over I2C and
+sharing one interrupt line. Describe the device, its ADC, its charger,
+its OTG boost regulator and its port controller.
+
+The chip also has a fuel gauge. It is not described: the vendor device
+tree of the Daylight DC-1 has no node for it either, and the board uses
+the battery pack's own gauge.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../bindings/mfd/mediatek,mt6375.yaml         | 140 ++++++++++++++++++
+ .../power/supply/mediatek,mt6375-charger.yaml |  46 ++++++
+ .../bindings/usb/mediatek,mt6375-tcpc.yaml    |  33 +++++
+ .../dt-bindings/iio/adc/mediatek,mt6375-adc.h |  15 ++
+ 4 files changed, 234 insertions(+)
+ create mode 100644 Documentation/devicetree/bindings/mfd/mediatek,mt6375.yaml
+ create mode 100644 Documentation/devicetree/bindings/power/supply/mediatek,mt6375-charger.yaml
+ create mode 100644 Documentation/devicetree/bindings/usb/mediatek,mt6375-tcpc.yaml
+ create mode 100644 include/dt-bindings/iio/adc/mediatek,mt6375-adc.h
+
+diff --git a/Documentation/devicetree/bindings/mfd/mediatek,mt6375.yaml b/Documentation/devicetree/bindings/mfd/mediatek,mt6375.yaml
+new file mode 100644
+index 000000000..3b07dd395
+--- /dev/null
++++ b/Documentation/devicetree/bindings/mfd/mediatek,mt6375.yaml
+@@ -0,0 +1,140 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/mfd/mediatek,mt6375.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: MediaTek MT6375 sub-PMIC
++
++maintainers:
++  - Alex Pawlowski <pawlowski.alx@gmail.com>
++
++description:
++  The MT6375 integrates a single-cell switching battery charger with USB
++  BC1.2 detection and a USB OTG boost, a USB Type-C/Power Delivery port
++  controller and an ADC. It is reached over I2C at several addresses, one per
++  register bank; the node describes the PMU bank. All functions share one
++  interrupt line, which the device demultiplexes for its child nodes.
++
++properties:
++  compatible:
++    const: mediatek,mt6375
++
++  reg:
++    maxItems: 1
++
++  interrupts:
++    maxItems: 1
++
++  interrupt-controller: true
++
++  "#interrupt-cells":
++    const: 1
++
++  wakeup-source: true
++
++  adc:
++    type: object
++    description:
++      The charger's ADC; for the channels, see
++      include/dt-bindings/iio/adc/mediatek,mt6375-adc.h.
++    additionalProperties: false
++
++    properties:
++      compatible:
++        const: mediatek,mt6375-adc
++
++      "#io-channel-cells":
++        const: 1
++
++    required:
++      - compatible
++      - "#io-channel-cells"
++
++  charger:
++    type: object
++    $ref: /schemas/power/supply/mediatek,mt6375-charger.yaml#
++
++  tcpc:
++    type: object
++    $ref: /schemas/usb/mediatek,mt6375-tcpc.yaml#
++
++  usb-otg-vbus-regulator:
++    type: object
++    description:
++      The charger's converter running as a boost to supply VBUS (USB OTG).
++    $ref: /schemas/regulator/regulator.yaml#
++    unevaluatedProperties: false
++
++required:
++  - compatible
++  - reg
++  - interrupts
++  - interrupt-controller
++  - "#interrupt-cells"
++  - charger
++
++additionalProperties: false
++
++examples:
++  - |
++    #include <dt-bindings/interrupt-controller/irq.h>
++    #include <dt-bindings/usb/pd.h>
++
++    i2c {
++        #address-cells = <1>;
++        #size-cells = <0>;
++
++        pmic@34 {
++            compatible = "mediatek,mt6375";
++            reg = <0x34>;
++            interrupts-extended = <&pio 4 IRQ_TYPE_LEVEL_LOW>;
++            interrupt-controller;
++            #interrupt-cells = <1>;
++            wakeup-source;
++
++            adc {
++                compatible = "mediatek,mt6375-adc";
++                #io-channel-cells = <1>;
++            };
++
++            charger {
++                compatible = "mediatek,mt6375-charger";
++                interrupts = <0>, <1>, <8>, <11>, <31>;
++                interrupt-names = "pwr_rdy", "detach", "vbus_ov", "chg_tout",
++                                  "bc12_dn";
++                monitored-battery = <&battery>;
++                power-supplies = <&tcpc>;
++            };
++
++            otg_vbus: usb-otg-vbus-regulator {
++                regulator-name = "usb-otg-vbus";
++                regulator-min-microvolt = <5000000>;
++                regulator-max-microvolt = <5000000>;
++                regulator-min-microamp = <500000>;
++                regulator-max-microamp = <500000>;
++            };
++
++            tcpc: tcpc {
++                compatible = "mediatek,mt6375-tcpc";
++                interrupts = <120>;
++
++                connector {
++                    compatible = "usb-c-connector";
++                    label = "USB-C";
++                    data-role = "device";
++                    power-role = "dual";
++                    try-power-role = "sink";
++                    self-powered;
++                    vbus-supply = <&otg_vbus>;
++                    source-pdos = <PDO_FIXED(5000, 500, PDO_FIXED_DUAL_ROLE |
++                                                         PDO_FIXED_USB_COMM)>;
++                    sink-pdos = <PDO_FIXED(5000, 3000, PDO_FIXED_DUAL_ROLE |
++                                                       PDO_FIXED_USB_COMM)
++                                 PDO_FIXED(9000, 3000, 0)
++                                 PDO_FIXED(12000, 3000, 0)>;
++                    op-sink-microwatt = <10000000>;
++                };
++            };
++        };
++    };
+diff --git a/Documentation/devicetree/bindings/power/supply/mediatek,mt6375-charger.yaml b/Documentation/devicetree/bindings/power/supply/mediatek,mt6375-charger.yaml
+new file mode 100644
+index 000000000..da994947b
+--- /dev/null
++++ b/Documentation/devicetree/bindings/power/supply/mediatek,mt6375-charger.yaml
+@@ -0,0 +1,46 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/power/supply/mediatek,mt6375-charger.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: MediaTek MT6375 Battery Charger
++
++maintainers:
++  - Alex Pawlowski <pawlowski.alx@gmail.com>
++
++description:
++  The switching battery charger of the MT6375 sub-PMIC, with USB BC1.2
++  charger-type detection.
++
++allOf:
++  - $ref: power-supply.yaml#
++
++properties:
++  compatible:
++    const: mediatek,mt6375-charger
++
++  interrupts:
++    items:
++      - description: input power became good (power-ready)
++      - description: input power was removed
++      - description: input over-voltage
++      - description: charge safety timer expired
++      - description: BC1.2 detection finished
++
++  interrupt-names:
++    items:
++      - const: pwr_rdy
++      - const: detach
++      - const: vbus_ov
++      - const: chg_tout
++      - const: bc12_dn
++
++  monitored-battery: true
++
++required:
++  - compatible
++  - interrupts
++  - interrupt-names
++
++unevaluatedProperties: false
+diff --git a/Documentation/devicetree/bindings/usb/mediatek,mt6375-tcpc.yaml b/Documentation/devicetree/bindings/usb/mediatek,mt6375-tcpc.yaml
+new file mode 100644
+index 000000000..372f4c890
+--- /dev/null
++++ b/Documentation/devicetree/bindings/usb/mediatek,mt6375-tcpc.yaml
+@@ -0,0 +1,33 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/usb/mediatek,mt6375-tcpc.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: MediaTek MT6375 USB Type-C/PD port controller
++
++maintainers:
++  - Alex Pawlowski <pawlowski.alx@gmail.com>
++
++description:
++  The TCPCI-compliant USB Type-C and Power Delivery port controller of the
++  MT6375 sub-PMIC. Its alert is one of the sub-PMIC's interrupts.
++
++properties:
++  compatible:
++    const: mediatek,mt6375-tcpc
++
++  interrupts:
++    maxItems: 1
++
++  connector:
++    type: object
++    $ref: /schemas/connector/usb-connector.yaml#
++    unevaluatedProperties: false
++
++required:
++  - compatible
++  - interrupts
++  - connector
++
++additionalProperties: false
+diff --git a/include/dt-bindings/iio/adc/mediatek,mt6375-adc.h b/include/dt-bindings/iio/adc/mediatek,mt6375-adc.h
+new file mode 100644
+index 000000000..7525f0d97
+--- /dev/null
++++ b/include/dt-bindings/iio/adc/mediatek,mt6375-adc.h
+@@ -0,0 +1,15 @@
++/* SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause) */
++
++#ifndef __DT_BINDINGS_MEDIATEK_MT6375_ADC_H__
++#define __DT_BINDINGS_MEDIATEK_MT6375_ADC_H__
++
++#define MT6375_ADC_VBUS		0
++#define MT6375_ADC_VSYS		1
++#define MT6375_ADC_VBAT		2
++#define MT6375_ADC_IBUS		3
++#define MT6375_ADC_IBAT		4
++#define MT6375_ADC_TEMP_JC	5
++#define MT6375_ADC_TS		6
++#define MT6375_ADC_VREFTS	7
++
++#endif
+
+base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+-- 
+2.47.3
+

@@ -1,0 +1,58 @@
+From b59ed70bca85fe9ee01cf035aadf938d369f7bcb Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <1180980+pawlowskialex@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 16:30:46 +0000
+Subject: [PATCH 01/12] ufs: mediatek: reset the host controller before
+ enabling it
+
+The driver looks up the HCI, UniPro and crypto resets but never uses
+them. Pulse them before enabling the host controller, as Linux does in
+ufs_mtk_hce_enable_notify(): a controller that the previous bootloader
+left running does not come back after a plain HCE 1 -> 0 -> 1 (seen on
+MT6789 behind LK: "Controller enable failed").
+
+Fixes: 6cca3db2bd91 ("ufs: Add MediaTek UFS driver")
+---
+ drivers/ufs/ufs-mediatek.c | 24 ++++++++++++++++++++++++
+ 1 file changed, 24 insertions(+)
+
+diff --git a/drivers/ufs/ufs-mediatek.c b/drivers/ufs/ufs-mediatek.c
+index 268627d5..14b15d4c 100644
+--- a/drivers/ufs/ufs-mediatek.c
++++ b/drivers/ufs/ufs-mediatek.c
+@@ -31,12 +31,36 @@ static void ufs_mtk_advertise_quirks(struct ufs_hba *hba)
+ 				   UFSHCD_QUIRK_BROKEN_LSDBS_CAP;
+ }
+ 
++static void ufs_mtk_host_reset(struct ufs_hba *hba)
++{
++	struct ufs_mtk_host *host = dev_get_priv(hba->dev);
++
++	if (host->hci_reset)
++		reset_assert(host->hci_reset);
++	if (host->crypto_reset)
++		reset_assert(host->crypto_reset);
++	if (host->unipro_reset)
++		reset_assert(host->unipro_reset);
++
++	udelay(110);
++
++	if (host->unipro_reset)
++		reset_deassert(host->unipro_reset);
++	if (host->crypto_reset)
++		reset_deassert(host->crypto_reset);
++	if (host->hci_reset)
++		reset_deassert(host->hci_reset);
++}
++
+ static int ufs_mtk_hce_enable_notify(struct ufs_hba *hba,
+ 				     enum ufs_notify_change_status status)
+ {
+ 	struct ufs_mtk_host *host = dev_get_priv(hba->dev);
+ 
+ 	if (status == PRE_CHANGE) {
++		if (!host->unipro_lpm)
++			ufs_mtk_host_reset(hba);
++
+ 		if (host->caps & UFS_MTK_CAP_DISABLE_AH8) {
+ 			ufshcd_writel(hba, 0,
+ 				      REG_AUTO_HIBERNATE_IDLE_TIMER);

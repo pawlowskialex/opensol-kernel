@@ -1,0 +1,20 @@
+diff --git a/sound/soc/mediatek/mt8186/mt8186-dai-adda.c b/sound/soc/mediatek/mt8186/mt8186-dai-adda.c
+index 57d8dcb05..6f1bd6b97 100644
+--- a/sound/soc/mediatek/mt8186/mt8186-dai-adda.c
++++ b/sound/soc/mediatek/mt8186/mt8186-dai-adda.c
+@@ -58,6 +58,7 @@ static struct mtk_afe_adda_priv *get_adda_priv_by_name(struct mtk_base_afe *afe,
+ /* dai component */
+ static const struct snd_kcontrol_new mtk_adda_dl_ch1_mix[] = {
+ 	SOC_DAPM_SINGLE_AUTODISABLE("DL1_CH1 Switch", AFE_CONN3, I_DL1_CH1, 1, 0),
++	SOC_DAPM_SINGLE_AUTODISABLE("DL1_CH2 Switch", AFE_CONN3, I_DL1_CH2, 1, 0),
+ 	SOC_DAPM_SINGLE_AUTODISABLE("DL12_CH1 Switch", AFE_CONN3, I_DL12_CH1, 1, 0),
+ 	SOC_DAPM_SINGLE_AUTODISABLE("DL2_CH1 Switch", AFE_CONN3, I_DL2_CH1, 1, 0),
+ 	SOC_DAPM_SINGLE_AUTODISABLE("DL3_CH1 Switch", AFE_CONN3, I_DL3_CH1, 1, 0),
+@@ -518,6 +519,7 @@ static int mtk_afe_adc_hires_connect(struct snd_soc_dapm_widget *source,
+ static const struct snd_soc_dapm_route mtk_dai_adda_routes[] = {
+ 	/* playback */
+ 	{"ADDA_DL_CH1", "DL1_CH1 Switch", "DL1"},
++	{"ADDA_DL_CH1", "DL1_CH2 Switch", "DL1"},
+ 	{"ADDA_DL_CH2", "DL1_CH1 Switch", "DL1"},
+ 	{"ADDA_DL_CH2", "DL1_CH2 Switch", "DL1"},
+ 

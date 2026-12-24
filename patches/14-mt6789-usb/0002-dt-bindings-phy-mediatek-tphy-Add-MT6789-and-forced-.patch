@@ -1,0 +1,47 @@
+From cd5d19cc481fe3d33457ffdfa90ca23cca301949 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:42 +0000
+Subject: [PATCH] dt-bindings: phy: mediatek,tphy: Add MT6789 and forced
+ VBUS-valid
+
+Add the MT6789, a T-PHY v2.
+
+On some boards VBUS doesn't reach the U2 port's session detection;
+a USB Type-C port controller monitors it instead. The controller then
+never sees a valid session. Add a flag for the PHY to report one in
+device and host mode.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ Documentation/devicetree/bindings/phy/mediatek,tphy.yaml | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/phy/mediatek,tphy.yaml b/Documentation/devicetree/bindings/phy/mediatek,tphy.yaml
+index 8b240cfd5..568d1b35e 100644
+--- a/Documentation/devicetree/bindings/phy/mediatek,tphy.yaml
++++ b/Documentation/devicetree/bindings/phy/mediatek,tphy.yaml
+@@ -78,6 +78,7 @@ properties:
+       - items:
+           - enum:
+               - mediatek,mt2712-tphy
++              - mediatek,mt6789-tphy
+               - mediatek,mt6893-tphy
+               - mediatek,mt7629-tphy
+               - mediatek,mt7981-tphy
+@@ -248,6 +249,13 @@ patternProperties:
+           Specify the flag to enable BC1.2 if support it
+         type: boolean
+ 
++      mediatek,force-vbus-valid:
++        description:
++          VBUS is not connected to the port's session detection, e.g. because
++          a USB Type-C port controller handles it. Report a valid VBUS
++          session while the port is in device or host mode (U2 phy).
++        type: boolean
++
+       mediatek,force-mode:
+         description:
+           The force mode is used to manually switch the shared phy mode between
+-- 
+2.47.3
+

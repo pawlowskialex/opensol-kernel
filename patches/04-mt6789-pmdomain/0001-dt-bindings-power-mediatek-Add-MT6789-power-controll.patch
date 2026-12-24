@@ -1,0 +1,89 @@
+From 2f077543e225d37835d33bad7b391d95ddda03e4 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:33 +0000
+Subject: [PATCH] dt-bindings: power: mediatek: Add MT6789 power controller
+
+Add the compatible for the SCPSYS power controller of the MediaTek
+MT6789 (Helio G99) and the header with its power domain IDs.
+
+MT6789 needs a single access controller for bus protection, the
+INFRACFG_AO block.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../power/mediatek,power-controller.yaml      | 13 +++++++++++
+ .../dt-bindings/power/mediatek,mt6789-power.h | 22 +++++++++++++++++++
+ 2 files changed, 35 insertions(+)
+ create mode 100644 include/dt-bindings/power/mediatek,mt6789-power.h
+
+diff --git a/Documentation/devicetree/bindings/power/mediatek,power-controller.yaml b/Documentation/devicetree/bindings/power/mediatek,power-controller.yaml
+index d03e4a925..e70aad2ce 100644
+--- a/Documentation/devicetree/bindings/power/mediatek,power-controller.yaml
++++ b/Documentation/devicetree/bindings/power/mediatek,power-controller.yaml
+@@ -24,6 +24,7 @@ properties:
+   compatible:
+     enum:
+       - mediatek,mt6735-power-controller
++      - mediatek,mt6789-power-controller
+       - mediatek,mt6795-power-controller
+       - mediatek,mt6858-power-controller
+       - mediatek,mt6893-power-controller
+@@ -103,6 +104,7 @@ $defs:
+       reg:
+         description: |
+           Power domain index. Valid values are defined in:
++              "include/dt-bindings/power/mediatek,mt6789-power.h" - for MT6789 type power domain.
+               "include/dt-bindings/power/mt6795-power.h" - for MT8167 type power domain.
+               "include/dt-bindings/power/mediatek,mt6858-power.h" - for MT6858 type power domain.
+               "include/dt-bindings/power/mediatek,mt6893-power.h" - for MT6893 type power domain.
+@@ -175,6 +177,17 @@ allOf:
+             - description: handle to IPE_SUB0 register block
+             - description: handle to VLPCFG register block
+ 
++  - if:
++      properties:
++        compatible:
++          contains:
++            const: mediatek,mt6789-power-controller
++    then:
++      properties:
++        access-controllers:
++          items:
++            - description: handle to INFRACFG register block
++
+   - if:
+       properties:
+         compatible:
+diff --git a/include/dt-bindings/power/mediatek,mt6789-power.h b/include/dt-bindings/power/mediatek,mt6789-power.h
+new file mode 100644
+index 000000000..eac331ea6
+--- /dev/null
++++ b/include/dt-bindings/power/mediatek,mt6789-power.h
+@@ -0,0 +1,22 @@
++/* SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause) */
++
++#ifndef _DT_BINDINGS_POWER_MEDIATEK_MT6789_POWER_H
++#define _DT_BINDINGS_POWER_MEDIATEK_MT6789_POWER_H
++
++#define MT6789_POWER_DOMAIN_MD		0
++#define MT6789_POWER_DOMAIN_CONN	1
++#define MT6789_POWER_DOMAIN_MFG0	2
++#define MT6789_POWER_DOMAIN_MFG1	3
++#define MT6789_POWER_DOMAIN_MFG2	4
++#define MT6789_POWER_DOMAIN_MFG3	5
++#define MT6789_POWER_DOMAIN_ISP		6
++#define MT6789_POWER_DOMAIN_IPE		7
++#define MT6789_POWER_DOMAIN_VDEC	8
++#define MT6789_POWER_DOMAIN_VENC	9
++#define MT6789_POWER_DOMAIN_DISP	10
++#define MT6789_POWER_DOMAIN_AUDIO	11
++#define MT6789_POWER_DOMAIN_CAM		12
++#define MT6789_POWER_DOMAIN_CAM_RAWA	13
++#define MT6789_POWER_DOMAIN_CAM_RAWB	14
++
++#endif /* _DT_BINDINGS_POWER_MEDIATEK_MT6789_POWER_H */
+
+base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+-- 
+2.47.3
+

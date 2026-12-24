@@ -1,0 +1,249 @@
+From 191b6d12fe823a70f20726e8722c1e5a31d9a38c Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:39 +0000
+Subject: [PATCH] mfd: mt6370: Take the chip specifics from match data
+
+The MediaTek MT6375 has the register layout of the MT6370: register
+banks behind separate I2C addresses, the bank in the upper byte of the
+regmap address, the device information at 0x100 and sixteen interrupt
+status and mask registers. It differs in the number and addresses of
+its banks, its interrupt registers, its vendor ID and its functions.
+
+Move what differs into match data: the regmap and interrupt chip
+configurations, the I2C address of each bank, the accepted vendor IDs
+and the cells, with the backlight cell, which depends on the vendor ID
+within the MT6370 family, behind a flag.
+
+No functional change.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/mfd/mt6370.c | 157 +++++++++++++++++++++++++++++--------------
+ 1 file changed, 107 insertions(+), 50 deletions(-)
+
+diff --git a/drivers/mfd/mt6370.c b/drivers/mfd/mt6370.c
+index e97858dce..65b027de4 100644
+--- a/drivers/mfd/mt6370.c
++++ b/drivers/mfd/mt6370.c
+@@ -24,7 +24,6 @@
+ #define MT6370_VENID_MASK	GENMASK(7, 4)
+ 
+ #define MT6370_NUM_IRQREGS	16
+-#define MT6370_USBC_I2CADDR	0x4E
+ #define MT6370_MAX_ADDRLEN	2
+ 
+ #define MT6370_VENID_RT5081	0x8
+@@ -154,29 +153,52 @@ static const struct mfd_cell mt6372_exclusive_devices[] = {
+ 		    NULL, NULL, 0, 0, "mediatek,mt6372-backlight"),
+ };
+ 
++static const u8 mt6370_vendor_ids[] = {
++	MT6370_VENID_RT5081,
++	MT6370_VENID_RT5081A,
++	MT6370_VENID_MT6370,
++	MT6370_VENID_MT6371,
++	MT6370_VENID_MT6372P,
++	MT6370_VENID_MT6372CP,
++};
++
++/* The PMU's is the address of the probed client */
++static const u8 mt6370_i2c_addrs[] = {
++	[MT6370_USBC_I2C] = 0x4E,
++	[MT6370_PMU_I2C] = 0x34,
++};
++
++/* What differs between the chips that share this register layout */
++struct mt6370_chip {
++	const struct regmap_config *regmap_config;
++	const struct regmap_irq_chip *irq_chip;
++	/* I2C address of each register bank */
++	const u8 *i2c_addrs;
++	unsigned int num_i2c;
++	const u8 *vendor_ids;
++	unsigned int num_vendor_ids;
++	const struct mfd_cell *devices;
++	unsigned int num_devices;
++	bool has_backlight;
++};
++
+ static int mt6370_check_vendor_info(struct device *dev, struct regmap *rmap,
+-				    int *vid)
++				    const struct mt6370_chip *chip, int *vid)
+ {
+ 	unsigned int devinfo;
+-	int ret;
++	int i, ret;
+ 
+ 	ret = regmap_read(rmap, MT6370_REG_DEV_INFO, &devinfo);
+ 	if (ret)
+ 		return ret;
+ 
+ 	*vid = FIELD_GET(MT6370_VENID_MASK, devinfo);
+-	switch (*vid) {
+-	case MT6370_VENID_RT5081:
+-	case MT6370_VENID_RT5081A:
+-	case MT6370_VENID_MT6370:
+-	case MT6370_VENID_MT6371:
+-	case MT6370_VENID_MT6372P:
+-	case MT6370_VENID_MT6372CP:
+-		return 0;
+-	default:
+-		dev_err(dev, "Unknown Vendor ID 0x%02x\n", devinfo);
+-		return -ENODEV;
+-	}
++	for (i = 0; i < chip->num_vendor_ids; i++)
++		if (*vid == chip->vendor_ids[i])
++			return 0;
++
++	dev_err(dev, "Unknown Vendor ID 0x%02x\n", devinfo);
++	return -ENODEV;
+ }
+ 
+ static int mt6370_regmap_read(void *context, const void *reg_buf,
+@@ -227,73 +249,108 @@ static const struct regmap_config mt6370_regmap_config = {
+ 	.max_register		= MT6370_REG_MAXADDR,
+ };
+ 
++static const struct mt6370_chip mt6370_chip = {
++	.regmap_config = &mt6370_regmap_config,
++	.irq_chip = &mt6370_irq_chip,
++	.i2c_addrs = mt6370_i2c_addrs,
++	.num_i2c = ARRAY_SIZE(mt6370_i2c_addrs),
++	.vendor_ids = mt6370_vendor_ids,
++	.num_vendor_ids = ARRAY_SIZE(mt6370_vendor_ids),
++	.devices = mt6370_devices,
++	.num_devices = ARRAY_SIZE(mt6370_devices),
++	.has_backlight = true,
++};
++
++static int mt6370_add_backlight(struct device *dev, struct mt6370_info *info,
++				int vid)
++{
++	int ret;
++
++	switch (vid) {
++	case MT6370_VENID_MT6372P:
++	case MT6370_VENID_MT6372CP:
++		ret = devm_mfd_add_devices(dev, PLATFORM_DEVID_AUTO,
++					   mt6372_exclusive_devices,
++					   ARRAY_SIZE(mt6372_exclusive_devices),
++					   NULL, 0,
++					   regmap_irq_get_domain(info->irq_data));
++		break;
++	default:
++		ret = devm_mfd_add_devices(dev, PLATFORM_DEVID_AUTO,
++					   mt6370_exclusive_devices,
++					   ARRAY_SIZE(mt6370_exclusive_devices),
++					   NULL, 0,
++					   regmap_irq_get_domain(info->irq_data));
++		break;
++	}
++
++	if (ret)
++		return dev_err_probe(dev, ret, "Failed to add the exclusive devices\n");
++
++	return 0;
++}
++
+ static int mt6370_probe(struct i2c_client *i2c)
+ {
++	const struct mt6370_chip *chip;
+ 	struct mt6370_info *info;
+-	struct i2c_client *usbc_i2c;
+ 	struct regmap *regmap;
+ 	struct device *dev = &i2c->dev;
+-	int ret, vid;
++	int i, ret, vid;
++
++	chip = i2c_get_match_data(i2c);
++	if (!chip)
++		return -ENODEV;
+ 
+ 	info = devm_kzalloc_obj(dev, *info);
+ 	if (!info)
+ 		return -ENOMEM;
+ 
+-	usbc_i2c = devm_i2c_new_dummy_device(dev, i2c->adapter,
+-					     MT6370_USBC_I2CADDR);
+-	if (IS_ERR(usbc_i2c))
+-		return dev_err_probe(dev, PTR_ERR(usbc_i2c),
+-				     "Failed to register USBC I2C client\n");
+-
+-	/* Assign I2C client for PMU and TypeC */
+-	info->i2c[MT6370_PMU_I2C] = i2c;
+-	info->i2c[MT6370_USBC_I2C] = usbc_i2c;
++	/* One I2C client per register bank; the probed one is the PMU's */
++	for (i = 0; i < chip->num_i2c; i++) {
++		if (i == MT6370_PMU_I2C) {
++			info->i2c[i] = i2c;
++			continue;
++		}
++
++		info->i2c[i] = devm_i2c_new_dummy_device(dev, i2c->adapter,
++							 chip->i2c_addrs[i]);
++		if (IS_ERR(info->i2c[i]))
++			return dev_err_probe(dev, PTR_ERR(info->i2c[i]),
++					     "Failed to register I2C client 0x%02x\n",
++					     chip->i2c_addrs[i]);
++	}
+ 
+ 	regmap = devm_regmap_init(dev, &mt6370_regmap_bus,
+-				  info, &mt6370_regmap_config);
++				  info, chip->regmap_config);
+ 	if (IS_ERR(regmap))
+ 		return dev_err_probe(dev, PTR_ERR(regmap),
+ 				     "Failed to init regmap\n");
+ 
+-	ret = mt6370_check_vendor_info(dev, regmap, &vid);
++	ret = mt6370_check_vendor_info(dev, regmap, chip, &vid);
+ 	if (ret)
+ 		return dev_err_probe(dev, ret, "Failed to check vendor info\n");
+ 
+ 	ret = devm_regmap_add_irq_chip(dev, regmap, i2c->irq,
+-				       IRQF_ONESHOT, -1, &mt6370_irq_chip,
++				       IRQF_ONESHOT, -1, chip->irq_chip,
+ 				       &info->irq_data);
+ 	if (ret)
+ 		return dev_err_probe(dev, ret, "Failed to add irq chip\n");
+ 
+-	switch (vid) {
+-	case MT6370_VENID_MT6372P:
+-	case MT6370_VENID_MT6372CP:
+-		ret = devm_mfd_add_devices(dev, PLATFORM_DEVID_AUTO,
+-					   mt6372_exclusive_devices,
+-					   ARRAY_SIZE(mt6372_exclusive_devices),
+-					   NULL, 0,
+-					   regmap_irq_get_domain(info->irq_data));
+-		break;
+-	default:
+-		ret = devm_mfd_add_devices(dev, PLATFORM_DEVID_AUTO,
+-					   mt6370_exclusive_devices,
+-					   ARRAY_SIZE(mt6370_exclusive_devices),
+-					   NULL, 0,
+-					   regmap_irq_get_domain(info->irq_data));
+-		break;
++	if (chip->has_backlight) {
++		ret = mt6370_add_backlight(dev, info, vid);
++		if (ret)
++			return ret;
+ 	}
+ 
+-	if (ret)
+-		return dev_err_probe(dev, ret, "Failed to add the exclusive devices\n");
+-
+ 	return devm_mfd_add_devices(dev, PLATFORM_DEVID_AUTO,
+-				    mt6370_devices, ARRAY_SIZE(mt6370_devices),
++				    chip->devices, chip->num_devices,
+ 				    NULL, 0,
+ 				    regmap_irq_get_domain(info->irq_data));
+ }
+ 
+ static const struct of_device_id mt6370_match_table[] = {
+-	{ .compatible = "mediatek,mt6370" },
++	{ .compatible = "mediatek,mt6370", .data = &mt6370_chip },
+ 	{}
+ };
+ MODULE_DEVICE_TABLE(of, mt6370_match_table);
+-- 
+2.47.3
+

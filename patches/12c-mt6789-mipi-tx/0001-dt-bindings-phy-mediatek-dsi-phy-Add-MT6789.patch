@@ -1,0 +1,31 @@
+From a1d80e83c543233a086a4f5e7b8b2369a1534f37 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:49 +0000
+Subject: [PATCH] dt-bindings: phy: mediatek,dsi-phy: Add MT6789
+
+The MIPI D-PHY transmitter of the MT6789 is compatible with the MT8183
+one: same register layout, and the MT8183 programming (PLL, LDO
+reference, impedance codes, lane control, bandgap low-pass filter) drives
+the DSC panel of a Daylight DC-1 at 672 Mbps per lane. Add a compatible
+for it with the MT8183 fallback.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ Documentation/devicetree/bindings/phy/mediatek,dsi-phy.yaml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/phy/mediatek,dsi-phy.yaml b/Documentation/devicetree/bindings/phy/mediatek,dsi-phy.yaml
+index 9df1dbe12..134a30123 100644
+--- a/Documentation/devicetree/bindings/phy/mediatek,dsi-phy.yaml
++++ b/Documentation/devicetree/bindings/phy/mediatek,dsi-phy.yaml
+@@ -31,6 +31,7 @@ properties:
+           - const: mediatek,mt8173-mipi-tx
+       - items:
+           - enum:
++              - mediatek,mt6789-mipi-tx
+               - mediatek,mt6893-mipi-tx
+               - mediatek,mt8188-mipi-tx
+               - mediatek,mt8195-mipi-tx
+-- 
+2.47.3
+

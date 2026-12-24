@@ -1,0 +1,11 @@
+--- main.c.orig	2026-11-15 20:23:32.732098669 +0000
++++ main.c	2026-11-15 20:23:32.732843921 +0000
+@@ -425,7 +425,7 @@
+  * to spare.
+  */
+ static const char extra_args[] =
+-	" pd_ignore_unused clk_ignore_unused regulator_ignore_unused"
++	" pd_ignore_unused regulator_ignore_unused"
+ 	" mtk_cmdq_mailbox.jagar_mt6789_probe_stage=4"
+ 	" cma=256M@0-4G";
+ 

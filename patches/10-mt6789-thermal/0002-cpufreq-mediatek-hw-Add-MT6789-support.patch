@@ -1,0 +1,53 @@
+From 8b77c85d459b32dd848872cd5c8dc36e001a991a Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Thu, 17 Dec 2026 16:01:22 +0000
+Subject: [PATCH] cpufreq: mediatek-hw: Add MT6789 support
+
+MT6789 uses the generic register layout, except that the transition
+latency is at offset 0x114 (as on MT8196, but without hybrid DVFS).
+Offset 0x110 reads as zero there.
+
+Tested on a Daylight DC-1 (MT8781, an MT6789 variant): both domains
+probe, CPU0-5 scale over 500-2000 MHz and CPU6-7 over 725-2200 MHz.
+
+The latency offset was found by the dc-1-pmos community port.
+
+Link: https://github.com/denysvitali/dc-1-linux-kernel/commit/ffc87512c0e2c1ba57313ebe30394cd38b44087f
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/cpufreq/mediatek-cpufreq-hw.c | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/drivers/cpufreq/mediatek-cpufreq-hw.c b/drivers/cpufreq/mediatek-cpufreq-hw.c
+index 2c57371ad..e31ae38b9 100644
+--- a/drivers/cpufreq/mediatek-cpufreq-hw.c
++++ b/drivers/cpufreq/mediatek-cpufreq-hw.c
+@@ -69,6 +69,17 @@ static const struct mtk_cpufreq_variant cpufreq_mtk_base_variant = {
+ 	},
+ };
+ 
++static const struct mtk_cpufreq_variant cpufreq_mtk_mt6789_variant = {
++	.reg_offsets = {
++		[REG_FREQ_LUT_TABLE]	= 0x0,
++		[REG_FREQ_ENABLE]	= 0x84,
++		[REG_FREQ_PERF_STATE]	= 0x88,
++		[REG_FREQ_HW_STATE]	= 0x8c,
++		[REG_EM_POWER_TBL]	= 0x90,
++		[REG_FREQ_LATENCY]	= 0x114,
++	},
++};
++
+ static int mtk_cpufreq_hw_mt8196_init(struct mtk_cpufreq_priv *priv)
+ {
+ 	priv->fdvfs = devm_of_iomap(priv->dev, priv->dev->of_node, 0, NULL);
+@@ -421,6 +432,7 @@ static void mtk_cpufreq_hw_driver_remove(struct platform_device *pdev)
+ 
+ static const struct of_device_id mtk_cpufreq_hw_match[] = {
+ 	{ .compatible = "mediatek,cpufreq-hw", .data = &cpufreq_mtk_base_variant },
++	{ .compatible = "mediatek,mt6789-cpufreq-hw", .data = &cpufreq_mtk_mt6789_variant },
+ 	{ .compatible = "mediatek,mt8196-cpufreq-hw", .data = &cpufreq_mtk_mt8196_variant },
+ 	{}
+ };
+-- 
+2.47.3
+

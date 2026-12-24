@@ -1,0 +1,40 @@
+From 4cf989d25a95eeeac5a987df99fc18d6615bc0ed Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Thu, 17 Dec 2026 16:00:03 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Power the Wi-Fi
+ card off in suspend
+
+The MT7902 never enters its deep sleep: kept powered, it draws about
+27 mA in suspend-to-idle, nine tenths of the tablet's total. Let the
+host power it off in system suspend; the card is probed again on
+resume. This costs about three seconds of Wi-Fi reconnection time and
+wake-on-WLAN, which nothing on this tablet uses.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts | 2 --
+ 1 file changed, 2 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+index 08d6aaf2b..8dec11c5f 100644
+--- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+@@ -712,7 +712,6 @@ &mmc1 {
+ 	mmc-pwrseq = <&wlan_pwrseq>;
+ 	cap-sd-highspeed;
+ 	cap-sdio-irq;
+-	keep-power-in-suspend;
+ 	no-mmc;
+ 	no-sd;
+ 	non-removable;
+@@ -720,7 +719,6 @@ &mmc1 {
+ 	sd-uhs-sdr25;
+ 	sd-uhs-sdr50;
+ 	sd-uhs-sdr104;
+-	wakeup-source;
+ 	vmmc-supply = <&reg_wlan_3v3>;
+ 	vqmmc-supply = <&mt6366_vmc_reg>;
+ 	status = "okay";
+-- 
+2.47.3
+

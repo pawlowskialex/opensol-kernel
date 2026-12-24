@@ -1,0 +1,49 @@
+From 29738558f14ebc2298de2c8fb79a5455a2b93a06 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:46:04 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Keep the boot
+ display powered
+
+The boot loader leaves the display pipeline scanning out the boot
+framebuffer. List the power domain and clocks that pipeline runs on, so
+that they stay on until the display driver takes over.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../boot/dts/mediatek/mt8781-daylight-dc1.dts | 20 +++++++++++++++++++
+ 1 file changed, 20 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+index 25f74fac8..765c0481f 100644
+--- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+@@ -41,6 +41,26 @@ framebuffer@fe8c1000 {
+ 			stride = <4864>;
+ 			format = "a8r8g8b8";
+ 			panel = <&panel>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
++			clocks = <&topckgen CLK_TOP_DISP_SEL>,
++				 <&mmsys CLK_MM_DISP_MUTEX0>,
++				 <&mmsys CLK_MM_APB_BUS>,
++				 <&mmsys CLK_MM_DISP_OVL0>,
++				 <&mmsys CLK_MM_DISP_OVL0_2L>,
++				 <&mmsys CLK_MM_DISP_RDMA0>,
++				 <&mmsys CLK_MM_DISP_COLOR0>,
++				 <&mmsys CLK_MM_DISP_CCORR0>,
++				 <&mmsys CLK_MM_DISP_AAL0>,
++				 <&mmsys CLK_MM_DISP_GAMMA0>,
++				 <&mmsys CLK_MM_DISP_POSTMASK0>,
++				 <&mmsys CLK_MM_DISP_DITHER0>,
++				 <&mmsys CLK_MM_DISP_DSC_WRAP0>,
++				 <&mmsys CLK_MM_DSI0>,
++				 <&mmsys CLK_MM_DSI0_DSI_CK_DOMAIN>,
++				 <&mmsys CLK_MM_SMI_INFRA>,
++				 <&mmsys CLK_MM_SMI_COMMON>,
++				 <&mmsys CLK_MM_SMI_GALS>,
++				 <&mmsys CLK_MM_DISP_26M>;
+ 		};
+ 	};
+ 
+-- 
+2.47.3
+

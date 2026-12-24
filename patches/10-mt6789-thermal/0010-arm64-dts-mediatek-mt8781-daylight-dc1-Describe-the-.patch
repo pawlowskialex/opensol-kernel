@@ -1,0 +1,62 @@
+From 8204a980979606e80aed4740834f3286c11f5100 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Thu, 17 Dec 2026 16:01:49 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Describe the CPU
+ supplies
+
+The little cores and the CPU interconnect run from the MT6366 VPROC11
+buck, the big cores from VPROC12; the firmware's DVFS scales both.
+Describe them, so that mediatek-cpufreq-hw finds the supplies it waits
+for instead of falling back to dummy regulators.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../boot/dts/mediatek/mt8781-daylight-dc1.dts | 32 +++++++++++++++++++
+ 1 file changed, 32 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+index ec2a5e942..98d901814 100644
+--- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+@@ -282,6 +282,38 @@ reg_wacom_3v3: regulator-wacom-3v3 {
+ 	};
+ };
+ 
++&cpu0 {
++	cpu-supply = <&mt6366_vproc11_reg>;
++};
++
++&cpu1 {
++	cpu-supply = <&mt6366_vproc11_reg>;
++};
++
++&cpu2 {
++	cpu-supply = <&mt6366_vproc11_reg>;
++};
++
++&cpu3 {
++	cpu-supply = <&mt6366_vproc11_reg>;
++};
++
++&cpu4 {
++	cpu-supply = <&mt6366_vproc11_reg>;
++};
++
++&cpu5 {
++	cpu-supply = <&mt6366_vproc11_reg>;
++};
++
++&cpu6 {
++	cpu-supply = <&mt6366_vproc12_reg>;
++};
++
++&cpu7 {
++	cpu-supply = <&mt6366_vproc12_reg>;
++};
++
+ &dsi0 {
+ 	status = "okay";
+ 
+-- 
+2.47.3
+

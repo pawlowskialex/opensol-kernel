@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# SSH to the DC-1. Settings come from the environment or from .dc1.env in the
+# repository root (git-ignored):
+#   DC1_HOST=192.168.1.50            the tablet's address on Wi-Fi
+#   DC1_USER=user                    (default: user)
+#   DC1_KEY=~/.ssh/id_ed25519        (default: ssh's own choice)
+# DC1_USB=1 goes over the USB cable instead (ECM gadget, tablet 172.16.42.1),
+# checking the host key against the Wi-Fi entry, since it is the same tablet.
+env="$(dirname "${BASH_SOURCE[0]}")/../.dc1.env"
+if [ -f "$env" ]; then . "$env"; fi
+wifi=${DC1_HOST:?set DC1_HOST to the address of the tablet or put it in .dc1.env}
+host=$wifi opts=()
+if [ -n "${DC1_USB:-}" ]; then host=172.16.42.1 opts=(-o HostKeyAlias="$wifi"); fi
+if [ -n "${DC1_KEY:-}" ]; then opts+=(-i "$DC1_KEY" -o IdentitiesOnly=yes); fi
+exec ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 \
+    "${opts[@]}" "${DC1_USER:-user}@$host" "$@"

@@ -1,0 +1,71 @@
+From 1e7a475e63300c4329099b918860e0bcf489becc Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Fri, 13 Nov 2026 02:08:02 +0000
+Subject: [PATCH] drm/mediatek: dsi: Bound the busy wait in the interrupt
+ handler
+
+The interrupt handler acknowledges the engine through DSI_RACK until
+DSI_BUSY clears, with no limit. If the engine never goes idle (a lane
+that does not come out of LP, a stuck read, a PHY that lost its PLL)
+the CPU spins in hard IRQ context forever and the system locks up
+without leaving a trace.
+
+Give up after about a millisecond (read_poll_timeout_atomic()) and
+report the state instead. The interrupt is still cleared and the waiter
+woken, so the caller's own timeout and engine reset handle the failure.
+
+Fixes: dd5080a54df8 ("drm/mediatek: add dsi interrupt control")
+Cc: stable@vger.kernel.org
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_dsi.c | 20 ++++++++++++++++----
+ 1 file changed, 16 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
+index 7e96f022b..a3a73ec14 100644
+--- a/drivers/gpu/drm/mediatek/mtk_dsi.c
++++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
+@@ -157,6 +157,9 @@
+ #define DATA_0				GENMASK(23, 16)
+ #define DATA_1				GENMASK(31, 24)
+ 
++/* How long the IRQ handler acknowledges a busy engine before giving up */
++#define DSI_IRQ_BUSY_TIMEOUT_US		1000
++
+ #define NS_TO_CYCLE(n, c)    ((n) / (c) + (((n) % (c)) ? 1 : 0))
+ 
+ #define MTK_DSI_HOST_IS_READ(type) \
+@@ -638,6 +641,14 @@ static int mtk_dsi_wait_for_irq_done(struct mtk_dsi *dsi, u32 irq_flag,
+ 	return -ETIMEDOUT;
+ }
+ 
++/* Acknowledge the engine, and tell what its interrupt status is then */
++static u32 mtk_dsi_rack(struct mtk_dsi *dsi)
++{
++	mtk_dsi_mask(dsi, DSI_RACK, RACK, RACK);
++
++	return readl(dsi->regs + DSI_INTSTA);
++}
++
+ static irqreturn_t mtk_dsi_irq(int irq, void *dev_id)
+ {
+ 	struct mtk_dsi *dsi = dev_id;
+@@ -647,10 +658,11 @@ static irqreturn_t mtk_dsi_irq(int irq, void *dev_id)
+ 	status = readl(dsi->regs + DSI_INTSTA) & flag;
+ 
+ 	if (status) {
+-		do {
+-			mtk_dsi_mask(dsi, DSI_RACK, RACK, RACK);
+-			tmp = readl(dsi->regs + DSI_INTSTA);
+-		} while (tmp & DSI_BUSY);
++		if (read_poll_timeout_atomic(mtk_dsi_rack, tmp, !(tmp & DSI_BUSY),
++					     1, DSI_IRQ_BUSY_TIMEOUT_US, false,
++					     dsi))
++			dev_err_ratelimited(dsi->host.dev,
++					    "DSI stays busy, INTSTA %#x\n", tmp);
+ 
+ 		mtk_dsi_mask(dsi, DSI_INTSTA, status, 0);
+ 		mtk_dsi_irq_data_set(dsi, status);
+-- 
+2.47.3
+

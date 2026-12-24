@@ -1,0 +1,33 @@
+From 142a56fabc0dafb1ed633c310e63368f569ad3be Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:36 +0000
+Subject: [PATCH] dt-bindings: gpu: mali-bifrost: Add MT6789
+
+The MediaTek MT6789 (Helio G99) has a Mali-G57 MC2 integrated like the
+one in MT8370: two core power domains and a single supply coupled to
+the GPU SRAM rail. Add its compatible with MT8370 as the fallback.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ Documentation/devicetree/bindings/gpu/arm,mali-bifrost.yaml | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/gpu/arm,mali-bifrost.yaml b/Documentation/devicetree/bindings/gpu/arm,mali-bifrost.yaml
+index ece2b637c..211475b21 100644
+--- a/Documentation/devicetree/bindings/gpu/arm,mali-bifrost.yaml
++++ b/Documentation/devicetree/bindings/gpu/arm,mali-bifrost.yaml
+@@ -36,6 +36,11 @@ properties:
+               - rockchip,rk3576-mali
+               - samsung,exynos850-mali
+           - const: arm,mali-bifrost # Mali Bifrost GPU model/revision is fully discoverable
++      - items:
++          - enum:
++              - mediatek,mt6789-mali
++          - const: mediatek,mt8370-mali
++          - const: arm,mali-valhall-jm # Mali Valhall GPU model/revision is fully discoverable
+       - items:
+           - enum:
+               - mediatek,mt8195-mali
+-- 
+2.47.3
+

@@ -1,0 +1,47 @@
+From eb37becb22dc16729853dad880035c2c499552af Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Tue, 24 Nov 2026 21:27:22 +0000
+Subject: [PATCH v3 1/3] clk: mediatek: mux: Add MUX_CLR_SET_UPD_FLAGS()
+
+Gate-less muxes with set/clr/update registers can only be described
+with CLK_SET_RATE_PARENT. Add a variant that takes the clock flags, so
+that such a mux can also be marked critical, and define
+MUX_CLR_SET_UPD() with it.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/clk/mediatek/clk-mux.h | 13 ++++++++++---
+ 1 file changed, 10 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/clk/mediatek/clk-mux.h b/drivers/clk/mediatek/clk-mux.h
+index 1a9baf306..88e23e58c 100644
+--- a/drivers/clk/mediatek/clk-mux.h
++++ b/drivers/clk/mediatek/clk-mux.h
+@@ -118,14 +118,21 @@ extern const struct clk_ops mtk_mux_gate_hwv_fenc_clr_set_upd_ops;
+ 			_mux_clr_ofs, _shift, _width, _gate, _upd_ofs,	\
+ 			_upd, CLK_SET_RATE_PARENT)
+ 
+-#define MUX_CLR_SET_UPD(_id, _name, _parents, _mux_ofs,			\
++#define MUX_CLR_SET_UPD_FLAGS(_id, _name, _parents, _mux_ofs,		\
+ 			_mux_set_ofs, _mux_clr_ofs, _shift, _width,	\
+-			_upd_ofs, _upd)					\
++			_upd_ofs, _upd, _flags)				\
+ 		GATE_CLR_SET_UPD_FLAGS(_id, _name, _parents, _mux_ofs,	\
+ 			_mux_set_ofs, _mux_clr_ofs, _shift, _width,	\
+-			0, _upd_ofs, _upd, CLK_SET_RATE_PARENT,		\
++			0, _upd_ofs, _upd, _flags,			\
+ 			mtk_mux_clr_set_upd_ops)
+ 
++#define MUX_CLR_SET_UPD(_id, _name, _parents, _mux_ofs,			\
++			_mux_set_ofs, _mux_clr_ofs, _shift, _width,	\
++			_upd_ofs, _upd)					\
++		MUX_CLR_SET_UPD_FLAGS(_id, _name, _parents, _mux_ofs,	\
++			_mux_set_ofs, _mux_clr_ofs, _shift, _width,	\
++			_upd_ofs, _upd, CLK_SET_RATE_PARENT)
++
+ #define MUX_CLR_SET(_id, _name, _parents, _mux_ofs,			\
+ 		    _mux_set_ofs, _mux_clr_ofs, _shift, _width)		\
+ 		    MUX_CLR_SET_UPD(_id, _name, _parents, _mux_ofs,	\
+-- 
+2.47.3
+

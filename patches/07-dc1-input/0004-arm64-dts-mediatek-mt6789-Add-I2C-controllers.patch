@@ -1,0 +1,198 @@
+From 218568d9ede6315df53cb3d14ca873adf799c1df Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:46:03 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt6789: Add I2C controllers
+
+Add the ten I2C controllers and the four I2C wrapper clock controllers
+that gate them. Each controller has its own AP DMA channel.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi | 164 +++++++++++++++++++++++
+ 1 file changed, 164 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index f24d6a224..43d14a941 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -625,6 +625,54 @@ uart1: serial@11003000 {
+ 			status = "disabled";
+ 		};
+ 
++		i2c3: i2c@11015000 {
++			compatible = "mediatek,mt6789-i2c", "mediatek,mt8188-i2c";
++			reg = <0 0x11015000 0 0x1000>,
++			      <0 0x10217280 0 0x80>;
++			interrupts = <GIC_SPI 147 IRQ_TYPE_LEVEL_HIGH 0>;
++			clock-div = <1>;
++			clocks = <&imp_iic_wrap_c CLK_IMP_IIC_WRAP_C_I2C3>,
++				 <&infracfg_ao CLK_IFRAO_AP_DMA>;
++			clock-names = "main", "dma";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		i2c5: i2c@11017000 {
++			compatible = "mediatek,mt6789-i2c", "mediatek,mt8188-i2c";
++			reg = <0 0x11017000 0 0x1000>,
++			      <0 0x10217400 0 0x80>;
++			interrupts = <GIC_SPI 149 IRQ_TYPE_LEVEL_HIGH 0>;
++			clock-div = <1>;
++			clocks = <&imp_iic_wrap_c CLK_IMP_IIC_WRAP_C_I2C5>,
++				 <&infracfg_ao CLK_IFRAO_AP_DMA>;
++			clock-names = "main", "dma";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		i2c6: i2c@1101a000 {
++			compatible = "mediatek,mt6789-i2c", "mediatek,mt8188-i2c";
++			reg = <0 0x1101a000 0 0x1000>,
++			      <0 0x10217480 0 0x80>;
++			interrupts = <GIC_SPI 150 IRQ_TYPE_LEVEL_HIGH 0>;
++			clock-div = <1>;
++			clocks = <&imp_iic_wrap_c CLK_IMP_IIC_WRAP_C_I2C6>,
++				 <&infracfg_ao CLK_IFRAO_AP_DMA>;
++			clock-names = "main", "dma";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		imp_iic_wrap_c: clock-controller@1101b000 {
++			compatible = "mediatek,mt6789-imp-iic-wrap-c", "syscon";
++			reg = <0 0x1101b000 0 0x1000>;
++			#clock-cells = <1>;
++		};
++
+ 		mmc0: mmc@11230000 {
+ 			compatible = "mediatek,mt6789-mmc", "mediatek,mt8183-mmc";
+ 			reg = <0 0x11230000 0 0x10000>,
+@@ -675,6 +723,122 @@ efuse: efuse@11c10000 {
+ 			#size-cells = <1>;
+ 		};
+ 
++		i2c0: i2c@11e00000 {
++			compatible = "mediatek,mt6789-i2c", "mediatek,mt8188-i2c";
++			reg = <0 0x11e00000 0 0x1000>,
++			      <0 0x10217080 0 0x80>;
++			interrupts = <GIC_SPI 144 IRQ_TYPE_LEVEL_HIGH 0>;
++			clock-div = <1>;
++			clocks = <&imp_iic_wrap_w CLK_IMP_IIC_WRAP_W_I2C0>,
++				 <&infracfg_ao CLK_IFRAO_AP_DMA>;
++			clock-names = "main", "dma";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		i2c1: i2c@11e01000 {
++			compatible = "mediatek,mt6789-i2c", "mediatek,mt8188-i2c";
++			reg = <0 0x11e01000 0 0x1000>,
++			      <0 0x10217100 0 0x80>;
++			interrupts = <GIC_SPI 145 IRQ_TYPE_LEVEL_HIGH 0>;
++			clock-div = <1>;
++			clocks = <&imp_iic_wrap_w CLK_IMP_IIC_WRAP_W_I2C1>,
++				 <&infracfg_ao CLK_IFRAO_AP_DMA>;
++			clock-names = "main", "dma";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		imp_iic_wrap_w: clock-controller@11e02000 {
++			compatible = "mediatek,mt6789-imp-iic-wrap-w", "syscon";
++			reg = <0 0x11e02000 0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		i2c2: i2c@11eb0000 {
++			compatible = "mediatek,mt6789-i2c", "mediatek,mt8188-i2c";
++			reg = <0 0x11eb0000 0 0x1000>,
++			      <0 0x10217180 0 0x80>;
++			interrupts = <GIC_SPI 146 IRQ_TYPE_LEVEL_HIGH 0>;
++			clock-div = <1>;
++			clocks = <&imp_iic_wrap_en CLK_IMP_IIC_WRAP_EN_I2C2>,
++				 <&infracfg_ao CLK_IFRAO_AP_DMA>;
++			clock-names = "main", "dma";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		i2c4: i2c@11eb1000 {
++			compatible = "mediatek,mt6789-i2c", "mediatek,mt8188-i2c";
++			reg = <0 0x11eb1000 0 0x1000>,
++			      <0 0x10217300 0 0x80>;
++			interrupts = <GIC_SPI 148 IRQ_TYPE_LEVEL_HIGH 0>;
++			clock-div = <1>;
++			clocks = <&imp_iic_wrap_en CLK_IMP_IIC_WRAP_EN_I2C4>,
++				 <&infracfg_ao CLK_IFRAO_AP_DMA>;
++			clock-names = "main", "dma";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		i2c8: i2c@11eb2000 {
++			compatible = "mediatek,mt6789-i2c", "mediatek,mt8188-i2c";
++			reg = <0 0x11eb2000 0 0x1000>,
++			      <0 0x10217600 0 0x80>;
++			interrupts = <GIC_SPI 152 IRQ_TYPE_LEVEL_HIGH 0>;
++			clock-div = <1>;
++			clocks = <&imp_iic_wrap_en CLK_IMP_IIC_WRAP_EN_I2C8>,
++				 <&infracfg_ao CLK_IFRAO_AP_DMA>;
++			clock-names = "main", "dma";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		i2c9: i2c@11eb3000 {
++			compatible = "mediatek,mt6789-i2c", "mediatek,mt8188-i2c";
++			reg = <0 0x11eb3000 0 0x1000>,
++			      <0 0x10217700 0 0x80>;
++			interrupts = <GIC_SPI 153 IRQ_TYPE_LEVEL_HIGH 0>;
++			clock-div = <1>;
++			clocks = <&imp_iic_wrap_en CLK_IMP_IIC_WRAP_EN_I2C9>,
++				 <&infracfg_ao CLK_IFRAO_AP_DMA>;
++			clock-names = "main", "dma";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		imp_iic_wrap_en: clock-controller@11eb4000 {
++			compatible = "mediatek,mt6789-imp-iic-wrap-en", "syscon";
++			reg = <0 0x11eb4000 0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		i2c7: i2c@11f00000 {
++			compatible = "mediatek,mt6789-i2c", "mediatek,mt8188-i2c";
++			reg = <0 0x11f00000 0 0x1000>,
++			      <0 0x10217500 0 0x80>;
++			interrupts = <GIC_SPI 151 IRQ_TYPE_LEVEL_HIGH 0>;
++			clock-div = <1>;
++			clocks = <&imp_iic_wrap_n CLK_IMP_IIC_WRAP_N_I2C7>,
++				 <&infracfg_ao CLK_IFRAO_AP_DMA>;
++			clock-names = "main", "dma";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		imp_iic_wrap_n: clock-controller@11f01000 {
++			compatible = "mediatek,mt6789-imp-iic-wrap-n", "syscon";
++			reg = <0 0x11f01000 0 0x1000>;
++			#clock-cells = <1>;
++		};
++
+ 		ufsphy: ufs-phy@11fa0000 {
+ 			compatible = "mediatek,mt6789-ufsphy", "mediatek,mt8183-ufsphy";
+ 			reg = <0 0x11fa0000 0 0xc000>;
+-- 
+2.47.3
+

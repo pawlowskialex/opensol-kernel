@@ -1,0 +1,34 @@
+From 49542c4c80952c280b6250bb53fee1053548b70b Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:46 +0000
+Subject: [PATCH] MAINTAINERS: Add an entry for the ELAN MN29005 light sensor
+ driver
+
+Add myself as the maintainer of the new MN29005 driver and its binding.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ MAINTAINERS | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/MAINTAINERS b/MAINTAINERS
+index 222b7fc2c..e2283b56b 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -9832,6 +9832,13 @@ L:	linux-fbdev@vger.kernel.org
+ S:	Maintained
+ F:	drivers/video/fbdev/efifb.c
+ 
++ELAN MN29005 AMBIENT LIGHT SENSOR DRIVER
++M:	Alex Pawlowski <pawlowski.alx@gmail.com>
++L:	linux-iio@vger.kernel.org
++S:	Maintained
++F:	Documentation/devicetree/bindings/iio/light/elan,mn29005.yaml
++F:	drivers/iio/light/mn29005.c
++
+ ELM327 CAN NETWORK DRIVER
+ M:	Max Staudt <max@enpas.org>
+ L:	linux-can@vger.kernel.org
+-- 
+2.47.3
+

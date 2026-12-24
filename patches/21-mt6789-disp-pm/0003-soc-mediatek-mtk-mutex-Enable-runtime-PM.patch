@@ -1,0 +1,42 @@
+From a21d5f99b0042a8e058c2911fd0c30331075628f Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:52 +0000
+Subject: [PATCH] soc: mediatek: mtk-mutex: Enable runtime PM
+
+The display mutex sits in the display power domain but never enables
+runtime PM, so genpd counts it as always active and the domain stays
+powered while the display is off. Its users already keep the domain
+on while they use it (DRM through its first component). Enable
+runtime PM so that it no longer pins the domain.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/soc/mediatek/mtk-mutex.c | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/drivers/soc/mediatek/mtk-mutex.c b/drivers/soc/mediatek/mtk-mutex.c
+index 5cc3723fb..100c9068d 100644
+--- a/drivers/soc/mediatek/mtk-mutex.c
++++ b/drivers/soc/mediatek/mtk-mutex.c
+@@ -8,6 +8,7 @@
+ #include <linux/module.h>
+ #include <linux/of.h>
+ #include <linux/platform_device.h>
++#include <linux/pm_runtime.h>
+ #include <linux/regmap.h>
+ #include <linux/soc/mediatek/mtk-mmsys.h>
+ #include <linux/soc/mediatek/mtk-mutex.h>
+@@ -1170,6 +1171,10 @@ static int mtk_mutex_probe(struct platform_device *pdev)
+ 
+ 	platform_set_drvdata(pdev, mtx);
+ 
++	ret = devm_pm_runtime_enable(dev);
++	if (ret)
++		return ret;
++
+ 	return 0;
+ }
+ 
+-- 
+2.47.3
+

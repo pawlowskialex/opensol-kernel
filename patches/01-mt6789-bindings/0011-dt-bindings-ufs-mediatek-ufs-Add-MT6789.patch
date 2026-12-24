@@ -1,0 +1,78 @@
+From a2927f792ed7dd0bae3b5aac61ba6a44be56a7dd Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:26:11 +0000
+Subject: [PATCH 11/13] dt-bindings: ufs: mediatek,ufs: Add MT6789
+
+The UFS host controller in the MT6789 SoC is compatible with the MT8183
+one; add a compatible for it with the MT8183 fallback.
+
+Besides its core clock, it needs the inline crypto engine clock and the
+UniPro tick clock: without them the UniPro link times out. (The UniPro
+system and M-PHY bus clocks belong to the M-PHY.)
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../devicetree/bindings/ufs/mediatek,ufs.yaml | 40 ++++++++++++++++---
+ 1 file changed, 35 insertions(+), 5 deletions(-)
+
+diff --git a/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml b/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
+index 0d2c69315..0968c82d6 100644
+--- a/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
++++ b/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
+@@ -12,10 +12,15 @@ maintainers:
+ 
+ properties:
+   compatible:
+-    enum:
+-      - mediatek,mt8183-ufshci
+-      - mediatek,mt8192-ufshci
+-      - mediatek,mt8195-ufshci
++    oneOf:
++      - enum:
++          - mediatek,mt8183-ufshci
++          - mediatek,mt8192-ufshci
++          - mediatek,mt8195-ufshci
++      - items:
++          - enum:
++              - mediatek,mt6789-ufshci
++          - const: mediatek,mt8183-ufshci
+ 
+   clocks:
+     minItems: 1
+@@ -82,7 +87,32 @@ allOf:
+             - const: unipro_mp_bclk
+             - const: ufs_tx_symbol
+             - const: ufs_mem_sub
+-    else:
++
++  - if:
++      properties:
++        compatible:
++          contains:
++            const: mediatek,mt6789-ufshci
++    then:
++      properties:
++        clocks:
++          minItems: 3
++          maxItems: 3
++        clock-names:
++          items:
++            - const: ufs
++            - const: ufs_aes
++            - const: unipro_tick
++
++  - if:
++      properties:
++        compatible:
++          not:
++            contains:
++              enum:
++                - mediatek,mt6789-ufshci
++                - mediatek,mt8195-ufshci
++    then:
+       properties:
+         clocks:
+           maxItems: 1
+-- 
+2.47.3
+

@@ -1,0 +1,28 @@
+From 71d799faca84edbbd7de96870d4a4800896eeda8 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:26:11 +0000
+Subject: [PATCH 04/13] dt-bindings: serial: mediatek,uart: Add MT6789
+
+Add a compatible for the UARTs on the MT6789 SoC, which are compatible
+with the MT6577 UART.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ Documentation/devicetree/bindings/serial/mediatek,uart.yaml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/serial/mediatek,uart.yaml b/Documentation/devicetree/bindings/serial/mediatek,uart.yaml
+index 5bd8a8853..8bb365bb0 100644
+--- a/Documentation/devicetree/bindings/serial/mediatek,uart.yaml
++++ b/Documentation/devicetree/bindings/serial/mediatek,uart.yaml
+@@ -32,6 +32,7 @@ properties:
+               - mediatek,mt6755-uart
+               - mediatek,mt6765-uart
+               - mediatek,mt6779-uart
++              - mediatek,mt6789-uart
+               - mediatek,mt6795-uart
+               - mediatek,mt6797-uart
+               - mediatek,mt6893-uart
+-- 
+2.47.3
+

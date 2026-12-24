@@ -1,0 +1,178 @@
+From 5921422553f579373ea2152cc03d0cdfe1bfb0fb Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <1180980+pawlowskialex@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 16:30:47 +0000
+Subject: [PATCH 06/12] button: add MediaTek PMIC keys driver
+
+The power and home keys of MT6358-family PMICs (MT6358, MT6366), so
+that phones and tablets can drive bootmenu with them. Same binding and
+registers as Linux's mtk-pmic-keys: the first subnode of the keys node is
+the power key, the second the home key, read from the debounced key
+status bits in TOPSTATUS through the PMIC wrapper (0 = pressed).
+
+Buttons are labelled by their linux,keycodes ("Power", "Volume Up",
+"Volume Down"), so that "button" commands in an environment name the
+function, whichever PMIC key a board wires to it.
+---
+ drivers/button/Kconfig           |   8 +++
+ drivers/button/Makefile          |   1 +
+ drivers/button/button-mtk-pmic.c | 120 +++++++++++++++++++++++++++++++
+ 3 files changed, 129 insertions(+)
+ create mode 100644 drivers/button/button-mtk-pmic.c
+
+diff --git a/drivers/button/Kconfig b/drivers/button/Kconfig
+index f9a1c3e2..44d198cb 100644
+--- a/drivers/button/Kconfig
++++ b/drivers/button/Kconfig
+@@ -39,6 +39,14 @@ config BUTTON_GPIO
+ 	  The GPIO driver must used driver model. Buttons are configured using
+ 	  the device tree.
+ 
++config BUTTON_MTK_PMIC
++	bool "MediaTek PMIC power and home keys"
++	depends on BUTTON && DM_PMIC_MTK_PWRAP
++	help
++	  Enable support for the power and home keys of MediaTek MT6358-family
++	  PMICs (MT6358, MT6366) behind the PMIC wrapper
++	  ("mediatek,mt6358-keys").
++
+ config BUTTON_QCOM_PMIC
+ 	bool "Qualcomm power button"
+ 	depends on BUTTON
+diff --git a/drivers/button/Makefile b/drivers/button/Makefile
+index 336bbc94..f31fb74e 100644
+--- a/drivers/button/Makefile
++++ b/drivers/button/Makefile
+@@ -5,5 +5,6 @@
+ obj-$(CONFIG_BUTTON) += button-uclass.o
+ obj-$(CONFIG_BUTTON_ADC) += button-adc.o
+ obj-$(CONFIG_BUTTON_GPIO) += button-gpio.o
++obj-$(CONFIG_BUTTON_MTK_PMIC) += button-mtk-pmic.o
+ obj-$(CONFIG_BUTTON_QCOM_PMIC) += button-qcom-pmic.o
+ obj-$(CONFIG_BUTTON_SNVS_PWRKEY) += button-snvs-pwrkey.o
+\ No newline at end of file
+diff --git a/drivers/button/button-mtk-pmic.c b/drivers/button/button-mtk-pmic.c
+new file mode 100644
+index 00000000..81df5da4
+--- /dev/null
++++ b/drivers/button/button-mtk-pmic.c
+@@ -0,0 +1,120 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * Power and home keys of MediaTek MT6358-family PMICs (MT6358, MT6366),
++ * read through the PMIC wrapper. Same binding and registers as Linux's
++ * mtk-pmic-keys: the first subnode of the keys node is the power key, the
++ * second the home key; each has "linux,keycodes".
++ */
++
++#include <button.h>
++#include <dm.h>
++#include <dm/device-internal.h>
++#include <dm/lists.h>
++#include <power/pmic.h>
++#include <dt-bindings/input/linux-event-codes.h>
++#include <linux/bitops.h>
++
++#define MT6358_TOPSTATUS	0x28
++
++/* Debounced key status bits; a bit reads 0 while its key is pressed. */
++static const u32 mt6358_key_masks[] = { BIT(1), BIT(3) };	/* power, home */
++
++struct mtk_pmic_key_priv {
++	u32 mask;
++	int code;
++};
++
++static enum button_state_t mtk_pmic_key_get_state(struct udevice *dev)
++{
++	struct mtk_pmic_key_priv *priv = dev_get_priv(dev);
++	int reg;
++
++	if (!priv->mask)
++		return BUTTON_OFF;
++	reg = pmic_reg_read(dev->parent->parent, MT6358_TOPSTATUS);
++	if (reg < 0)
++		return reg;
++
++	return reg & priv->mask ? BUTTON_OFF : BUTTON_ON;
++}
++
++static int mtk_pmic_key_get_code(struct udevice *dev)
++{
++	struct mtk_pmic_key_priv *priv = dev_get_priv(dev);
++
++	return priv->code;
++}
++
++static int mtk_pmic_key_probe(struct udevice *dev)
++{
++	struct button_uc_plat *uc_plat = dev_get_uclass_plat(dev);
++	struct mtk_pmic_key_priv *priv = dev_get_priv(dev);
++	ofnode node;
++	int i = 0;
++
++	/* The keys node itself is only a container. */
++	if (!uc_plat->label)
++		return 0;
++
++	dev_for_each_subnode(node, dev->parent) {
++		if (ofnode_equal(node, dev_ofnode(dev)))
++			break;
++		i++;
++	}
++	if (i >= ARRAY_SIZE(mt6358_key_masks))
++		return -EINVAL;
++	priv->mask = mt6358_key_masks[i];
++
++	return dev_read_u32(dev, "linux,keycodes", (u32 *)&priv->code);
++}
++
++static int mtk_pmic_keys_bind(struct udevice *parent)
++{
++	struct button_uc_plat *uc_plat;
++	struct udevice *dev;
++	ofnode node;
++	int ret;
++
++	dev_for_each_subnode(node, parent) {
++		const char *label = ofnode_get_name(node);
++		u32 code = 0;
++
++		/* Label by function, so "button Volume Up" finds the home key */
++		ofnode_read_u32(node, "linux,keycodes", &code);
++		if (code == KEY_POWER)
++			label = "Power";
++		else if (code == KEY_VOLUMEUP)
++			label = "Volume Up";
++		else if (code == KEY_VOLUMEDOWN)
++			label = "Volume Down";
++
++		ret = device_bind_driver_to_node(parent, "mtk_pmic_keys", label,
++						 node, &dev);
++		if (ret)
++			return ret;
++		uc_plat = dev_get_uclass_plat(dev);
++		uc_plat->label = label;
++	}
++
++	return 0;
++}
++
++static const struct button_ops mtk_pmic_key_ops = {
++	.get_state = mtk_pmic_key_get_state,
++	.get_code = mtk_pmic_key_get_code,
++};
++
++static const struct udevice_id mtk_pmic_keys_ids[] = {
++	{ .compatible = "mediatek,mt6358-keys" },
++	{ }
++};
++
++U_BOOT_DRIVER(mtk_pmic_keys) = {
++	.name = "mtk_pmic_keys",
++	.id = UCLASS_BUTTON,
++	.of_match = mtk_pmic_keys_ids,
++	.bind = mtk_pmic_keys_bind,
++	.probe = mtk_pmic_key_probe,
++	.ops = &mtk_pmic_key_ops,
++	.priv_auto = sizeof(struct mtk_pmic_key_priv),
++};

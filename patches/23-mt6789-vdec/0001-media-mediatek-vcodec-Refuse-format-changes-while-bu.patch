@@ -1,0 +1,61 @@
+From 91e71698636b91d1f0dc5797590b45d1d210d55e Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:44 +0000
+Subject: [PATCH] media: mediatek: vcodec: Refuse format changes while buffers
+ are allocated
+
+vidioc_vdec_s_fmt() sees that a queue already has buffers, sets ret to
+-EBUSY, and then carries on: it changes the format and returns 0. The
+buffers allocated for the old format stay in use, and the decoder is
+given the new format's sizes for them.
+
+With the stateless API, S_FMT on either queue sets the CAPTURE format
+(picture size, plane sizes and pitch), but S_FMT on OUTPUT doesn't look
+at the CAPTURE queue at all.
+
+Return -EBUSY, and with the stateless API also refuse S_FMT on OUTPUT
+while CAPTURE buffers are allocated, as other stateless decoders do.
+The dynamic resolution change of the stateless decoder interface frees
+the CAPTURE buffers before it sets the new OUTPUT format.
+
+Fixes: 590577a4e525 ("[media] vcodec: mediatek: Add Mediatek V4L2 Video Decoder Driver")
+Fixes: 8cdc3794b2e3 ("media: mtk-vcodec: vdec: support stateless API")
+Cc: stable@vger.kernel.org
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../platform/mediatek/vcodec/decoder/mtk_vcodec_dec.c  | 10 ++++++----
+ 1 file changed, 6 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/media/platform/mediatek/vcodec/decoder/mtk_vcodec_dec.c b/drivers/media/platform/mediatek/vcodec/decoder/mtk_vcodec_dec.c
+index d76e891f7..017ee0870 100644
+--- a/drivers/media/platform/mediatek/vcodec/decoder/mtk_vcodec_dec.c
++++ b/drivers/media/platform/mediatek/vcodec/decoder/mtk_vcodec_dec.c
+@@ -486,17 +486,19 @@ static int vidioc_vdec_s_fmt(struct file *file, void *priv,
+ 	    f->type == V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE &&
+ 	    vb2_is_busy(&ctx->m2m_ctx->out_q_ctx.q)) {
+ 		mtk_v4l2_vdec_err(ctx, "out_q_ctx buffers already requested");
+-		ret = -EBUSY;
++		return -EBUSY;
+ 	}
+ 
+ 	/*
+ 	 * Setting CAPTURE format after CAPTURE buffers are allocated is
+-	 * invalid.
++	 * invalid. With the stateless API, setting the OUTPUT format sets the
++	 * CAPTURE format too (see below).
+ 	 */
+-	if ((f->type == V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE) &&
++	if ((f->type == V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE ||
++	     dec_pdata->uses_stateless_api) &&
+ 	    vb2_is_busy(&ctx->m2m_ctx->cap_q_ctx.q)) {
+ 		mtk_v4l2_vdec_err(ctx, "cap_q_ctx buffers already requested");
+-		ret = -EBUSY;
++		return -EBUSY;
+ 	}
+ 
+ 	fmt = mtk_vdec_find_format(f, dec_pdata);
+
+base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+-- 
+2.47.3
+

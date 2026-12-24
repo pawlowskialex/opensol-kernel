@@ -1,0 +1,144 @@
+From 909f5677d12661f14e641a9cbb6f932e68a8c08f Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:46:05 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Add the MT6375
+ charger
+
+The battery is charged by the MT6375 sub-PMIC on I2C5, whose interrupt
+line is GPIO4. Describe it with its charger and the battery the charger
+works for: one 8000 mAh cell, charged to at most 4.35 V and 2 A, the
+values the stock firmware uses, and only between 0 and 50 degrees C,
+the window the stock charging software keeps.
+
+The USB-C port asks for 5, 9 or 12 V at up to 3 A like the stock
+firmware; 12 V stays well inside the charger's 14.5 V over-voltage
+threshold. It can also supply 5 V at 500 mA from the charger's boost
+converter, preferring to sink. It is self-powered, so the
+port reset at probe opens CC and a source that is already attached
+is detected again from scratch.
+
+The charger supplies the battery; say so on the fuel gauge, so that
+it is refreshed on plug events and knows when it is unsupplied.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../boot/dts/mediatek/mt8781-daylight-dc1.dts | 75 +++++++++++++++++++
+ 1 file changed, 75 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+index 91ed6e2fa..4e8463d8f 100644
+--- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+@@ -12,6 +12,7 @@
+ #include <dt-bindings/input/input.h>
+ #include <dt-bindings/interrupt-controller/irq.h>
+ #include <dt-bindings/regulator/mediatek,mt6397-regulator.h>
++#include <dt-bindings/usb/pd.h>
+ #include "mt6789.dtsi"
+ #include "mt6789-pinfunc.h"
+ 
+@@ -31,6 +32,16 @@ aliases {
+ 		rtc1 = &board_rtc;
+ 	};
+ 
++	battery: battery {
++		compatible = "simple-battery";
++		charge-full-design-microamp-hours = <8000000>;
++		energy-full-design-microwatt-hours = <30800000>;
++		voltage-min-design-microvolt = <3400000>;
++		constant-charge-voltage-max-microvolt = <4350000>;
++		constant-charge-current-max-microamp = <2000000>;
++		operating-range-celsius = <0 50>;
++	};
++
+ 	chosen {
+ 		#address-cells = <2>;
+ 		#size-cells = <2>;
+@@ -473,6 +484,61 @@ &i2c5 {
+ 	clock-frequency = <100000>;
+ 	status = "okay";
+ 
++	pmic@34 {
++		compatible = "mediatek,mt6375";
++		reg = <0x34>;
++		interrupts-extended = <&pio 4 IRQ_TYPE_LEVEL_LOW>;
++		interrupt-controller;
++		#interrupt-cells = <1>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&mt6375_pins>;
++		wakeup-source;
++
++		mt6375_adc: adc {
++			compatible = "mediatek,mt6375-adc";
++			#io-channel-cells = <1>;
++		};
++
++		mt6375_charger: charger {
++			compatible = "mediatek,mt6375-charger";
++			interrupts = <0>, <1>, <8>, <11>, <31>;
++			interrupt-names = "pwr_rdy", "detach", "vbus_ov", "chg_tout",
++					  "bc12_dn";
++			monitored-battery = <&battery>;
++			power-supplies = <&mt6375_tcpc>;
++		};
++
++		mt6375_otg_vbus: usb-otg-vbus-regulator {
++			regulator-name = "usb-otg-vbus";
++			regulator-min-microvolt = <5000000>;
++			regulator-max-microvolt = <5000000>;
++			regulator-min-microamp = <500000>;
++			regulator-max-microamp = <500000>;
++		};
++
++		mt6375_tcpc: tcpc {
++			compatible = "mediatek,mt6375-tcpc";
++			interrupts = <120>;
++
++			connector {
++				compatible = "usb-c-connector";
++				label = "USB-C";
++				data-role = "device";
++				power-role = "dual";
++				try-power-role = "sink";
++				self-powered;
++				vbus-supply = <&mt6375_otg_vbus>;
++				source-pdos = <PDO_FIXED(5000, 500, PDO_FIXED_DUAL_ROLE |
++								    PDO_FIXED_USB_COMM)>;
++				sink-pdos = <PDO_FIXED(5000, 3000, PDO_FIXED_DUAL_ROLE |
++								   PDO_FIXED_USB_COMM)
++					     PDO_FIXED(9000, 3000, 0)
++					     PDO_FIXED(12000, 3000, 0)>;
++				op-sink-microwatt = <10000000>;
++			};
++		};
++	};
++
+ 	frontlight_white: backlight@3c {
+ 		compatible = "richtek,rt4539";
+ 		reg = <0x3c>;
+@@ -507,6 +573,7 @@ &i2c7 {
+ 	fuel-gauge@55 {
+ 		compatible = "ti,bq78z100";
+ 		reg = <0x55>;
++		power-supplies = <&mt6375_charger>;
+ 	};
+ };
+ 
+@@ -844,6 +911,14 @@ pins-cols {
+ 		};
+ 	};
+ 
++	mt6375_pins: mt6375-pins {
++		pins-irq {
++			pinmux = <PINMUX_GPIO4__FUNC_GPIO4>;
++			input-enable;
++			bias-pull-up;
++		};
++	};
++
+ 	pen_irq_pins: pen-irq-pins {
+ 		pins-irq {
+ 			pinmux = <PINMUX_GPIO9__FUNC_GPIO9>;
+-- 
+2.47.3
+

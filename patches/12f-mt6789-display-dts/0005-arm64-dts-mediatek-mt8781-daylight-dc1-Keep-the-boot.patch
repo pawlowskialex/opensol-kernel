@@ -1,0 +1,60 @@
+From 851af7c86481b7e9185a6295e15c601b0ddde286 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:46:04 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Keep the boot
+ splash mapped
+
+The boot loader leaves OVL0 or OVL0_2L scanning out its splash buffer by
+physical address. Identity-map that buffer for both engines, so that
+switching their ports to IOMMU translation does not make them fault
+before the display driver reprograms them.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../boot/dts/mediatek/mt8781-daylight-dc1.dts | 22 ++++++++++++++++++-
+ 1 file changed, 21 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+index 765c0481f..4fc4d040e 100644
+--- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+@@ -182,8 +182,20 @@ dfdmcu_mem: dfdmcu-dump@fe000000 {
+ 			no-map;
+ 		};
+ 
++		/*
++		 * LK's two scanout buffers, identity-mapped for the overlay
++		 * engines; they stay inside the 0-0xff7fffff display IOVA window.
++		 */
+ 		fb_mem: framebuffer@fe8c1000 {
+-			reg = <0x0 0xfe8c1000 0x0 0x173e000>;
++			reg = <0x0 0xfe8c1000 0x0 0xed8000>;
++			iommu-addresses = <&ovl0 0x0 0xfe8c1000 0x0 0xed8000>,
++					  <&ovl_2l0 0x0 0xfe8c1000 0x0 0xed8000>;
++			no-map;
++		};
++
++		/* The rest of LK's framebuffer area */
++		framebuffer@ff799000 {
++			reg = <0x0 0xff799000 0x0 0x866000>;
+ 			no-map;
+ 		};
+ 
+@@ -473,6 +485,14 @@ &mmc1 {
+ 	status = "okay";
+ };
+ 
++&ovl0 {
++	memory-region = <&fb_mem>;
++};
++
++&ovl_2l0 {
++	memory-region = <&fb_mem>;
++};
++
+ &pio {
+ 	mmc0_pins_default: mmc0-default-pins {
+ 		pins-cd {
+-- 
+2.47.3
+

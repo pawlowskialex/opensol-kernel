@@ -1,0 +1,350 @@
+From 9aaefbaefc329358f3f5d6fc7c801ddde710f380 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Fri, 13 Nov 2026 02:12:37 +0000
+Subject: [PATCH 3/3] drm/panel: novatek-nt36523: Add the Daylight DC-1 Sharp
+ panel
+
+The Daylight DC-1 tablet has a 1200x1600 Sharp panel with a Novatek
+NT36523N, on a single four-lane DSI link to an MT6789. The panel runs in
+sync pulse video mode with a non-continuous clock, takes a DSC
+compressed stream (DSC 1.2, 8 bpc, 8 bpp, two 600x20 slices) and needs
+the link at 672 Mbps per lane, which is what the boot firmware sets up.
+The production panels keep DSC enabled in their MTP and are not sent a
+PPS, so the host has to compress with exactly the panel's parameters.
+The panel describes the inputs (DSC version, bit depths, picture and
+slice geometry, block prediction); the rate control parameters the DSI
+host derives from them with the DSC helpers, as the DSC standard
+recommends, are the panel's.
+
+Two modes share the line rate of the panel's native 120 Hz timing:
+120 Hz, and 60 Hz with the vertical total doubled through a 1716-line
+front porch. 60 Hz is the factory default and preferred. The pixel clock
+is the one the link really gives: at 672 Mbps per lane a line takes
+5.083 us (the panel's TE runs at 118.365 Hz in the 120 Hz mode), so the
+modes refresh at 118.37 Hz and 59.18 Hz, not at exactly 120 and 60.
+
+Unlike the other panels in this driver it has external analog supplies
+(AVDD/AVEE, from a TPS65132 on the DC-1) and a different power-on
+sequence: VDDIO, 2.5 ms, AVDD, AVEE, 16 ms, a short reset pulse, 92 ms,
+then the initialisation commands. Add optional per-panel AVDD/AVEE
+supplies, a reset hook and DSC and HS rate fields for that. Power-off
+disables the supplies in reverse order after asserting reset, following
+the existing display-off and sleep-in in the disable path. A failed
+initialisation now powers the panel off the same way, reset first, for
+every panel of the driver; before, the reset line was left deasserted
+while the supply went off. The panel's frontlight is driven by separate
+RT4539 controllers, so there is no DCS backlight.
+
+The mode timings, the initialisation sequence and the DSC parameters
+were recovered from the vendor's panel module
+(panel-sharp-nt36523n-vdo-120hz.ko) by the dc-1-pmos community. The
+initialisation sequence is the vendor's table for production panels and
+is what the boot firmware sends.
+
+Link: https://github.com/denysvitali/dc-1-linux-kernel/blob/40b46d6fc4e6bfe08dd52b1d7fbe682e41ed9d06/drivers/gpu/drm/panel/panel-novatek-nt36523.c
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/gpu/drm/panel/panel-novatek-nt36523.c | 194 +++++++++++++++++-
+ 1 file changed, 188 insertions(+), 6 deletions(-)
+
+diff --git a/drivers/gpu/drm/panel/panel-novatek-nt36523.c b/drivers/gpu/drm/panel/panel-novatek-nt36523.c
+index 34b9123d3..19e8cf6bc 100644
+--- a/drivers/gpu/drm/panel/panel-novatek-nt36523.c
++++ b/drivers/gpu/drm/panel/panel-novatek-nt36523.c
+@@ -15,6 +15,7 @@
+ 
+ #include <video/mipi_display.h>
+ 
++#include <drm/display/drm_dsc.h>
+ #include <drm/drm_connector.h>
+ #include <drm/drm_crtc.h>
+ #include <drm/drm_mipi_dsi.h>
+@@ -33,6 +34,9 @@ struct panel_info {
+ 	struct gpio_desc *reset_gpio;
+ 	struct backlight_device *backlight;
+ 	struct regulator *vddio;
++	struct regulator *avdd;
++	struct regulator *avee;
++	struct drm_dsc_config dsc;
+ };
+ 
+ struct panel_desc {
+@@ -41,16 +45,20 @@ struct panel_desc {
+ 
+ 	unsigned int bpc;
+ 	unsigned int lanes;
++	unsigned long hs_rate;
+ 	unsigned long mode_flags;
+ 	enum mipi_dsi_pixel_format format;
++	const struct drm_dsc_config *dsc;
+ 
+ 	const struct drm_display_mode *modes;
+ 	unsigned int num_modes;
+ 	const struct mipi_dsi_device_info dsi_info;
+ 	int (*init_sequence)(struct panel_info *pinfo);
++	void (*reset)(struct panel_info *pinfo);
+ 
+ 	bool is_dual_dsi;
+ 	bool has_dcs_backlight;
++	bool has_avdd_avee;
+ };
+ 
+ static inline struct panel_info *to_panel_info(struct drm_panel *panel)
+@@ -887,6 +895,27 @@ static int j606f_boe_init_sequence(struct panel_info *pinfo)
+ 	return dsi_ctx.accum_err;
+ }
+ 
++static int dc1_sharp_init_sequence(struct panel_info *pinfo)
++{
++	struct mipi_dsi_multi_context dsi_ctx = { .dsi = pinfo->dsi[0] };
++
++	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xff, 0x20);
++	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xfb, 0x01);
++	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x18, 0x04);
++	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x19, 0x02);
++	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xff, 0x10);
++	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xfb, 0x01);
++
++	mipi_dsi_dcs_set_tear_on_multi(&dsi_ctx, MIPI_DSI_DCS_TEAR_MODE_VBLANK);
++
++	mipi_dsi_dcs_exit_sleep_mode_multi(&dsi_ctx);
++	mipi_dsi_msleep(&dsi_ctx, 122);
++
++	mipi_dsi_dcs_set_display_on_multi(&dsi_ctx);
++
++	return dsi_ctx.accum_err;
++}
++
+ static const struct drm_display_mode elish_boe_modes[] = {
+ 	{
+ 		.clock = (1600 + 60 + 8 + 60) * (2560 + 26 + 4 + 168) * 120 / 1000,
+@@ -931,6 +960,57 @@ static const struct drm_display_mode j606f_boe_modes[] = {
+ 	},
+ };
+ 
++/*
++ * A line takes 5.083 us at 672 Mbps per lane (TE: 118.365 Hz at 120 Hz);
++ * the 60 Hz mode doubles the vertical total with a long front porch.
++ */
++static const struct drm_display_mode dc1_sharp_modes[] = {
++	{
++		.clock = 257707,
++		.hdisplay = 1200,
++		.hsync_start = 1200 + 30,
++		.hsync_end = 1200 + 30 + 20,
++		.htotal = 1200 + 30 + 20 + 60,
++		.vdisplay = 1600,
++		.vsync_start = 1600 + 1716,
++		.vsync_end = 1600 + 1716 + 2,
++		.vtotal = 1600 + 1716 + 2 + 6,
++		.width_mm = 160,
++		.height_mm = 213,
++	},
++	{
++		.clock = 257707,
++		.hdisplay = 1200,
++		.hsync_start = 1200 + 30,
++		.hsync_end = 1200 + 30 + 20,
++		.htotal = 1200 + 30 + 20 + 60,
++		.vdisplay = 1600,
++		.vsync_start = 1600 + 54,
++		.vsync_end = 1600 + 54 + 2,
++		.vtotal = 1600 + 54 + 2 + 6,
++		.width_mm = 160,
++		.height_mm = 213,
++	},
++};
++
++/*
++ * The panel decompresses with the configuration stored in its MTP and is not
++ * sent a PPS. The DSI host completes these inputs with the rate control
++ * parameters the DSC standard recommends for them, which are the panel's.
++ */
++static const struct drm_dsc_config dc1_sharp_dsc = {
++	.dsc_version_major = 1,
++	.dsc_version_minor = 2,
++	.bits_per_component = 8,
++	.bits_per_pixel = 8 << 4,
++	.block_pred_enable = true,
++	.pic_width = 1200,
++	.pic_height = 1600,
++	.slice_count = 2,
++	.slice_width = 600,
++	.slice_height = 20,
++};
++
+ static const struct panel_desc elish_boe_desc = {
+ 	.modes = elish_boe_modes,
+ 	.num_modes = ARRAY_SIZE(elish_boe_modes),
+@@ -981,6 +1061,33 @@ static const struct panel_desc j606f_boe_desc = {
+ 	.has_dcs_backlight = true,
+ };
+ 
++static void dc1_sharp_reset(struct panel_info *pinfo)
++{
++	gpiod_set_value_cansleep(pinfo->reset_gpio, 0);
++	usleep_range(12, 20);
++	gpiod_set_value_cansleep(pinfo->reset_gpio, 1);
++	usleep_range(12, 20);
++	gpiod_set_value_cansleep(pinfo->reset_gpio, 0);
++	msleep(92);
++}
++
++static const struct panel_desc dc1_sharp_desc = {
++	.modes = dc1_sharp_modes,
++	.num_modes = ARRAY_SIZE(dc1_sharp_modes),
++	.width_mm = 160,
++	.height_mm = 213,
++	.bpc = 8,
++	.lanes = 4,
++	.hs_rate = 672000000,
++	.format = MIPI_DSI_FMT_RGB888,
++	.mode_flags = MIPI_DSI_MODE_VIDEO | MIPI_DSI_MODE_VIDEO_SYNC_PULSE |
++		      MIPI_DSI_CLOCK_NON_CONTINUOUS | MIPI_DSI_MODE_LPM,
++	.dsc = &dc1_sharp_dsc,
++	.init_sequence = dc1_sharp_init_sequence,
++	.reset = dc1_sharp_reset,
++	.has_avdd_avee = true,
++};
++
+ static void nt36523_reset(struct panel_info *pinfo)
+ {
+ 	gpiod_set_value_cansleep(pinfo->reset_gpio, 1);
+@@ -993,22 +1100,75 @@ static void nt36523_reset(struct panel_info *pinfo)
+ 	usleep_range(12000, 13000);
+ }
+ 
+-static int nt36523_prepare(struct drm_panel *panel)
++static int nt36523_power_on(struct panel_info *pinfo)
+ {
+-	struct panel_info *pinfo = to_panel_info(panel);
++	struct device *dev = pinfo->panel.dev;
+ 	int ret;
+ 
+ 	ret = regulator_enable(pinfo->vddio);
+ 	if (ret) {
+-		dev_err(panel->dev, "failed to enable vddio regulator: %d\n", ret);
++		dev_err(dev, "failed to enable vddio regulator: %d\n", ret);
+ 		return ret;
+ 	}
+ 
+-	nt36523_reset(pinfo);
++	if (!pinfo->desc->has_avdd_avee)
++		return 0;
++
++	usleep_range(2500, 3000);
++
++	/* AVDD has to come up before AVEE */
++	ret = regulator_enable(pinfo->avdd);
++	if (ret) {
++		dev_err(dev, "failed to enable avdd regulator: %d\n", ret);
++		goto err_vddio;
++	}
++
++	ret = regulator_enable(pinfo->avee);
++	if (ret) {
++		dev_err(dev, "failed to enable avee regulator: %d\n", ret);
++		goto err_avdd;
++	}
++
++	usleep_range(16000, 17000);
++
++	return 0;
++
++err_avdd:
++	regulator_disable(pinfo->avdd);
++err_vddio:
++	regulator_disable(pinfo->vddio);
++	return ret;
++}
++
++static void nt36523_power_off(struct panel_info *pinfo)
++{
++	if (pinfo->desc->has_avdd_avee) {
++		regulator_disable(pinfo->avee);
++		regulator_disable(pinfo->avdd);
++	}
++
++	regulator_disable(pinfo->vddio);
++}
++
++static int nt36523_prepare(struct drm_panel *panel)
++{
++	struct panel_info *pinfo = to_panel_info(panel);
++	int ret;
++
++	ret = nt36523_power_on(pinfo);
++	if (ret)
++		return ret;
++
++	if (pinfo->desc->reset)
++		pinfo->desc->reset(pinfo);
++	else
++		nt36523_reset(pinfo);
+ 
+ 	ret = pinfo->desc->init_sequence(pinfo);
+ 	if (ret < 0) {
+-		regulator_disable(pinfo->vddio);
++		/* Power off as in nt36523_unprepare() */
++		gpiod_set_value_cansleep(pinfo->reset_gpio, 1);
++		nt36523_power_off(pinfo);
+ 		dev_err(panel->dev, "failed to initialize panel: %d\n", ret);
+ 		return ret;
+ 	}
+@@ -1043,7 +1203,7 @@ static int nt36523_unprepare(struct drm_panel *panel)
+ 	struct panel_info *pinfo = to_panel_info(panel);
+ 
+ 	gpiod_set_value_cansleep(pinfo->reset_gpio, 1);
+-	regulator_disable(pinfo->vddio);
++	nt36523_power_off(pinfo);
+ 
+ 	return 0;
+ }
+@@ -1182,6 +1342,21 @@ static int nt36523_probe(struct mipi_dsi_device *dsi)
+ 	if (!pinfo->desc)
+ 		return -ENODEV;
+ 
++	if (pinfo->desc->has_avdd_avee) {
++		pinfo->avdd = devm_regulator_get(dev, "avdd");
++		if (IS_ERR(pinfo->avdd))
++			return dev_err_probe(dev, PTR_ERR(pinfo->avdd),
++					     "failed to get avdd regulator\n");
++
++		pinfo->avee = devm_regulator_get(dev, "avee");
++		if (IS_ERR(pinfo->avee))
++			return dev_err_probe(dev, PTR_ERR(pinfo->avee),
++					     "failed to get avee regulator\n");
++	}
++
++	if (pinfo->desc->dsc)
++		pinfo->dsc = *pinfo->desc->dsc;
++
+ 	/* If the panel is dual dsi, register DSI1 */
+ 	if (pinfo->desc->is_dual_dsi) {
+ 		info = &pinfo->desc->dsi_info;
+@@ -1230,8 +1405,11 @@ static int nt36523_probe(struct mipi_dsi_device *dsi)
+ 
+ 	for (i = 0; i < DSI_NUM_MIN + pinfo->desc->is_dual_dsi; i++) {
+ 		pinfo->dsi[i]->lanes = pinfo->desc->lanes;
++		pinfo->dsi[i]->hs_rate = pinfo->desc->hs_rate;
+ 		pinfo->dsi[i]->format = pinfo->desc->format;
+ 		pinfo->dsi[i]->mode_flags = pinfo->desc->mode_flags;
++		if (pinfo->desc->dsc)
++			pinfo->dsi[i]->dsc = &pinfo->dsc;
+ 
+ 		ret = devm_mipi_dsi_attach(dev, pinfo->dsi[i]);
+ 		if (ret < 0)
+@@ -1242,6 +1420,10 @@ static int nt36523_probe(struct mipi_dsi_device *dsi)
+ }
+ 
+ static const struct of_device_id nt36523_of_match[] = {
++	{
++		.compatible = "daylight,dc-1-sharp-nt36523n",
++		.data = &dc1_sharp_desc,
++	},
+ 	{
+ 		.compatible = "lenovo,j606f-boe-nt36523w",
+ 		.data = &j606f_boe_desc,
+-- 
+2.47.3
+

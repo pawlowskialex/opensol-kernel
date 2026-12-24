@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * U-Boot additions for the Daylight DC-1.
+ *
+ * UFS uses the devicetree as it is, M-PHY included, like Linux. Never give
+ * the UFS host a "ref_clk" clock: with one, U-Boot's UFS core rewrites the
+ * device's persistent bRefClkFreq attribute.
+ */
+
+/*
+ * MSDC1 is the MT7902 Wi-Fi/BT card (SDIO). U-Boot has no use for it and
+ * would only toggle the card's power trying to initialise it as memory.
+ */
+&mmc1 {
+	status = "disabled";
+};
+
+/* The panel is mounted upside down; turn U-Boot's console by 180 degrees. */
+&{/chosen/framebuffer@fe8c1000} {
+	rot = <2>;
+};

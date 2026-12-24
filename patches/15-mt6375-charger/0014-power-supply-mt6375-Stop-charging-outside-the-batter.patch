@@ -1,0 +1,250 @@
+From 16288516f1531b8cf96cbbfc52e57368578bfe8c Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:41 +0000
+Subject: [PATCH] power: supply: mt6375: Stop charging outside the battery's
+ temperature range
+
+On boards where the battery's thermistor is not wired to the MT6375's
+TS pin, the charger does not see the battery temperature; the fuel
+gauge does. When the monitored battery describes an operating
+temperature range, check the temperature of the battery this charger
+supplies (power_supply_for_each_supplicant()) when a source is attached
+and every 30 seconds while it stays attached. Outside the range, clear
+the charge enable bit and report the charger's health as cold or hot;
+enable charging again once the temperature is 3 degrees C inside the
+range.
+
+Without a temperature reading (e.g. a gauge that is not bound) the
+charger keeps its present state, so that a missing gauge cannot keep
+the battery from charging at all. The check does not run while the
+system sleeps. When the driver goes away, charging is enabled again
+(the MT6375 keeps the bit across a warm reboot) unless it was stopped
+for the temperature.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/power/supply/mt6375-charger.c | 128 +++++++++++++++++++++++++-
+ 1 file changed, 123 insertions(+), 5 deletions(-)
+
+diff --git a/drivers/power/supply/mt6375-charger.c b/drivers/power/supply/mt6375-charger.c
+index b7aa4f096..b189d411e 100644
+--- a/drivers/power/supply/mt6375-charger.c
++++ b/drivers/power/supply/mt6375-charger.c
+@@ -11,6 +11,11 @@
+  * and voltage within the battery's, the input current and voltage within
+  * those of the present source (until the source changes). The converter's
+  * boost mode (USB OTG) is a separate regulator device.
++ *
++ * The charger has no battery temperature input of its own. If the monitored
++ * battery has an operating temperature range, charging stops while the
++ * temperature of the battery this charger supplies is outside of it, and
++ * resumes once it is back inside by a margin.
+  */
+ 
+ #include <linux/bits.h>
+@@ -134,6 +139,13 @@ struct mt6375_chg {
+ 	/* Faults reported until the input power is good again */
+ 	bool vbus_ov;
+ 	bool tmr_expired;
++	/* Battery temperature range for charging, tenths of a degree C */
++	int temp_min;
++	int temp_max;
++	bool temp_limited;
++	struct delayed_work temp_work;
++	/* Charging stopped for the temperature: POWER_SUPPLY_HEALTH_COLD/HOT */
++	int temp_health;
+ 	/* BC1.2 detection for the present attachment */
+ 	enum mt6375_bc12_state bc12_state;
+ 	bool bc12_released;
+@@ -148,6 +160,10 @@ struct mt6375_chg {
+ /* Input voltage regulation this far below the contract voltage */
+ #define MT6375_MIVR_MARGIN	800000
+ 
++/* Charging resumes this far inside the temperature range (0.1 degree C) */
++#define MT6375_TEMP_HYST	30
++#define MT6375_TEMP_INTERVAL	(30 * HZ)
++
+ static int mt6375_chg_get_uv(struct mt6375_chg *chg, enum mt6375_chg_field f,
+ 			     enum mt6375_chg_range r, int *val)
+ {
+@@ -233,7 +249,8 @@ static int mt6375_chg_get_health(struct mt6375_chg *chg)
+ 	if (READ_ONCE(chg->tmr_expired))
+ 		return POWER_SUPPLY_HEALTH_SAFETY_TIMER_EXPIRE;
+ 
+-	return POWER_SUPPLY_HEALTH_GOOD;
++	/* Good, or charging stopped for the battery's temperature */
++	return READ_ONCE(chg->temp_health);
+ }
+ 
+ static int mt6375_chg_get_charge_type(struct mt6375_chg *chg, int *val)
+@@ -423,6 +440,13 @@ static int mt6375_chg_apply_battery_limits(struct mt6375_chg *chg)
+ 		chg->ichg_max = min_t(unsigned int, chg->ichg_max,
+ 				      info->constant_charge_current_max_ua);
+ 
++	if (info->temp_min > INT_MIN && info->temp_max < INT_MAX &&
++	    info->temp_min + 2 * MT6375_TEMP_HYST / 10 < info->temp_max) {
++		chg->temp_min = info->temp_min * 10;
++		chg->temp_max = info->temp_max * 10;
++		chg->temp_limited = true;
++	}
++
+ 	ret = mt6375_chg_get_uv(chg, F_CV, R_CV, &cur);
+ 	if (ret)
+ 		return ret;
+@@ -495,6 +519,77 @@ static unsigned int mt6375_chg_bc12_aicr(struct mt6375_chg *chg)
+ 	}
+ }
+ 
++struct mt6375_chg_battery {
++	int temp;
++	bool found;
++};
++
++/* For each supply this charger supplies: read the battery's temperature */
++static int mt6375_chg_read_battery(struct power_supply *psy, void *data)
++{
++	struct mt6375_chg_battery *batt = data;
++	union power_supply_propval val;
++
++	if (psy->desc->type != POWER_SUPPLY_TYPE_BATTERY)
++		return 0;
++
++	if (power_supply_get_property(psy, POWER_SUPPLY_PROP_TEMP, &val))
++		return 0;
++	batt->temp = val.intval;
++	batt->found = true;
++
++	return 1;
++}
++
++/*
++ * Stop charging while the battery is too cold or too hot, and resume once its
++ * temperature is back inside the range by a margin. Runs while a source is
++ * attached. Without a temperature, the charger keeps its present state.
++ */
++static void mt6375_chg_temp_work(struct work_struct *work)
++{
++	struct mt6375_chg *chg = container_of(to_delayed_work(work),
++					      struct mt6375_chg, temp_work);
++	struct mt6375_chg_battery batt = { };
++	int health = chg->temp_health;
++	unsigned int pwr_rdy, chg_en;
++	bool enable;
++	int ret;
++
++	ret = regmap_field_read(chg->fields[F_PWR_RDY], &pwr_rdy);
++	if (ret || !pwr_rdy)
++		return;
++
++	power_supply_for_each_supplicant(chg->psy, &batt, mt6375_chg_read_battery);
++	if (!batt.found) {
++		dev_warn_once(chg->dev, "No battery temperature to check\n");
++	} else if (batt.temp < chg->temp_min) {
++		health = POWER_SUPPLY_HEALTH_COLD;
++	} else if (batt.temp > chg->temp_max) {
++		health = POWER_SUPPLY_HEALTH_HOT;
++	} else if (batt.temp >= chg->temp_min + MT6375_TEMP_HYST &&
++		   batt.temp <= chg->temp_max - MT6375_TEMP_HYST) {
++		health = POWER_SUPPLY_HEALTH_GOOD;
++	}
++
++	enable = health == POWER_SUPPLY_HEALTH_GOOD;
++	ret = regmap_field_read(chg->fields[F_CHG_EN], &chg_en);
++	if (!ret && chg_en != enable)
++		ret = regmap_field_write(chg->fields[F_CHG_EN], enable);
++	if (ret) {
++		dev_err(chg->dev, "Failed to switch charging: %d\n", ret);
++	} else if (health != chg->temp_health) {
++		dev_info(chg->dev, "Battery at %s%d.%d C: charging %s\n",
++			 batt.temp < 0 ? "-" : "", abs(batt.temp) / 10,
++			 abs(batt.temp) % 10, enable ? "resumed" : "stopped");
++		WRITE_ONCE(chg->temp_health, health);
++		power_supply_changed(chg->psy);
++	}
++
++	queue_delayed_work(system_freezable_wq, &chg->temp_work,
++			   MT6375_TEMP_INTERVAL);
++}
++
+ /* Set the input current and voltage limits for the present power source. */
+ static void mt6375_chg_input_work(struct work_struct *work)
+ {
+@@ -550,6 +645,9 @@ static void mt6375_chg_input_work(struct work_struct *work)
+ 
+ 	mutex_unlock(&chg->lock);
+ 
++	if (chg->temp_limited && pwr_rdy)
++		mod_delayed_work(system_freezable_wq, &chg->temp_work, 0);
++
+ 	power_supply_changed(chg->psy);
+ }
+ 
+@@ -695,12 +793,26 @@ static int mt6375_chg_request_irqs(struct mt6375_chg *chg,
+ 	return 0;
+ }
+ 
++/*
++ * Leave the charger charging when the driver goes away, as the MT6375 keeps
++ * CHG_EN across a warm reboot, unless charging was stopped for the battery's
++ * temperature. Runs after the works are stopped.
++ */
++static void mt6375_chg_restore_charging(void *data)
++{
++	struct mt6375_chg *chg = data;
++
++	if (chg->temp_health == POWER_SUPPLY_HEALTH_GOOD)
++		regmap_field_write(chg->fields[F_CHG_EN], 1);
++}
++
+ static void mt6375_chg_stop_work(void *data)
+ {
+ 	struct mt6375_chg *chg = data;
+ 
+-	/* Also keeps external_power_changed() from queueing it again */
++	/* Also keeps them from being queued again; input_work queues temp_work */
+ 	disable_work_sync(&chg->input_work);
++	disable_delayed_work_sync(&chg->temp_work);
+ }
+ 
+ static int mt6375_chg_probe(struct platform_device *pdev)
+@@ -718,13 +830,12 @@ static int mt6375_chg_probe(struct platform_device *pdev)
+ 	chg->dev = dev;
+ 	chg->src_aicr = MT6375_AICR_DEFAULT;
+ 	chg->src_mivr = MT6375_MIVR_DEFAULT;
++	chg->temp_health = POWER_SUPPLY_HEALTH_GOOD;
+ 
+ 	ret = devm_mutex_init(dev, &chg->lock);
+ 	if (ret)
+ 		return ret;
+ 
+-	INIT_WORK(&chg->input_work, mt6375_chg_input_work);
+-
+ 	regmap = dev_get_regmap(dev->parent, NULL);
+ 	if (!regmap)
+ 		return dev_err_probe(dev, -ENODEV, "Failed to get regmap\n");
+@@ -737,6 +848,13 @@ static int mt6375_chg_probe(struct platform_device *pdev)
+ 					     "Failed to allocate field %d\n", i);
+ 	}
+ 
++	INIT_WORK(&chg->input_work, mt6375_chg_input_work);
++	INIT_DELAYED_WORK(&chg->temp_work, mt6375_chg_temp_work);
++
++	ret = devm_add_action_or_reset(dev, mt6375_chg_restore_charging, chg);
++	if (ret)
++		return ret;
++
+ 	cfg.drv_data = chg;
+ 	cfg.fwnode = dev_fwnode(dev);
+ 	chg->psy = devm_power_supply_register(dev, &mt6375_chg_desc, &cfg);
+@@ -744,7 +862,7 @@ static int mt6375_chg_probe(struct platform_device *pdev)
+ 		return dev_err_probe(dev, PTR_ERR(chg->psy),
+ 				     "Failed to register power supply\n");
+ 
+-	/* Before the power supply goes away, as the work uses it */
++	/* Before the power supply goes away, as the works use it */
+ 	ret = devm_add_action_or_reset(dev, mt6375_chg_stop_work, chg);
+ 	if (ret)
+ 		return ret;
+-- 
+2.47.3
+

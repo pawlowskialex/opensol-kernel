@@ -1,0 +1,33 @@
+Merge tag 'v7.4-rc2' into jagar
+
+Move the DC-1 bring-up tree from v7.2-rc5 to v7.4-rc2.
+
+Conflict resolutions:
+
+ * drivers/rtc/rtc-s35390a.c: take mainline. Mainline gained its own
+   alarm/IRQ support (alarm_irq_enable, INT2 mode handling), which
+   supersedes "rtc: s35390a: add alarm interrupt support" and its follow-ups
+   here. rtc-s35390a-internal.h and the KUnit test remain but are only built
+   with CONFIG_RTC_DRV_S35390A_KUNIT_TEST.
+ * drivers/pmdomain/mediatek/mtk-pm-domains.{c,h}: mainline added
+   MTK_SCPD_SIMPLE_PWRSEQ (BIT(13)) and MTK_SCPD_MODEM_SECURE_PWRSEQ
+   (BIT(14)), so MTK_SCPD_PWR_OFF_ON_FIRST moves to BIT(15). Keep the
+   pwr_on_delay_us wait. Drop the PCIE_PHY RTFF write in pwrseq_on, because
+   mainline moved RTFF handling into its rtff switch. Keep the
+   PWR_OFF_ON_FIRST ordering in pwrseq_off ahead of mainline's ack wait and
+   new simple pwrseq helpers.
+ * drivers/gpu/drm/mediatek/mtk_dsi.c: mainline moved mtk_dsi_lane_ready()
+   and mtk_dsi_clk_hs_mode() from mtk_dsi_poweron() into atomic_pre_enable.
+   Keep the jagar ordering (in poweron, with the interrupt-sanitize error
+   path), which is the sequence proven on this panel. Mainline's other DSI
+   changes (drm_encoder_init, atomic_create_state) merge cleanly.
+ * drivers/hid/hid-multitouch.c: mainline took quirk BIT(26) and class
+   0x0117, so MT_QUIRK_CONTACTID_TRANSDUCER moves to BIT(27) and
+   MT_CLS_BRYDGE_MAX to 0x0118.
+ * arch/arm64/kernel/setup.c: arm64 no longer calls early_ioremap_reset().
+   Keep the jagar checkpoint and the early-pointer drops, without
+   reintroducing the reset.
+ * arch/arm64/kernel/Makefile, init/main.c: keep mainline's code and re-add
+   the jagar objects/checkpoints.
+ * drivers/mailbox/mtk-cmdq-mailbox.c, drivers/usb/musb/mediatek.c: take
+   mainline (whitespace; devm_kzalloc_obj()).

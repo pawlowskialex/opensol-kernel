@@ -1,0 +1,62 @@
+--- main.c.orig
++++ main.c
+@@ -358,11 +358,28 @@
+ 	" mtk_cmdq_mailbox.jagar_mt6789_probe_stage=4"
+ 	" cma=256M@0-4G";
+ 
+-/* Copy LK's cmdline, then append the flags above. Needs the padding pack.sh
+- * puts on /chosen/bootargs; refuses rather than truncate. */
++/*
++ * LK passes swiotlb=noforce, which turns bounce buffering off for good (a
++ * later swiotlb= can't undo it). A DMA master limited to 32 bits, such as
++ * MUSB's DMA engine, then can't reach the RAM above 4 GiB at all. Drop it.
++ */
++static const char drop_arg[] = "swiotlb=noforce";
++
++static int is_drop_arg(const u8 *s, u32 len)
++{
++	if (len != sizeof(drop_arg) - 1)
++		return 0;
++	for (u32 i = 0; i < len; i++)
++		if (s[i] != (u8)drop_arg[i])
++			return 0;
++	return 1;
++}
++
++/* Copy LK's cmdline without drop_arg, then append the flags above. Needs the
++ * padding pack.sh puts on /chosen/bootargs; refuses rather than truncate. */
+ static int copy_bootargs(void *dst, void *src)
+ {
+-	u32 slen = 0, dlen = 0, n = 0;
++	u32 slen = 0, dlen = 0, n = 0, o = 0;
+ 	u8 *s = fdt_find(src, "chosen", "bootargs", &slen);
+ 	u8 *d = fdt_find(dst, "chosen", "bootargs", &dlen);
+ 
+@@ -371,11 +388,23 @@
+ 	while (n < slen && s[n])		/* LK's string, without its NUL */
+ 		n++;
+ 	u32 extra = sizeof(extra_args) - 1;
+-	if (n + extra + 1 > dlen)
++	if (n + extra + 1 > dlen)		/* the copy is at most n long */
+ 		return -1;
+-	memcpy_(d, s, n);
+-	memcpy_(d + n, extra_args, extra);
+-	for (u32 i = n + extra; i < dlen; i++)
++	for (u32 i = 0; i < n;) {
++		u32 j = i;
++
++		while (j < n && s[j] != ' ')	/* one argument: s[i..j) */
++			j++;
++		if (!is_drop_arg(s + i, j - i)) {
++			memcpy_(d + o, s + i, j - i);
++			o += j - i;
++		}
++		while (j < n && s[j] == ' ')
++			d[o++] = s[j++];
++		i = j;
++	}
++	memcpy_(d + o, extra_args, extra);
++	for (u32 i = o + extra; i < dlen; i++)
+ 		d[i] = 0;
+ 	return 0;
+ }

@@ -1,0 +1,30 @@
+From 9c64a6749ec7f4735773f0f47b2f89b07e8e1945 Mon Sep 17 00:00:00 2001
+From: opensol debug <debug@opensol.invalid>
+Date: Fri, 13 Nov 2026 22:16:20 +0000
+Subject: [PATCH] DEBUG ONLY: prefer the mtk-wdt restart handler over PSCI
+
+Experiment for the DC-1 hung reboots: PSCI SYSTEM_RESET sometimes never returns and never resets (shutdown breadcrumbs stop at the restart handlers); see docs/tracing.md.
+---
+ drivers/watchdog/mtk_wdt.c | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/watchdog/mtk_wdt.c b/drivers/watchdog/mtk_wdt.c
+index 03d47bf4a..59d29849b 100644
+--- a/drivers/watchdog/mtk_wdt.c
++++ b/drivers/watchdog/mtk_wdt.c
+@@ -530,7 +530,11 @@ static int mtk_wdt_probe(struct platform_device *pdev)
+ 
+ 	watchdog_init_timeout(&mtk_wdt->wdt_dev, timeout, dev);
+ 	watchdog_set_nowayout(&mtk_wdt->wdt_dev, nowayout);
+-	watchdog_set_restart_priority(&mtk_wdt->wdt_dev, 128);
++	/*
++	 * DEBUG ONLY (opensol, docs/tracing.md): prefer the TOPRGU software
++	 * reset over PSCI SYSTEM_RESET, which sometimes never resets the DC-1.
++	 */
++	watchdog_set_restart_priority(&mtk_wdt->wdt_dev, 255);
+ 
+ 	watchdog_set_drvdata(&mtk_wdt->wdt_dev, mtk_wdt);
+ 
+-- 
+2.47.3
+

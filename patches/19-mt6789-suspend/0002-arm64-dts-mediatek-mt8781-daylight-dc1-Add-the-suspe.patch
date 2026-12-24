@@ -1,0 +1,87 @@
+From c793c97e5b07437a1664a63d8f3b2c0c2521cf58 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:46:08 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Add the
+ suspend-to-idle state
+
+The boot chain of the DC-1 loads the SPM firmware, which can put the
+SoC into its system sleep state when all CPUs are idle. The firmware
+offers no PSCI SYSTEM_SUSPEND, so suspend-to-idle through this idle
+state is the only way to reach it. Add it for suspend-to-idle only:
+its maximum residency keeps the cpuidle governors from choosing it at
+runtime. Parameter and latencies are those of the stock device tree,
+which describes the state the same way.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../boot/dts/mediatek/mt8781-daylight-dc1.dts | 19 +++++++++++++++++++
+ 1 file changed, 19 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+index 4b0147341..965e88e34 100644
+--- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+@@ -363,34 +363,42 @@ &afe {
+ };
+ 
+ &cpu0 {
++	cpu-idle-states = <&cpu_off_l &cluster_off_l &s2idle>;
+ 	cpu-supply = <&mt6366_vproc11_reg>;
+ };
+ 
+ &cpu1 {
++	cpu-idle-states = <&cpu_off_l &cluster_off_l &s2idle>;
+ 	cpu-supply = <&mt6366_vproc11_reg>;
+ };
+ 
+ &cpu2 {
++	cpu-idle-states = <&cpu_off_l &cluster_off_l &s2idle>;
+ 	cpu-supply = <&mt6366_vproc11_reg>;
+ };
+ 
+ &cpu3 {
++	cpu-idle-states = <&cpu_off_l &cluster_off_l &s2idle>;
+ 	cpu-supply = <&mt6366_vproc11_reg>;
+ };
+ 
+ &cpu4 {
++	cpu-idle-states = <&cpu_off_l &cluster_off_l &s2idle>;
+ 	cpu-supply = <&mt6366_vproc11_reg>;
+ };
+ 
+ &cpu5 {
++	cpu-idle-states = <&cpu_off_l &cluster_off_l &s2idle>;
+ 	cpu-supply = <&mt6366_vproc11_reg>;
+ };
+ 
+ &cpu6 {
++	cpu-idle-states = <&cpu_off_b &cluster_off_b &s2idle>;
+ 	cpu-supply = <&mt6366_vproc12_reg>;
+ };
+ 
+ &cpu7 {
++	cpu-idle-states = <&cpu_off_b &cluster_off_b &s2idle>;
+ 	cpu-supply = <&mt6366_vproc12_reg>;
+ };
+ 
+@@ -641,6 +649,17 @@ digitizer@9 {
+ 	};
+ };
+ 
++&idle_states {
++	s2idle: cluster-s2idle {
++		compatible = "arm,idle-state";
++		arm,psci-suspend-param = <0x01011f01>;
++		local-timer-stop;
++		entry-latency-us = <10000>;
++		exit-latency-us = <10000>;
++		min-residency-us = <0xffffffff>;
++	};
++};
++
+ &keypad {
+ 	pinctrl-names = "default";
+ 	pinctrl-0 = <&keypad_pins>;
+-- 
+2.47.3
+

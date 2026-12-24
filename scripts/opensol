@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Builds the opensol kernel, U-Boot and release in a container (docs/building.md).
+# Sources and builds live in the Docker volume opensol-work, mounted at /work.
+#
+#   scripts/opensol image                build the container image (once)
+#   scripts/opensol workspace            fetch the pinned Linux and U-Boot (once)
+#   scripts/opensol series               apply patches/ -> branch opensol/v7.4
+#   scripts/opensol kernel NAME          build that branch as kernel NAME
+#   scripts/opensol release NAME         build U-Boot, pack out/opensol-dc1-NAME.tar.gz
+#   scripts/opensol kbuild REF CONFIG LOCALVERSION NAME   build any branch
+#   scripts/opensol shell                shell in the container
+#   scripts/opensol export PATH          copy /work/PATH to out/
+# NAME must start with "opensol", e.g. opensol-test1.
+set -euo pipefail
+
+here="$(cd "$(dirname "$0")/.." && pwd)"
+image=opensol-env:latest
+volume=${OPENSOL_VOLUME:-opensol-work}
+
+run() {
+    local tty=()
+    [ -t 0 ] && [ -t 1 ] && tty=(-it)
+    docker run --rm ${tty[@]+"${tty[@]}"} \
+        -v "$volume:/work" \
+        -v "$here:/opensol:ro" \
+        -e "JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN)}" \
+        "$image" "$@"
+}
+
+cmd="${1:-}"; shift || true
+case "$cmd" in
+    image)     docker build -t "$image" "$here/env" ;;
+    workspace) run bash /opensol/scripts/in-container/workspace.sh "$@" ;;
+    series)    run bash /opensol/scripts/in-container/apply-series.sh "$@" ;;
+    kernel)
+        name=${1:?kernel name}
+        case $name in opensol*) ;; *) echo "the name must start with opensol" >&2; exit 2 ;; esac
+        run bash /opensol/scripts/in-container/kbuild.sh opensol/v7.4 \
+            /opensol/configs/dc1-display.config "-$name" "$name" ;;
+    release)
+        name=${1:?kernel name}
+        run bash -c "bash /opensol/scripts/in-container/uboot-build.sh /work/build/$name /work/wt/series &&
+            bash /opensol/scripts/in-container/release.sh $name"
+        "$0" export "out/release/opensol-dc1-$name.tar.gz"
+        "$0" export "out/release/opensol-dc1-$name.tar.gz.sha256" ;;
+    kbuild)    run bash /opensol/scripts/in-container/kbuild.sh "$@" ;;
+    shell)     run bash ;;
+    export)
+        mkdir -p "$here/out"
+        cid=$(docker create -v "$volume:/work" "$image" true)
+        trap 'docker rm -f "$cid" >/dev/null' EXIT
+        docker cp "$cid:/work/$1" "$here/out/"
+        ;;
+    *) sed -n '2,17p' "$0"; exit 2 ;;
+esac

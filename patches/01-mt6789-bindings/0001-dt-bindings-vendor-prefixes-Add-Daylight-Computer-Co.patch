@@ -1,0 +1,29 @@
+From 83b89772d124b6ec7d8ee27541a465b5f6ef976b Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:26:10 +0000
+Subject: [PATCH 01/13] dt-bindings: vendor-prefixes: Add Daylight Computer Co.
+
+Daylight Computer Co. makes the DC-1, a tablet with a reflective LCD.
+Add a vendor prefix for it.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ Documentation/devicetree/bindings/vendor-prefixes.yaml | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/vendor-prefixes.yaml b/Documentation/devicetree/bindings/vendor-prefixes.yaml
+index 5471a06f9..ac6be6724 100644
+--- a/Documentation/devicetree/bindings/vendor-prefixes.yaml
++++ b/Documentation/devicetree/bindings/vendor-prefixes.yaml
+@@ -417,6 +417,8 @@ patternProperties:
+     description: DataImage, Inc.
+   "^davicom,.*":
+     description: DAVICOM Semiconductor, Inc.
++  "^daylight,.*":
++    description: Daylight Computer Co.
+   "^dcltek,.*":
+     description: DCL Technologies Inc.
+   "^deepcomputing,.*":
+-- 
+2.47.3
+

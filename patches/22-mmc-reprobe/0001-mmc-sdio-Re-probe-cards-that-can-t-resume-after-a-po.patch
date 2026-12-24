@@ -1,0 +1,111 @@
+From d20c99766a2f88c5f4f21771b43b3a6857f17a00 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Thu, 17 Dec 2026 15:59:39 +0000
+Subject: [PATCH] mmc: sdio: Re-probe cards that can't resume after a power cut
+
+Some SDIO cards can't be brought back by their drivers after losing
+power: the firmware has to be loaded again, and the drivers only get
+that right at probe. On a host that doesn't keep the card powered in
+system suspend, such a card comes back broken.
+
+Add a card quirk for them. With the quirk, and without
+MMC_PM_KEEP_POWER, remove the card before suspend, as is already done
+for removable cards whose drivers can't suspend, and let the rescan
+after resume detect it again; for a non-removable card, allow that
+rescan to run once more.
+
+Function drivers can do this themselves: brcmfmac doesn't ask for
+MMC_PM_KEEP_POWER when no wakeup is armed and probes its device again
+on resume, and a driver could call mmc_hw_reset() on resume, which
+for a card with more than one function driver removes and re-detects
+the whole card. For a combo card that means changing every function
+driver, and with the MT7902 (next patch) the firmware reloaded from
+mt7921s' resume path still failed, while re-detecting the card from
+the core always worked. Removing the card before suspend also keeps
+the drivers from resuming on a card that has lost its state.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/mmc/core/card.h  |  5 +++++
+ drivers/mmc/core/sdio.c  | 22 ++++++++++++++++++----
+ include/linux/mmc/card.h |  1 +
+ 3 files changed, 24 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/mmc/core/card.h b/drivers/mmc/core/card.h
+index a7c364d00..110685082 100644
+--- a/drivers/mmc/core/card.h
++++ b/drivers/mmc/core/card.h
+@@ -311,6 +311,11 @@ static inline int mmc_card_broken_mdt(const struct mmc_card *c)
+ 	return c->quirks & MMC_QUIRK_BROKEN_MDT;
+ }
+ 
++static inline int mmc_card_reprobe_after_power_loss(const struct mmc_card *c)
++{
++	return c->quirks & MMC_QUIRK_REPROBE_AFTER_POWER_LOSS;
++}
++
+ static inline int mmc_card_fixed_secure_erase_trim_time(const struct mmc_card *c)
+ {
+ 	return c->quirks & MMC_QUIRK_FIXED_SECURE_ERASE_TRIM_TIME;
+diff --git a/drivers/mmc/core/sdio.c b/drivers/mmc/core/sdio.c
+index 83085e764..b68d55222 100644
+--- a/drivers/mmc/core/sdio.c
++++ b/drivers/mmc/core/sdio.c
+@@ -1004,11 +1004,20 @@ static void mmc_sdio_detect(struct mmc_host *host)
+  * SDIO pre_suspend.  We need to suspend all functions separately.
+  * Therefore all registered functions must have drivers with suspend
+  * and resume methods.  Failing that we simply remove the whole card.
++ *
++ * A card that can't be resumed after losing power is removed as well
++ * when the host doesn't keep it powered in suspend, and re-detected
++ * after resume, even when it is non-removable.
+  */
+ static int mmc_sdio_pre_suspend(struct mmc_host *host)
+ {
++	bool power_loss = !(host->pm_caps & MMC_PM_KEEP_POWER) &&
++			  mmc_card_reprobe_after_power_loss(host->card);
+ 	int i;
+ 
++	if (power_loss)
++		goto remove;
++
+ 	for (i = 0; i < host->card->sdio_funcs; i++) {
+ 		struct sdio_func *func = host->card->sdio_func[i];
+ 		if (func && sdio_func_present(func) && func->dev.driver) {
+@@ -1023,10 +1032,15 @@ static int mmc_sdio_pre_suspend(struct mmc_host *host)
+ 
+ remove:
+ 	if (!mmc_card_is_removable(host)) {
+-		dev_warn(mmc_dev(host),
+-			 "missing suspend/resume ops for non-removable SDIO card\n");
+-		/* Don't remove a non-removable card - we can't re-detect it. */
+-		return 0;
++		if (!power_loss) {
++			dev_warn(mmc_dev(host),
++				 "missing suspend/resume ops for non-removable SDIO card\n");
++			/* Don't remove a non-removable card - we can't re-detect it. */
++			return 0;
++		}
++
++		/* Let the rescan after resume detect it again. */
++		host->rescan_entered = 0;
+ 	}
+ 
+ 	/* Remove the SDIO card and let it be re-detected later on. */
+diff --git a/include/linux/mmc/card.h b/include/linux/mmc/card.h
+index 9dc475029..281725326 100644
+--- a/include/linux/mmc/card.h
++++ b/include/linux/mmc/card.h
+@@ -331,6 +331,7 @@ struct mmc_card {
+ #define MMC_QUIRK_NO_UHS_DDR50_TUNING	(1<<18) /* Disable DDR50 tuning */
+ #define MMC_QUIRK_BROKEN_MDT    (1<<19) /* Wrong manufacturing year */
+ #define MMC_QUIRK_FIXED_SECURE_ERASE_TRIM_TIME	(1<<20) /* Secure erase/trim time is fixed regardless of size */
++#define MMC_QUIRK_REPROBE_AFTER_POWER_LOSS	(1<<21) /* SDIO: re-probe after a power cut */
+ 
+ 	bool			written_flag;	/* Indicates eMMC has been written since power on */
+ 	bool			reenable_cmdq;	/* Re-enable Command Queue */
+
+base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+-- 
+2.47.3
+

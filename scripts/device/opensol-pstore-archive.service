@@ -1,0 +1,16 @@
+# Installed as /etc/systemd/system/opensol-pstore-archive.service on the DC-1.
+# See docs/tracing.md.
+[Unit]
+Description=opensol: archive pstore and boot-chain log of the previous boot
+DefaultDependencies=no
+After=systemd-pstore.service local-fs.target
+Before=sysinit.target shutdown.target
+RequiresMountsFor=/var/lib/opensol
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/opensol-pstore-archive
+
+[Install]
+WantedBy=sysinit.target

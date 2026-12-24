@@ -1,0 +1,98 @@
+From 36e8b6559f45e3a3571175b75993d67ba73519e1 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:35 +0000
+Subject: [PATCH] dt-bindings: leds: backlight: Add Richtek RT4539
+
+The RT4539 is a boost converter with six current sinks for white LED
+strings, controlled over I2C with 12-bit brightness.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../leds/backlight/richtek,rt4539.yaml        | 73 +++++++++++++++++++
+ 1 file changed, 73 insertions(+)
+ create mode 100644 Documentation/devicetree/bindings/leds/backlight/richtek,rt4539.yaml
+
+diff --git a/Documentation/devicetree/bindings/leds/backlight/richtek,rt4539.yaml b/Documentation/devicetree/bindings/leds/backlight/richtek,rt4539.yaml
+new file mode 100644
+index 000000000..70792378e
+--- /dev/null
++++ b/Documentation/devicetree/bindings/leds/backlight/richtek,rt4539.yaml
+@@ -0,0 +1,73 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/leds/backlight/richtek,rt4539.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: Richtek RT4539 6-channel WLED backlight driver
++
++maintainers:
++  - Alex Pawlowski <pawlowski.alx@gmail.com>
++
++description:
++  The RT4539 is a boost converter with six current sinks for white LED
++  strings, controlled over I2C with 12-bit brightness.
++
++allOf:
++  - $ref: common.yaml#
++
++properties:
++  compatible:
++    const: richtek,rt4539
++
++  reg:
++    maxItems: 1
++
++  enable-gpios:
++    maxItems: 1
++    description: GPIO connected to the EN pin.
++
++  label:
++    description: Name of the backlight device.
++
++  led-sources:
++    description: The current sinks (0 = FB1 to 5 = FB6) with LED strings.
++    $ref: /schemas/types.yaml#/definitions/uint32-array
++    minItems: 1
++    maxItems: 6
++    items:
++      maximum: 5
++
++  led-max-microamp:
++    description: Full-scale current of each sink.
++    minimum: 10040
++    maximum: 35000
++
++  default-brightness:
++    maximum: 4095
++
++required:
++  - compatible
++  - reg
++  - led-sources
++  - led-max-microamp
++
++unevaluatedProperties: false
++
++examples:
++  - |
++    #include <dt-bindings/gpio/gpio.h>
++
++    i2c {
++        #address-cells = <1>;
++        #size-cells = <0>;
++
++        backlight@3c {
++            compatible = "richtek,rt4539";
++            reg = <0x3c>;
++            enable-gpios = <&pio 98 GPIO_ACTIVE_HIGH>;
++            label = "frontlight-white";
++            led-sources = <0 1 3>;
++            led-max-microamp = <16160>;
++        };
++    };
+
+base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+-- 
+2.47.3
+

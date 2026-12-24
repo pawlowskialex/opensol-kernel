@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Stage a test kernel on the DC-1's INACTIVE boot slot for exactly one boot.
+#
+#   scripts/dc1-test-kernel <out-name> [--dtb PATH-IN-VOLUME] [--stub PATH-IN-VOLUME]
+#                           [--cmdline 'ARGS' (boot.img header; LK appends it)] [--reboot]
+#                           [--tries N (default 1; >1 only for b->b tests, scripts/tools/bb-trials.sh)]
+#                           [--image PATH-IN-VOLUME (a ready boot image, e.g. U-Boot's
+#                            /work/out/uboot/<out-name>/boot.img; replaces --dtb/--stub/--cmdline)]
+#
+# <out-name> is a kernel built by `scripts/opensol kbuild ... <out-name>`.
+# The boot image is the proven slot's image (device-data/backups/boot_a.img)
+# with only the kernel (and optionally the DTB) swapped by scripts/bootimg.py.
+#
+# Safety:
+#   * writes only the inactive slot, and only if the active slot is proven;
+#   * read-back hash check of everything written;
+#   * arms the slot with --tries 1: if it fails, LK falls back to the proven
+#     slot; if it succeeds, the NEXT reboot also returns to the proven slot
+#     (nothing marks the test slot successful);
+#   * kernel modules go to /lib/modules/<release>, which is unique per test
+#     (LOCALVERSION), so the installed kernel's modules are never touched.
+set -euo pipefail
+
+here="$(cd "$(dirname "$0")/.." && pwd)"
+name=${1:?out-name}; shift
+dtb="" stub="" cmdline="" reboot=0 tries=1 image=""
+while [ $# -gt 0 ]; do
+    case $1 in
+        --dtb) dtb=$2; shift 2 ;;
+        --stub) stub=$2; shift 2 ;;
+        --cmdline) cmdline=$2; shift 2 ;;
+        --reboot) reboot=1; shift ;;
+        --tries) tries=$2; shift 2 ;;
+        --image) image=$2; shift 2 ;;
+        *) echo "unknown arg $1" >&2; exit 2 ;;
+    esac
+done
+
+dc1() { "$here/scripts/dc1" "$@"; }
+[ -f "$here/device-data/backups/boot_a.img" ] || { echo "missing proven template device-data/backups/boot_a.img" >&2; exit 1; }
+stage="$here/out/$name"; mkdir -p "$stage"
+
+echo ">> building boot image from proven template"
+docker run --rm -v opensol-work:/work -v "$here:/opensol" -w /opensol opensol-env:latest bash -c "
+    set -e
+    if [ -n \"$image\" ]; then
+        python3 -I scripts/bootimg.py info $image && cp $image out/$name/boot.img
+    else
+        python3 -I scripts/bootimg.py swap device-data/backups/boot_a.img out/$name/boot.img \
+            --kernel /work/out/$name/Image ${dtb:+--dtb $dtb} ${stub:+--stub $stub} ${cmdline:+--cmdline \"$cmdline\"}
+    fi
+    zstd -q -d -c /work/out/$name/modules.tar.zst | gzip -1 > out/$name/modules.tar.gz; cp /work/out/$name/release out/$name/
+    sha256sum out/$name/boot.img | cut -d' ' -f1 > out/$name/boot.img.sha256
+" | sed 's/^/   /'
+rel=$(cat "$stage/release")
+
+echo ">> checking slot state on device"
+status=$(dc1 'sudo dc1-slotctl status')
+echo "$status" | sed 's/^/   /'
+proven=""; for s in a b; do grep -Eq "slot $s: pri=[0-9]+ +tries=[0-9]+ ok=1" <<<"$status" && proven="$proven$s"; done
+case $proven in
+    a) inactive=b ;;
+    b) inactive=a ;;
+    ab) active=$(sed -n 's/.*active=\([ab]\).*/\1/p' <<<"$status" | head -1)
+        inactive=$([ "$active" = a ] && echo b || echo a) ;;
+    *) echo "no proven slot; refusing" >&2; exit 1 ;;
+esac
+# never overwrite the only proven slot
+[ "$proven" = ab ] || [ "$inactive" != "$proven" ] || { echo "refusing to overwrite proven slot $proven" >&2; exit 1; }
+# Slot a holds the dc-1-pmos fallback (device-data/backups/boot_a.img). Since
+# 2026-11-13 slot b may be the installed opensol slot; never write boot_a
+# unless asked to explicitly.
+[ "$inactive" != a ] || [ "${DC1_ALLOW_SLOT_A:-0}" = 1 ] || {
+    echo "refusing to write boot_a (the dc-1-pmos fallback); set DC1_ALLOW_SLOT_A=1 to override" >&2; exit 1; }
+echo "   proven: $proven -> writing boot_$inactive"
+dc1 "sudo dc1-slotctl arm $inactive --tries $tries -n" >/dev/null 2>&1 || {
+    echo "dc1-slotctl would refuse to arm $inactive (probably running from it)." >&2
+    echo "Reboot to the proven slot first: scripts/dc1 'sudo systemctl reboot'" >&2; exit 1; }
+[ "$(dc1 'uname -r')" != "$rel" ] || { echo "running kernel already has release $rel; bump LOCALVERSION" >&2; exit 1; }
+# dc1-boot-sync rewrites and re-arms the other slot when it boots a foreign
+# kernel. A mask does not hold: dc-1-pmos' initramfs lifts it on every boot.
+# It must be skipped by the opensol drop-in (ConditionPathExists=!marker).
+dc1 'test -f /var/lib/dc1/no-auto-update &&
+     grep -qs "ConditionPathExists=!/var/lib/dc1/no-auto-update" /etc/systemd/system/dc1-boot-sync.service.d/50-opensol-paused.conf' || {
+    echo "dc1-boot-sync is not paused; see docs/dev-loop.md (one-time device setup)" >&2; exit 1; }
+
+echo ">> uploading boot image + modules for $rel"
+gzip -1 -c "$stage/boot.img" | dc1 'cat > /tmp/opensol-boot.img.gz'
+dc1 'cat > /tmp/opensol-modules.tar.gz' < "$stage/modules.tar.gz"
+
+echo ">> installing modules and writing boot_$inactive"
+dc1 "set -e
+    sudo tar -C / -xzf /tmp/opensol-modules.tar.gz
+    sudo depmod -a $rel
+    gunzip -c /tmp/opensol-boot.img.gz > /tmp/opensol-boot.img
+    want=\$(sha256sum /tmp/opensol-boot.img | cut -d' ' -f1)
+    [ \"\$want\" = \"$(cat "$stage/boot.img.sha256")\" ] || { echo 'upload corrupted' >&2; exit 1; }
+    dev=\$(readlink -f /dev/disk/by-partlabel/boot_$inactive)
+    sudo dd if=/tmp/opensol-boot.img of=\$dev bs=1M conv=fsync status=none
+    got=\$(sudo head -c \$(stat -c %s /tmp/opensol-boot.img) \$dev | sha256sum | cut -d' ' -f1)
+    [ \"\$got\" = \"\$want\" ] || { echo \"READBACK MISMATCH on \$dev\" >&2; exit 1; }
+    echo \"   boot_$inactive (\$dev) written and verified\"
+    sudo dc1-slotctl arm $inactive --tries $tries
+    sudo dc1-slotctl status | sed 's/^/   /'
+    rm -f /tmp/opensol-boot.img /tmp/opensol-boot.img.gz /tmp/opensol-modules.tar.gz
+    echo $rel | sudo tee /var/lib/dc1/opensol-expected-release >/dev/null"
+
+if [ $reboot = 1 ]; then
+    echo ">> rebooting into slot $inactive ($rel)"
+    dc1 'sudo systemctl reboot' || true
+else
+    echo ">> staged. Reboot to test: scripts/dc1 'sudo systemctl reboot'"
+fi

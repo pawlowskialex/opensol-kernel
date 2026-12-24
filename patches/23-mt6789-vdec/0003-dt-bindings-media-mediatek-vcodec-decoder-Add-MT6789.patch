@@ -1,0 +1,122 @@
+From 2ab153d56781764925f7af9ccf4ad06488b376fb Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:44 +0000
+Subject: [PATCH] dt-bindings: media: mediatek,vcodec-decoder: Add MT6789
+
+MT6789 has the single-core decoder of MT8183, in the newer register
+layout: VLD at the base, VLD_TOP at +0x800, MC at +0x1000, AVC_VLD at
++0x2000, AVC_MV at +0x3000, PP at +0x4000 and MISC at +0x5000, i.e.
+the misc, ld, top, cm, ad, av and pp regions, followed by the VP8,
+VP6, second bitstream reader and VP9 blocks (hwd, hwq, hwb, hwg, as on
+MT8173) and a block MT8173 doesn't have: the HEVC VLD (hevc). All
+twelve are required, by name: the driver maps the regions by name when
+the vdecsys registers come through the syscon, as they do here.
+
+There is no coprocessor firmware for it: the kernel programs the
+hardware, so neither a VPU nor an SCP is referenced.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../media/mediatek,vcodec-decoder.yaml        | 51 ++++++++++++++++++-
+ 1 file changed, 50 insertions(+), 1 deletion(-)
+
+diff --git a/Documentation/devicetree/bindings/media/mediatek,vcodec-decoder.yaml b/Documentation/devicetree/bindings/media/mediatek,vcodec-decoder.yaml
+index d726d141a..d49b87f5a 100644
+--- a/Documentation/devicetree/bindings/media/mediatek,vcodec-decoder.yaml
++++ b/Documentation/devicetree/bindings/media/mediatek,vcodec-decoder.yaml
+@@ -16,14 +16,16 @@ description: |+
+ properties:
+   compatible:
+     enum:
++      - mediatek,mt6789-vcodec-dec
+       - mediatek,mt8173-vcodec-dec
+       - mediatek,mt8183-vcodec-dec
+ 
+   reg:
+     minItems: 11
+-    maxItems: 11
++    maxItems: 12
+ 
+   reg-names:
++    minItems: 11
+     items:
+       - const: misc
+       - const: ld
+@@ -36,6 +38,7 @@ properties:
+       - const: hwq
+       - const: hwb
+       - const: hwg
++      - const: hevc
+ 
+   interrupts:
+     maxItems: 1
+@@ -100,6 +103,12 @@ allOf:
+         - mediatek,scp
+ 
+       properties:
++        reg:
++          maxItems: 11
++
++        reg-names:
++          maxItems: 11
++
+         clocks:
+           minItems: 1
+           maxItems: 1
+@@ -120,6 +129,12 @@ allOf:
+         - mediatek,vpu
+ 
+       properties:
++        reg:
++          maxItems: 11
++
++        reg-names:
++          maxItems: 11
++
+         clocks:
+           minItems: 8
+           maxItems: 8
+@@ -135,6 +150,40 @@ allOf:
+             - const: venc_lt_sel
+             - const: vdec_bus_clk_src
+ 
++  - if:
++      properties:
++        compatible:
++          contains:
++            enum:
++              - mediatek,mt6789-vcodec-dec
++
++    then:
++      required:
++        - reg-names
++        - power-domains
++
++      properties:
++        reg:
++          minItems: 12
++
++        reg-names:
++          minItems: 12
++
++        clocks:
++          minItems: 4
++          maxItems: 4
++
++        clock-names:
++          items:
++            - const: vdec-sel
++            - const: vdec
++            - const: vdec-active
++            - const: vdec-eng
++
++        mediatek,vpu: false
++
++        mediatek,scp: false
++
+ additionalProperties: false
+ 
+ examples:
+-- 
+2.47.3
+

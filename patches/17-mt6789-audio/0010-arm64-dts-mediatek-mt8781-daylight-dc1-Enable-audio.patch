@@ -1,0 +1,200 @@
+From a4df2c2862b9e100dd315653de5b1c8166703812 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Thu, 17 Dec 2026 15:54:53 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Enable audio
+
+The DC-1 uses the codec of its MT6366 PMIC, connected to the AFE over
+MTKAIF. Two amplifiers behind the codec's headphone outputs drive the
+speakers; they are enabled by GPIO158 and GPIO159 and supplied by VIBR,
+which is fixed at 2.8 V on this board. The two microphones are digital
+microphones on the codec's inputs.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../boot/dts/mediatek/mt8781-daylight-dc1.dts | 140 +++++++++++++++++-
+ 1 file changed, 138 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+index 368268eb4..5dd873e1e 100644
+--- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+@@ -67,6 +67,20 @@ framebuffer@fe8c1000 {
+ 		};
+ 	};
+ 
++	speaker_amp_a: audio-amplifier-0 {
++		compatible = "simple-audio-amplifier";
++		enable-gpios = <&pio 158 GPIO_ACTIVE_HIGH>;
++		VCC-supply = <&mt6366_vibr_reg>;
++		sound-name-prefix = "Speaker Amp A";
++	};
++
++	speaker_amp_b: audio-amplifier-1 {
++		compatible = "simple-audio-amplifier";
++		enable-gpios = <&pio 159 GPIO_ACTIVE_HIGH>;
++		VCC-supply = <&mt6366_vibr_reg>;
++		sound-name-prefix = "Speaker Amp B";
++	};
++
+ 	gpio-keys {
+ 		compatible = "gpio-keys";
+ 
+@@ -295,6 +309,35 @@ reg_wacom_3v3: regulator-wacom-3v3 {
+ 		enable-active-high;
+ 		startup-delay-us = <3000>;
+ 	};
++
++	sound {
++		compatible = "mediatek,mt6789-mt6366-sound";
++		model = "mt6789-dc1";
++		mediatek,platform = <&afe>;
++		aux-devs = <&speaker_amp_a>, <&speaker_amp_b>;
++		audio-routing = "Speakers", "Speaker Amp A OUTL",
++				"Speakers", "Speaker Amp B OUTR",
++				"Speaker Amp A INL", "Headphone L Ext Spk Amp",
++				"Speaker Amp B INR", "Headphone R Ext Spk Amp",
++				"AIN0", "Internal Mic",
++				"AIN2", "Internal Mic";
++		pinctrl-names = "aud_clk_mosi_off", "aud_clk_mosi_on",
++				"aud_clk_miso_off", "aud_clk_miso_on",
++				"aud_dat_mosi_off", "aud_dat_mosi_on",
++				"aud_dat_miso_off", "aud_dat_miso_on";
++		pinctrl-0 = <&aud_clk_mosi_off>;
++		pinctrl-1 = <&aud_clk_mosi_on>;
++		pinctrl-2 = <&aud_clk_miso_off>;
++		pinctrl-3 = <&aud_clk_miso_on>;
++		pinctrl-4 = <&aud_dat_mosi_off>;
++		pinctrl-5 = <&aud_dat_mosi_on>;
++		pinctrl-6 = <&aud_dat_miso_off>;
++		pinctrl-7 = <&aud_dat_miso_on>;
++	};
++};
++
++&afe {
++	status = "okay";
+ };
+ 
+ &cpu0 {
+@@ -554,6 +597,91 @@ &ovl_2l0 {
+ };
+ 
+ &pio {
++	/* Keep the speaker amplifiers off until their driver takes over */
++	pinctrl-names = "default";
++	pinctrl-0 = <&speaker_amp_pins>;
++
++	aud_clk_miso_off: aud-clk-miso-off-pins {
++		pins-mtkaif {
++			pinmux = <PINMUX_GPIO173__FUNC_GPIO173>,
++				 <PINMUX_GPIO174__FUNC_GPIO174>;
++			input-enable;
++			bias-pull-down;
++		};
++	};
++
++	aud_clk_miso_on: aud-clk-miso-on-pins {
++		pins-mtkaif {
++			pinmux = <PINMUX_GPIO173__FUNC_AUD_CLK_MISO>,
++				 <PINMUX_GPIO174__FUNC_AUD_SYNC_MISO>;
++			input-schmitt-enable;
++			bias-disable;
++		};
++	};
++
++	aud_clk_mosi_off: aud-clk-mosi-off-pins {
++		pins-mtkaif {
++			pinmux = <PINMUX_GPIO169__FUNC_GPIO169>,
++				 <PINMUX_GPIO170__FUNC_GPIO170>;
++			input-enable;
++			bias-pull-down;
++		};
++	};
++
++	aud_clk_mosi_on: aud-clk-mosi-on-pins {
++		pins-mtkaif {
++			pinmux = <PINMUX_GPIO169__FUNC_AUD_CLK_MOSI>,
++				 <PINMUX_GPIO170__FUNC_AUD_SYNC_MOSI>;
++			input-schmitt-enable;
++			bias-disable;
++		};
++	};
++
++	aud_dat_miso_off: aud-dat-miso-off-pins {
++		pins-mtkaif {
++			pinmux = <PINMUX_GPIO175__FUNC_GPIO175>,
++				 <PINMUX_GPIO176__FUNC_GPIO176>;
++			input-enable;
++			bias-pull-down;
++		};
++	};
++
++	aud_dat_miso_on: aud-dat-miso-on-pins {
++		pins-mtkaif {
++			pinmux = <PINMUX_GPIO175__FUNC_AUD_DAT_MISO0>,
++				 <PINMUX_GPIO176__FUNC_AUD_DAT_MISO1>;
++			input-schmitt-enable;
++			bias-disable;
++		};
++	};
++
++	aud_dat_mosi_off: aud-dat-mosi-off-pins {
++		pins-mtkaif {
++			pinmux = <PINMUX_GPIO171__FUNC_GPIO171>,
++				 <PINMUX_GPIO172__FUNC_GPIO172>;
++			input-enable;
++			bias-pull-down;
++		};
++	};
++
++	aud_dat_mosi_on: aud-dat-mosi-on-pins {
++		pins-mtkaif {
++			pinmux = <PINMUX_GPIO171__FUNC_AUD_DAT_MOSI0>,
++				 <PINMUX_GPIO172__FUNC_AUD_DAT_MOSI1>;
++			input-schmitt-enable;
++			bias-disable;
++		};
++	};
++
++	speaker_amp_pins: speaker-amp-pins {
++		pins-en {
++			pinmux = <PINMUX_GPIO158__FUNC_GPIO158>,
++				 <PINMUX_GPIO159__FUNC_GPIO159>;
++			output-low;
++			bias-pull-down;
++		};
++	};
++
+ 	mmc0_pins_default: mmc0-default-pins {
+ 		pins-cd {
+ 			pinmux = <PINMUX_GPIO7__FUNC_GPIO7>;
+@@ -985,10 +1113,11 @@ mt6366_vaud28_reg: vaud28 {
+ 				regulator-always-on;
+ 			};
+ 
++			/* Speaker amplifier supply on this board */
+ 			mt6366_vibr_reg: vibr {
+ 				regulator-name = "vibr";
+-				regulator-min-microvolt = <1200000>;
+-				regulator-max-microvolt = <3300000>;
++				regulator-min-microvolt = <2800000>;
++				regulator-max-microvolt = <2800000>;
+ 				regulator-enable-ramp-delay = <60>;
+ 			};
+ 
+@@ -1017,6 +1146,13 @@ adc {
+ 			#io-channel-cells = <1>;
+ 		};
+ 
++		audio-codec {
++			compatible = "mediatek,mt6358-sound";
++			Avdd-supply = <&mt6366_vaud28_reg>;
++			/* two-wire DMICs on AIN0/AIN2 */
++			mediatek,dmic-mode = <0>;
++		};
++
+ 		mt6358_keys: keys {
+ 			compatible = "mediatek,mt6358-keys";
+ 
+-- 
+2.47.3
+

@@ -1,0 +1,84 @@
+From c659a17bd3a33bd75bfb7dba607d70c176055e12 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:49 +0000
+Subject: [PATCH] dt-bindings: display: panel: novatek,nt36523: Add Daylight
+ DC-1 panel
+
+The Daylight DC-1 tablet uses a 10.5" 1200x1600 Sharp video mode panel
+driven by a Novatek NT36523N over a single four-lane DSI link. Unlike the
+other NT36523 panels it needs external positive and negative analog
+supplies.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../display/panel/novatek,nt36523.yaml        | 26 ++++++++++++++++++-
+ 1 file changed, 25 insertions(+), 1 deletion(-)
+
+diff --git a/Documentation/devicetree/bindings/display/panel/novatek,nt36523.yaml b/Documentation/devicetree/bindings/display/panel/novatek,nt36523.yaml
+index b9300a1f2..5627a142b 100644
+--- a/Documentation/devicetree/bindings/display/panel/novatek,nt36523.yaml
++++ b/Documentation/devicetree/bindings/display/panel/novatek,nt36523.yaml
+@@ -12,7 +12,7 @@ maintainers:
+ description: |
+   The Novatek NT36523 is a generic DSI Panel IC used to drive dsi
+   panels. Support video mode panels from China Star Optoelectronics
+-  Technology (CSOT) and BOE Technology.
++  Technology (CSOT), BOE Technology and Sharp.
+ 
+ properties:
+   compatible:
+@@ -26,6 +26,10 @@ properties:
+           - enum:
+               - lenovo,j606f-boe-nt36523w
+           - const: novatek,nt36523w
++      - items:
++          - enum:
++              - daylight,dc-1-sharp-nt36523n
++          - const: novatek,nt36523n
+ 
+   reg:
+     maxItems: 1
+@@ -37,6 +41,12 @@ properties:
+   vddio-supply:
+     description: regulator that supplies the I/O voltage
+ 
++  avdd-supply:
++    description: positive analog supply (AVDD)
++
++  avee-supply:
++    description: negative analog supply (AVEE)
++
+ required:
+   - compatible
+   - reg
+@@ -50,6 +60,7 @@ allOf:
+         compatible:
+           contains:
+             enum:
++              - novatek,nt36523n
+               - novatek,nt36523w
+     then:
+       properties:
+@@ -62,6 +73,19 @@ allOf:
+         ports:
+           required:
+             - port@1
++  - if:
++      properties:
++        compatible:
++          contains:
++            const: novatek,nt36523n
++    then:
++      required:
++        - avdd-supply
++        - avee-supply
++    else:
++      properties:
++        avdd-supply: false
++        avee-supply: false
+ 
+ unevaluatedProperties: false
+ 
+-- 
+2.47.3
+

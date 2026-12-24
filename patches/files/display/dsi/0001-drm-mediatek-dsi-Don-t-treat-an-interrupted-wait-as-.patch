@@ -1,0 +1,114 @@
+From a80197a0b8c2d8ae706f827ffb71f8c1b643d0ce Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Fri, 13 Nov 2026 02:07:45 +0000
+Subject: [PATCH 01/10] drm/mediatek: dsi: Don't treat an interrupted wait as
+ completion
+
+mtk_dsi_wait_for_irq_done() waits with wait_event_interruptible_timeout()
+and its callers only check for a zero return. A signal delivered to the
+task doing a modeset or a panel transfer therefore makes the wait return
+-ERESTARTSYS, which mtk_dsi_host_send_cmd() and
+mtk_dsi_switch_to_cmd_mode() report as success: the DSI host returns
+from a DCS transfer (or from the switch to command mode in power-off)
+while the engine may still be busy, and the next command is queued
+behind it. None of the callers can restart the operation, so there is
+no reason for the wait to be interruptible.
+
+Use wait_event_timeout(), return 0 or -ETIMEDOUT from the helper and
+pass that through. The timeout recovery (re-enable and reset the engine)
+is unchanged.
+
+Fixes: dd5080a54df8 ("drm/mediatek: add dsi interrupt control")
+Cc: stable@vger.kernel.org
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_dsi.c | 42 ++++++++++++++----------------
+ 1 file changed, 19 insertions(+), 23 deletions(-)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
+index f82506e10..7e96f022b 100644
+--- a/drivers/gpu/drm/mediatek/mtk_dsi.c
++++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
+@@ -620,24 +620,22 @@ static void mtk_dsi_irq_data_clear(struct mtk_dsi *dsi, u32 irq_bit)
+ 	dsi->irq_data &= ~irq_bit;
+ }
+ 
+-static s32 mtk_dsi_wait_for_irq_done(struct mtk_dsi *dsi, u32 irq_flag,
++static int mtk_dsi_wait_for_irq_done(struct mtk_dsi *dsi, u32 irq_flag,
+ 				     unsigned int timeout)
+ {
+-	s32 ret = 0;
+ 	unsigned long jiffies = msecs_to_jiffies(timeout);
+ 	struct drm_device *drm = dsi->bridge.dev;
+ 
+-	ret = wait_event_interruptible_timeout(dsi->irq_wait_queue,
+-					       dsi->irq_data & irq_flag,
+-					       jiffies);
+-	if (ret == 0) {
+-		drm_warn(drm, "Wait DSI IRQ(0x%08x) Timeout\n", irq_flag);
++	if (wait_event_timeout(dsi->irq_wait_queue, dsi->irq_data & irq_flag,
++			       jiffies))
++		return 0;
+ 
+-		mtk_dsi_enable(dsi);
+-		mtk_dsi_reset_engine(dsi);
+-	}
++	drm_warn(drm, "Wait DSI IRQ(0x%08x) Timeout\n", irq_flag);
+ 
+-	return ret;
++	mtk_dsi_enable(dsi);
++	mtk_dsi_reset_engine(dsi);
++
++	return -ETIMEDOUT;
+ }
+ 
+ static irqreturn_t mtk_dsi_irq(int irq, void *dev_id)
+@@ -656,24 +654,25 @@ static irqreturn_t mtk_dsi_irq(int irq, void *dev_id)
+ 
+ 		mtk_dsi_mask(dsi, DSI_INTSTA, status, 0);
+ 		mtk_dsi_irq_data_set(dsi, status);
+-		wake_up_interruptible(&dsi->irq_wait_queue);
++		wake_up(&dsi->irq_wait_queue);
+ 	}
+ 
+ 	return IRQ_HANDLED;
+ }
+ 
+-static s32 mtk_dsi_switch_to_cmd_mode(struct mtk_dsi *dsi, u8 irq_flag, u32 t)
++static int mtk_dsi_switch_to_cmd_mode(struct mtk_dsi *dsi, u8 irq_flag, u32 t)
+ {
++	struct drm_device *drm = dsi->bridge.dev;
++	int ret;
++
+ 	mtk_dsi_irq_data_clear(dsi, irq_flag);
+ 	mtk_dsi_set_cmd_mode(dsi);
+-	struct drm_device *drm = dsi->bridge.dev;
+ 
+-	if (!mtk_dsi_wait_for_irq_done(dsi, irq_flag, t)) {
++	ret = mtk_dsi_wait_for_irq_done(dsi, irq_flag, t);
++	if (ret)
+ 		drm_err(drm, "failed to switch cmd mode\n");
+-		return -ETIME;
+-	} else {
+-		return 0;
+-	}
++
++	return ret;
+ }
+ 
+ static void mtk_dsi_lane_ready(struct mtk_dsi *dsi)
+@@ -1120,10 +1119,7 @@ static ssize_t mtk_dsi_host_send_cmd(struct mtk_dsi *dsi,
+ 	mtk_dsi_cmdq(dsi, msg);
+ 	mtk_dsi_start(dsi);
+ 
+-	if (!mtk_dsi_wait_for_irq_done(dsi, flag, 2000))
+-		return -ETIME;
+-	else
+-		return 0;
++	return mtk_dsi_wait_for_irq_done(dsi, flag, 2000);
+ }
+ 
+ static ssize_t mtk_dsi_host_transfer(struct mipi_dsi_host *host,
+-- 
+2.47.3
+

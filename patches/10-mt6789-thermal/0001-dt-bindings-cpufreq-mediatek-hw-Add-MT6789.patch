@@ -1,0 +1,34 @@
+From 94a33b224b882512c643ae7d82ad9224e9de254d Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Thu, 17 Dec 2026 16:01:22 +0000
+Subject: [PATCH] dt-bindings: cpufreq: mediatek-hw: Add MT6789
+
+The MT6789 CPUFREQ HW engine has the generic register layout except for
+the transition latency register, which sits at offset 0x114 instead of
+0x110. Add a compatible for it.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../devicetree/bindings/cpufreq/cpufreq-mediatek-hw.yaml      | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/Documentation/devicetree/bindings/cpufreq/cpufreq-mediatek-hw.yaml b/Documentation/devicetree/bindings/cpufreq/cpufreq-mediatek-hw.yaml
+index d0aecde2b..3cecfdbc5 100644
+--- a/Documentation/devicetree/bindings/cpufreq/cpufreq-mediatek-hw.yaml
++++ b/Documentation/devicetree/bindings/cpufreq/cpufreq-mediatek-hw.yaml
+@@ -16,7 +16,9 @@ description:
+ 
+ properties:
+   compatible:
+-    const: mediatek,cpufreq-hw
++    enum:
++      - mediatek,cpufreq-hw
++      - mediatek,mt6789-cpufreq-hw
+ 
+   reg:
+     minItems: 1
+
+base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+-- 
+2.47.3
+

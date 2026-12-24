@@ -1,0 +1,28 @@
+From b989d3a8ba3b34a502f905bd67ec078d7935aca6 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:26:11 +0000
+Subject: [PATCH 08/13] dt-bindings: soc: mediatek: pwrap: Add MT6789
+
+The PMIC wrapper on the MT6789 SoC is compatible with the MT8195 one.
+Add a compatible for it with the MT8195 fallback, as done for MT8188.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml         | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml b/Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml
+index 79b755858..fe6a12fad 100644
+--- a/Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml
++++ b/Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml
+@@ -51,6 +51,7 @@ properties:
+           - const: syscon
+       - items:
+           - enum:
++              - mediatek,mt6789-pwrap
+               - mediatek,mt8188-pwrap
+               - mediatek,mt8189-pwrap
+           - const: mediatek,mt8195-pwrap
+-- 
+2.47.3
+

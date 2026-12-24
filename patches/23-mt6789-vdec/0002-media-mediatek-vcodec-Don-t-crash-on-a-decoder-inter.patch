@@ -1,0 +1,88 @@
+From 395fc0d9908e4348c4a3c4d452a197c44f6c700d Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:44 +0000
+Subject: [PATCH] media: mediatek: vcodec: Don't crash on a decoder interrupt
+ without a context
+
+vdec_if_decode(), and the core work of the decoders with a LAT, enable
+the decoder interrupt (in mtk_vcodec_dec_enable_hardware()) before they
+set the current context, and clear the context before they disable the
+interrupt. An interrupt in either window, one still pending when the
+interrupt is enabled or a done interrupt that arrives after the decode
+function has returned, finds no context, and the handlers dereference
+the NULL pointer: to store the status and to wake the context, and,
+if the hardware isn't active, already in the error message.
+
+Log through the device, and acknowledge an interrupt that comes without
+a context without waking anyone.
+
+Fixes: 7c6785d2e18d ("media: mediatek: vcodec: Add vdec enable/disable hardware helpers")
+Fixes: 41f03c673cb7 ("media: mediatek: vcodec: replace pr_* with dev_* for v4l2 debug message")
+Cc: stable@vger.kernel.org
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../mediatek/vcodec/decoder/mtk_vcodec_dec_drv.c     | 12 ++++++++++--
+ .../mediatek/vcodec/decoder/mtk_vcodec_dec_hw.c      |  6 +++++-
+ 2 files changed, 15 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/media/platform/mediatek/vcodec/decoder/mtk_vcodec_dec_drv.c b/drivers/media/platform/mediatek/vcodec/decoder/mtk_vcodec_dec_drv.c
+index b4648ff6d..937f9e77a 100644
+--- a/drivers/media/platform/mediatek/vcodec/decoder/mtk_vcodec_dec_drv.c
++++ b/drivers/media/platform/mediatek/vcodec/decoder/mtk_vcodec_dec_drv.c
+@@ -62,12 +62,13 @@ static irqreturn_t mtk_vcodec_dec_irq_handler(int irq, void *priv)
+ 	ctx = mtk_vcodec_get_curr_ctx(dev, MTK_VDEC_CORE);
+ 
+ 	if (!mtk_vcodec_is_hw_active(dev)) {
+-		mtk_v4l2_vdec_err(ctx, "DEC ISR, VDEC active is not 0x0");
++		mtk_v4l2_err(dev->plat_dev, "DEC ISR, VDEC active is not 0x0");
+ 		return IRQ_HANDLED;
+ 	}
+ 
+ 	dec_done_status = readl(vdec_misc_addr);
+-	ctx->irq_status = dec_done_status;
++	if (ctx)
++		ctx->irq_status = dec_done_status;
+ 	if ((dec_done_status & MTK_VDEC_IRQ_STATUS_DEC_SUCCESS) !=
+ 		MTK_VDEC_IRQ_STATUS_DEC_SUCCESS)
+ 		return IRQ_HANDLED;
+@@ -78,6 +79,13 @@ static irqreturn_t mtk_vcodec_dec_irq_handler(int irq, void *priv)
+ 	writel((readl(vdec_misc_addr) & ~VDEC_IRQ_CLR),
+ 		dev->reg_base[VDEC_MISC] + VDEC_IRQ_CFG_REG);
+ 
++	/*
++	 * The interrupt is enabled before the context is set and disabled
++	 * after it is cleared: one in between has no one to wake.
++	 */
++	if (!ctx)
++		return IRQ_HANDLED;
++
+ 	wake_up_dec_ctx(ctx, MTK_INST_IRQ_RECEIVED, 0);
+ 
+ 	mtk_v4l2_vdec_dbg(3, ctx, "wake up ctx %d, dec_done_status=%x", ctx->id, dec_done_status);
+diff --git a/drivers/media/platform/mediatek/vcodec/decoder/mtk_vcodec_dec_hw.c b/drivers/media/platform/mediatek/vcodec/decoder/mtk_vcodec_dec_hw.c
+index fa0e13145..882af466a 100644
+--- a/drivers/media/platform/mediatek/vcodec/decoder/mtk_vcodec_dec_hw.c
++++ b/drivers/media/platform/mediatek/vcodec/decoder/mtk_vcodec_dec_hw.c
+@@ -75,7 +75,7 @@ static irqreturn_t mtk_vdec_hw_irq_handler(int irq, void *priv)
+ 	/* check if HW active or not */
+ 	cg_status = readl(dev->reg_base[VDEC_HW_SYS] + VDEC_HW_ACTIVE_ADDR);
+ 	if (cg_status & VDEC_HW_ACTIVE_MASK) {
+-		mtk_v4l2_vdec_err(ctx, "vdec active is not 0x0 (0x%08x)", cg_status);
++		mtk_v4l2_err(dev->plat_dev, "vdec active is not 0x0 (0x%08x)", cg_status);
+ 		return IRQ_HANDLED;
+ 	}
+ 
+@@ -88,6 +88,10 @@ static irqreturn_t mtk_vdec_hw_irq_handler(int irq, void *priv)
+ 	writel(dec_done_status | VDEC_IRQ_CFG, vdec_misc_addr);
+ 	writel(dec_done_status & ~VDEC_IRQ_CLR, vdec_misc_addr);
+ 
++	/* as in mtk_vcodec_dec_irq_handler(): no context, no one to wake */
++	if (!ctx)
++		return IRQ_HANDLED;
++
+ 	wake_up_dec_ctx(ctx, MTK_INST_IRQ_RECEIVED, dev->hw_idx);
+ 
+ 	mtk_v4l2_vdec_dbg(3, ctx, "wake up ctx %d, dec_done_status=%x",
+-- 
+2.47.3
+

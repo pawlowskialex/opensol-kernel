@@ -1,0 +1,42 @@
+From ce0a2dd39575ab6400e2882d26a95bddc077b191 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Thu, 17 Dec 2026 16:05:32 +0000
+Subject: [PATCH] dt-bindings: display: mediatek: dsi: Add MT6789
+
+Add the MT6789 DSI host. Its register map is close to the MT8186 one
+(command queue at 0xd00, DSI_SIZE_CON), but the hardware differs from it
+in ways a driver has to know about, so it gets its own compatible
+without a fallback:
+
+- DSI_INTSTA bit 4 flags the end of a video mode frame (on MT8186 it is
+  the external TE interrupt);
+- it can end the vertical front porch of a frame early on request
+  (DSI_VFP_EARLY_STOP at 0x3c);
+- its horizontal sync, back and front porch word counts are the payload
+  sizes of the blanking packets, without the allowance for the LP/HS
+  transitions that the MT8186 values have;
+- its D-PHY timing follows MediaTek's nanosecond-based calculation for
+  this SoC (LPX and HS-PREPARE even, HS-EXIT odd, CONT_DET 3), which the
+  boot firmware programs; the MT8186 calculation gives other values at
+  the same lane rate.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../devicetree/bindings/display/mediatek/mediatek,dsi.yaml       | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/display/mediatek/mediatek,dsi.yaml b/Documentation/devicetree/bindings/display/mediatek/mediatek,dsi.yaml
+index 27ffbccc2..ad2342d96 100644
+--- a/Documentation/devicetree/bindings/display/mediatek/mediatek,dsi.yaml
++++ b/Documentation/devicetree/bindings/display/mediatek/mediatek,dsi.yaml
+@@ -24,6 +24,7 @@ properties:
+     oneOf:
+       - enum:
+           - mediatek,mt2701-dsi
++          - mediatek,mt6789-dsi
+           - mediatek,mt7623-dsi
+           - mediatek,mt8167-dsi
+           - mediatek,mt8173-dsi
+-- 
+2.47.3
+

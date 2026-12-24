@@ -1,0 +1,73 @@
+From 4e887c0158a0caf522912089398d2ae2f27a55d7 Mon Sep 17 00:00:00 2001
+From: opensol debug <debug@opensol.invalid>
+Date: Fri, 13 Nov 2026 23:09:15 +0000
+Subject: [PATCH] DEBUG ONLY: snapshot TOPRGU and DBGTOP before the PSCI reset
+
+See docs/tracing.md.
+---
+ drivers/firmware/psci/psci.c |  1 +
+ include/linux/reboot.h       |  1 +
+ kernel/reboot.c              | 23 +++++++++++++++++++++++
+ 3 files changed, 25 insertions(+)
+
+diff --git a/drivers/firmware/psci/psci.c b/drivers/firmware/psci/psci.c
+index 2e4ef2e44..d73f4ec2c 100644
+--- a/drivers/firmware/psci/psci.c
++++ b/drivers/firmware/psci/psci.c
+@@ -320,6 +320,7 @@ static int psci_sys_reset(struct notifier_block *nb, unsigned long action,
+ 	} else {
+ 		unsigned long ret;
+ 
++		opensol_regsnap();
+ 		opensol_bc(10, "psci SYSTEM_RESET");
+ 		ret = invoke_psci_fn(PSCI_0_2_FN_SYSTEM_RESET, 0, 0, 0);
+ 		/* DEBUG ONLY: reached only if PSCI SYSTEM_RESET returned. */
+diff --git a/include/linux/reboot.h b/include/linux/reboot.h
+index 1a883c0ee..575d36152 100644
+--- a/include/linux/reboot.h
++++ b/include/linux/reboot.h
+@@ -169,6 +169,7 @@ void unregister_platform_power_off(void (*power_off)(void));
+ 
+ extern void kernel_restart_prepare(char *cmd);
+ void opensol_bc(u32 step, const char *name);	/* DEBUG ONLY */
++void opensol_regsnap(void);	/* DEBUG ONLY */
+ extern void kernel_restart(char *cmd);
+ extern void kernel_halt(void);
+ extern void kernel_power_off(void);
+diff --git a/kernel/reboot.c b/kernel/reboot.c
+index 7d6bdb56e..cee3e256e 100644
+--- a/kernel/reboot.c
++++ b/kernel/reboot.c
+@@ -170,6 +170,29 @@ void opensol_bc(u32 step, const char *name)
+ }
+ EXPORT_SYMBOL(opensol_bc);
+ 
++/*
++ * DEBUG ONLY: snapshot TOPRGU (0x10007000, 0x00..0xfc) and DBGTOP
++ * (0x1000d000, 0x00..0x7c) into the breadcrumb page at +0x800 / +0xc00,
++ * right before the reset request, to compare clean (0x2) and 0x800 resets.
++ */
++void opensol_regsnap(void)
++{
++	void __iomem *rgu, *dbg;
++	unsigned int i;
++
++	if (!osbc)
++		return;
++	rgu = ioremap(0x10007000, 0x100);
++	dbg = ioremap(0x1000d000, 0x80);
++	if (rgu)
++		for (i = 0; i < 0x100; i += 4)
++			writel(readl(rgu + i), (void __iomem *)osbc + 0x800 + i);
++	if (dbg)
++		for (i = 0; i < 0x80; i += 4)
++			writel(readl(dbg + i), (void __iomem *)osbc + 0xc00 + i);
++}
++EXPORT_SYMBOL(opensol_regsnap);
++
+ void kernel_restart_prepare(char *cmd)
+ {
+ 	opensol_bc(1, "reboot notifiers");
+-- 
+2.47.3
+

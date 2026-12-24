@@ -1,0 +1,177 @@
+From 6b6bbd5a9c95620451745ea990bdd68e2638e364 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <1180980+pawlowskialex@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 16:30:47 +0000
+Subject: [PATCH 03/12] power: regulator: common: enable the input supply
+
+Fixed and GPIO regulators ignore their "vin-supply". A regulator fed
+by another one that the previous boot stage left off then stays
+unpowered, although U-Boot considers it enabled.
+
+Hold the input supply while the regulator is on: enable it before the
+regulator's first enable and disable it after its last one, like any
+other consumer. For that, enable_count now also counts regulators without
+an enable GPIO; their return values do not change (enabling succeeds,
+disabling reports -ENOSYS). regulator_common_set_enable() takes a
+non-const device, as device_get_supply_regulator() needs one; its callers
+pass one already.
+
+Seen on the Daylight DC-1 (MT6789), whose microSD I/O regulator
+(regulator-gpio, no enable GPIO) is fed by a PMIC LDO that the previous
+bootloader leaves off: the card did not answer CMD8.
+---
+ drivers/power/regulator/regulator_common.c | 91 +++++++++++++++-------
+ drivers/power/regulator/regulator_common.h |  7 +-
+ 2 files changed, 65 insertions(+), 33 deletions(-)
+
+diff --git a/drivers/power/regulator/regulator_common.c b/drivers/power/regulator/regulator_common.c
+index dfc58cd6..c06d1566 100644
+--- a/drivers/power/regulator/regulator_common.c
++++ b/drivers/power/regulator/regulator_common.c
+@@ -6,6 +6,7 @@
+ 
+ #include <dm.h>
+ #include <log.h>
++#include <dm/device_compat.h>
+ #include <asm/gpio.h>
+ #include <linux/delay.h>
+ #include <power/regulator.h>
+@@ -77,34 +78,60 @@ int regulator_common_get_enable(const struct udevice *dev,
+ 	return true;
+ }
+ 
+-int regulator_common_set_enable(const struct udevice *dev,
+-	struct regulator_common_plat *plat, bool enable)
++/* Switch the input supply ("vin-supply"), if the regulator has one. */
++static int regulator_common_set_supply(struct udevice *dev, bool enable)
+ {
++	struct udevice *vin;
+ 	int ret;
+ 
+-	debug("%s: dev='%s', enable=%d, delay=%d, has_gpio=%d\n", __func__,
+-	      dev->name, enable, plat->startup_delay_us,
+-	      dm_gpio_is_valid(&plat->gpio));
++	if (device_get_supply_regulator(dev, "vin-supply", &vin))
++		return 0;
+ 
+-	/* Enable GPIO is optional */
+-	if (CONFIG_IS_ENABLED(DM_GPIO) && dm_gpio_is_valid(&plat->gpio)) {
+-		/* If previously enabled, increase count */
+-		if (enable && plat->enable_count > 0) {
+-			plat->enable_count++;
+-			return -EALREADY;
+-		}
++	ret = regulator_set_enable_if_allowed(vin, enable);
++	if (ret)
++		dev_err(dev, "can't %s vin-supply: %d\n",
++			enable ? "enable" : "disable", ret);
+ 
+-		if (!enable) {
+-			if (plat->enable_count > 1) {
+-				/* If enabled multiple times, decrease count */
+-				plat->enable_count--;
+-				return -EBUSY;
+-			} else if (!plat->enable_count) {
+-				/* If already disabled, do nothing */
+-				return -EALREADY;
+-			}
+-		}
++	return ret;
++}
++
++int regulator_common_set_enable(struct udevice *dev,
++				struct regulator_common_plat *plat, bool enable)
++{
++	bool has_gpio = CONFIG_IS_ENABLED(DM_GPIO) &&
++			dm_gpio_is_valid(&plat->gpio);
++	int ret;
+ 
++	debug("%s: dev='%s', enable=%d, delay=%d, has_gpio=%d\n", __func__,
++	      dev->name, enable, plat->startup_delay_us, has_gpio);
++
++	/*
++	 * Only the first enable and the last disable switch anything. Without
++	 * an enable GPIO the regulator can't be switched off itself: enabling
++	 * it always succeeds and disabling it reports -ENOSYS, as before.
++	 */
++	if (enable && plat->enable_count > 0) {
++		plat->enable_count++;
++		return has_gpio ? -EALREADY : 0;
++	}
++	if (!enable && plat->enable_count != 1) {
++		/* If enabled multiple times, decrease count */
++		if (plat->enable_count)
++			plat->enable_count--;
++		if (!has_gpio)
++			return -ENOSYS;
++		return plat->enable_count ? -EBUSY : -EALREADY;
++	}
++
++	/* The input supply is held while the regulator is on. */
++	if (enable) {
++		ret = regulator_common_set_supply(dev, true);
++		if (ret)
++			return ret;
++	}
++
++	/* Enable GPIO is optional */
++	if (has_gpio) {
+ 		if (enable && plat->off_on_delay_us)
+ 			udelay(plat->off_on_delay_us);
+ 
+@@ -112,20 +139,24 @@ int regulator_common_set_enable(const struct udevice *dev,
+ 		if (ret) {
+ 			pr_err("Can't set regulator : %s gpio to: %d\n", dev->name,
+ 			       enable);
++			if (enable)
++				regulator_common_set_supply(dev, false);
+ 			return ret;
+ 		}
+ 
+ 		if (enable && plat->startup_delay_us)
+ 			udelay(plat->startup_delay_us);
++	}
+ 
+-		if (enable)
+-			plat->enable_count++;
+-		else
+-			plat->enable_count--;
+-
+-	} else {
+-		ret = enable ? 0 : -ENOSYS;
++	if (enable) {
++		plat->enable_count++;
++		return 0;
+ 	}
+ 
+-	return ret;
++	plat->enable_count--;
++	ret = regulator_common_set_supply(dev, false);
++	if (ret)
++		return ret;
++
++	return has_gpio ? 0 : -ENOSYS;
+ }
+diff --git a/drivers/power/regulator/regulator_common.h b/drivers/power/regulator/regulator_common.h
+index 951a02b5..a0ebd8cd 100644
+--- a/drivers/power/regulator/regulator_common.h
++++ b/drivers/power/regulator/regulator_common.h
+@@ -30,7 +30,8 @@ int regulator_common_get_enable(const struct udevice *dev,
+  * This is a reentrant function and subsequent calls that enable will
+  * increase an internal counter, and disable calls will decrease the counter.
+  * The actual resource will be enabled when the counter gets to 1 coming from 0,
+- * and disabled when it reaches 0 coming from 1.
++ * and disabled when it reaches 0 coming from 1. The input supply
++ * ("vin-supply"), if any, is enabled before and disabled after it.
+  *
+  * @dev: regulator device
+  * @plat: Platform data
+@@ -44,7 +45,7 @@ int regulator_common_get_enable(const struct udevice *dev,
+  * -EACCES if there is no possibility to enable/disable the regulator
+  * -ve on different error situation
+  */
+-int regulator_common_set_enable(const struct udevice *dev,
+-	struct regulator_common_plat *plat, bool enable);
++int regulator_common_set_enable(struct udevice *dev,
++				struct regulator_common_plat *plat, bool enable);
+ 
+ #endif /* _REGULATOR_COMMON_H */

@@ -1,0 +1,421 @@
+#!/usr/bin/env python3
+"""Install the opensol kernel on a Daylight DC-1 that runs dc-1-pmos.
+
+Run on the tablet, as root, from the unpacked release directory:
+
+  ./opensol-install check       look, change nothing
+  ./opensol-install install     install or update (run while dc-1-pmos is running)
+  ./opensol-install confirm     keep it (run while opensol is running)
+  ./opensol-install uninstall   remove it (run while dc-1-pmos is running)
+
+dc-1-pmos stays on its boot slot and is the fallback. The only partition
+written is the *other* boot slot; the slot choice in misc is changed with
+dc-1-pmos's own dc1-slotctl. See docs/install.md.
+"""
+import argparse
+import glob
+import gzip
+import hashlib
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tarfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.environ.get("OPENSOL_ROOT", "")     # tests only
+STATE = ROOT + "/var/lib/opensol"
+KDIR = ROOT + "/boot/opensol"
+EXTLINUX = ROOT + "/boot/extlinux/extlinux.conf"
+MARK = "# Written by opensol-install"
+DTB = "mt8781-daylight-dc1.dtb"
+NEED_MB = 200
+
+PAGE, HDR, PART = 4096, 1584, 64 << 20
+CMDLINE_OFF, CMDLINE_LEN = 44, 1536
+RAMOOPS = ("ramoops.mem_address=0x9f670000 ramoops.mem_size=0x100000 "
+           "ramoops.console_size=0x80000 ramoops.record_size=0x40000 "
+           "ramoops.pmsg_size=0x10000 ramoops.ftrace_size=0x1000")
+KERNEL_ARGS = f"console=tty0 loglevel=7 log_buf_len=2m {RAMOOPS} cma=256M@0-4G"
+# LK drops the first 20 bytes of the boot image's command line.
+HEADER_ARGS = f"opensol-lk-eats-this {RAMOOPS}"
+
+
+def die(msg):
+    sys.exit(f"error: {msg}\nNothing further was changed.")
+
+
+def step(msg):
+    print(f">> {msg}", flush=True)
+
+
+def run(*cmd, check=True):
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if check and r.returncode:
+        die(f"{' '.join(cmd)} failed: {(r.stderr or r.stdout).strip()}")
+    return r
+
+
+def read(path):
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def write_sync(path, data):
+    tmp = path + ".new"
+    with open(tmp, "wb") as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def pad(b):
+    return b + bytes(-len(b) % PAGE)
+
+
+class BootImage:
+    """An Android v4 boot image as used on the DC-1."""
+
+    def __init__(self, data):
+        self.ok, self.kind = False, "not a DC-1 boot image"
+        if data[:8] != b"ANDROID!":
+            return
+        ksize, rsize, _, hsize = struct.unpack_from("<4I", data, 8)
+        version, = struct.unpack_from("<I", data, 40)
+        sigsize, = struct.unpack_from("<I", data, 1580)
+        if (version, hsize, sigsize) != (4, HDR, PAGE):
+            self.kind = "a stock or unknown boot image"
+            return
+        roff = PAGE + len(pad(bytes(ksize)))
+        soff = roff + len(pad(bytes(rsize)))
+        self.header = data[:HDR]
+        self.kernel = data[PAGE:PAGE + ksize]
+        self.ramdisk = data[roff:roff + rsize]
+        self.sig = data[soff:soff + PAGE]
+        if self.sig[:4] != b"AVB0" or self.kernel[:2] != b"\x1f\x8b":
+            self.kind = "a stock or unknown boot image"
+            return
+        try:
+            blob = gzip.decompress(self.kernel)
+        except (OSError, EOFError):
+            self.kind = "damaged"
+            return
+        doff, dlen, koff, klen = struct.unpack_from("<4I", blob, 0x40)
+        if b"U-Boot 20" in blob[:4 << 20]:
+            self.kind = "opensol U-Boot"
+        elif (dlen and koff + klen == len(blob)
+              and blob[doff:doff + 4] == b"\xd0\x0d\xfe\xed"
+              and self.ramdisk[:4] == b"\x02\x21\x4c\x18"):
+            self.kind, self.ok = "dc-1-pmos", True
+
+    def with_kernel(self, kernel_gz, cmdline):
+        """This image with another kernel payload; ramdisk and signature kept."""
+        hdr = bytearray(self.header)
+        struct.pack_into("<I", hdr, 8, len(kernel_gz))
+        c = cmdline.encode()
+        hdr[CMDLINE_OFF:CMDLINE_OFF + CMDLINE_LEN] = c + bytes(CMDLINE_LEN - len(c))
+        body = pad(bytes(hdr)) + pad(kernel_gz) + pad(self.ramdisk) + self.sig
+        if len(body) > PART - 64:
+            die("the boot image would not fit its partition")
+        vb = len(body) - PAGE
+        auth, aux = struct.unpack(">QQ", self.sig[12:28])
+        foot = b"AVBf" + struct.pack(">IIQQQ", 1, 0, vb, vb, 256 + auth + aux)
+        foot += bytes(64 - len(foot))
+        return body + bytes(PART - len(body) - 64) + foot
+
+
+def boot_partition(slot):
+    """Device node of boot_<slot>, by GPT name; refuses anything unexpected."""
+    found = []
+    for ue in glob.glob(ROOT + "/sys/class/block/*/uevent"):
+        if f"PARTNAME=boot_{slot}\n" in open(ue).read() + "\n":
+            found.append(os.path.basename(os.path.dirname(ue)))
+    if len(found) != 1:
+        die(f"expected exactly one partition named boot_{slot}, found {len(found)}")
+    size = int(open(f"{ROOT}/sys/class/block/{found[0]}/size").read()) * 512
+    if size != PART:
+        die(f"boot_{slot} is {size} bytes, expected {PART}")
+    return f"{ROOT}/dev/{found[0]}"
+
+
+def slots():
+    out = run("dc1-slotctl", "status").stdout
+    active = re.search(r"active=([ab])", out)
+    rows = re.findall(r"slot ([ab]):\s*pri=(\d+)\s+tries=(\d+)\s+ok=(\d)", out)
+    if not active or len(rows) != 2:
+        die(f"can't read the slot state:\n{out}")
+    return active[1], {s: {"pri": int(p), "tries": int(t), "ok": ok == "1"}
+                       for s, p, t, ok in rows}
+
+
+def release_files():
+    """Check the unpacked release against its SHA256SUMS."""
+    sums = os.path.join(HERE, "SHA256SUMS")
+    if not os.path.exists(sums):
+        die(f"no SHA256SUMS in {HERE}; run this from the unpacked release")
+    names = set()
+    for line in open(sums):
+        want, name = line.split(maxsplit=1)
+        name = name.strip().lstrip("*")
+        path = os.path.join(HERE, name)
+        if not os.path.exists(path) or sha(read(path)) != want:
+            die(f"{name} is missing or damaged; download the release again")
+        names.add(name)
+    missing = {"Image", DTB, "modules.tar.gz", "uboot-payload.gz", "release"} - names
+    if missing:
+        die(f"incomplete release: {', '.join(sorted(missing))}")
+    return open(os.path.join(HERE, "release")).read().strip()
+
+
+class Plan:
+    """What is on the tablet, and which slot is dc-1-pmos's and which is ours."""
+
+    def __init__(self):
+        compat = read(ROOT + "/proc/device-tree/compatible").split(b"\0")
+        if not {b"daylight,jagar", b"daylight,dc-1"} & set(compat):
+            die("this is not a Daylight DC-1")
+        if not shutil.which("dc1-slotctl"):
+            die("dc1-slotctl not found: opensol installs next to dc-1-pmos, install that first")
+        self.running = os.uname().release
+        self.on_opensol = "opensol" in self.running
+        self.active, self.slots = slots()
+        self.images = {s: BootImage(read(boot_partition(s))) for s in "ab"}
+        base = [s for s in "ab" if self.images[s].ok and self.slots[s]["ok"]]
+        if len(base) == 2:
+            base = [self.active]
+        if len(base) != 1:
+            self.show()
+            die("no dc-1-pmos slot that is marked as booting successfully. Boot "
+                "dc-1-pmos normally once, then try again")
+        self.base = base[0]
+        self.target = "b" if self.base == "a" else "a"
+
+    def show(self):
+        print(f"   running {self.running}")
+        for s in "ab":
+            st = self.slots[s]
+            print(f"   boot_{s}: {self.images[s].kind}; priority {st['pri']}, "
+                  f"tries {st['tries']}, {'proven' if st['ok'] else 'not proven'}"
+                  f"{', boots next' if s == self.active else ''}")
+
+
+def preflight(plan, rel):
+    if os.path.exists(EXTLINUX) and MARK not in open(EXTLINUX).read():
+        die(f"{EXTLINUX} exists and was not written by this installer")
+    st = os.statvfs(ROOT + "/boot")
+    if st.f_bavail * st.f_frsize < NEED_MB << 20:
+        die(f"less than {NEED_MB} MB free in /boot")
+    if plan.on_opensol:
+        die("run this from dc-1-pmos, so that a kernel that doesn't start can fall back:\n"
+            f"  sudo dc1-slotctl prefer {plan.base} && sudo reboot")
+
+
+def install_modules(rel):
+    base = os.path.realpath(ROOT + "/lib/modules")
+    prefix = f"lib/modules/{rel}/"
+    tmp = f"{base}/.{rel}.new"
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.makedirs(tmp)
+    with tarfile.open(os.path.join(HERE, "modules.tar.gz")) as tar:
+        for m in tar:
+            if not m.name.startswith(prefix) or not (m.isfile() or m.isdir()):
+                continue
+            m.name = m.name[len(prefix):]
+            tar.extract(m, tmp, filter="data")
+    dst = f"{base}/{rel}"
+    shutil.rmtree(dst, ignore_errors=True)
+    os.rename(tmp, dst)
+    if not ROOT:
+        run("depmod", "-a", rel)
+
+
+def extlinux(rel):
+    return (f"{MARK}; overwritten by the next install.\n"
+            f"default opensol\ntimeout 0\n\n"
+            f"label opensol\n\tmenu label {rel}\n\tkernel /boot/opensol/Image\n"
+            f"\tfdt /boot/opensol/{DTB}\n\tinitrd /boot/opensol/initramfs.lz4\n"
+            f"\tappend {KERNEL_ARGS}\n").encode()
+
+
+def install_userspace():
+    """Files that only take effect on opensol kernels, and the updater guard."""
+    def put(src, dst):
+        dst = ROOT + dst
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(os.path.join(HERE, "files", src), dst)
+    put("91-opensol-input.rules", "/etc/udev/rules.d/91-opensol-input.rules")
+    for f in ("mt6789-dc1.conf", "HiFi.conf"):
+        put(f, f"/usr/share/alsa/ucm2/conf.d/mt6789-dc1/{f}")
+    os.makedirs(ROOT + "/var/lib/dc1", exist_ok=True)
+    open(ROOT + "/var/lib/dc1/no-auto-update", "a").close()
+    if os.path.isdir(ROOT + "/run/systemd/system"):
+        put("systemd-boot-sync.conf",
+            "/etc/systemd/system/dc1-boot-sync.service.d/50-opensol-paused.conf")
+        put("systemd-not-on-opensol.conf",
+            "/etc/systemd/system/dc1-display-gate.service.d/50-opensol.conf")
+        put("systemd-not-on-opensol.conf",
+            "/etc/systemd/user/dc1-orientation.service.d/50-opensol.conf")
+        run("systemctl", "daemon-reload")
+    else:
+        put("openrc-boot-sync.conf", "/etc/conf.d/dc1-boot-sync")
+        sync = ROOT + "/usr/libexec/dc1-boot-sync"
+        if os.path.exists(sync) and b"dc1-boot-sync.pending" not in read(sync):
+            print("   warning: this dc-1-pmos version can't be told to leave the boot\n"
+                  "   slots alone. Don't upgrade its kernel package while using opensol.")
+
+
+REMOVE = ["/etc/udev/rules.d/91-opensol-input.rules",
+          "/usr/share/alsa/ucm2/conf.d/mt6789-dc1",
+          "/var/lib/dc1/no-auto-update",
+          "/etc/systemd/system/dc1-boot-sync.service.d/50-opensol-paused.conf",
+          "/etc/systemd/system/dc1-display-gate.service.d/50-opensol.conf",
+          "/etc/systemd/user/dc1-orientation.service.d/50-opensol.conf",
+          "/etc/conf.d/dc1-boot-sync",
+          "/boot/extlinux", "/boot/opensol"]
+
+
+def write_slot(plan, image):
+    """Write the target slot and read it back."""
+    slot = plan.target
+    if slot == plan.base or not plan.images[plan.base].ok:
+        die("refusing to write the dc-1-pmos slot")
+    dev = boot_partition(slot)
+    with open(dev, "r+b") as f:
+        f.write(image)
+        f.flush()
+        os.fsync(f.fileno())
+    if not ROOT:
+        run("blockdev", "--flushbufs", dev, check=False)
+    if sha(read(dev)[:len(image)]) != sha(image):
+        die(f"boot_{slot} did not read back correctly. dc-1-pmos on the other slot is "
+            f"untouched and still boots; run the installer again")
+
+
+def cmd_check(args):
+    rel = release_files()
+    plan = Plan()
+    plan.show()
+    preflight(plan, rel)
+    print(f"OK: {rel} would go to boot_{plan.target}; dc-1-pmos stays on boot_{plan.base}.")
+
+
+def cmd_install(args):
+    rel = release_files()
+    plan = Plan()
+    plan.show()
+    preflight(plan, rel)
+    payload = read(os.path.join(HERE, "uboot-payload.gz"))
+    base = plan.images[plan.base]
+    image = base.with_kernel(payload, HEADER_ARGS)
+    current = read(boot_partition(plan.target))
+
+    print(f"\nThis installs {rel}:\n"
+          f"  - kernel, modules and settings go to the root filesystem;\n"
+          f"  - boot_{plan.target} is overwritten (its first content is backed up).\n"
+          f"dc-1-pmos on boot_{plan.base} is not touched and stays the fallback.")
+    if not args.yes and input("Type 'install' to continue: ").strip() != "install":
+        sys.exit("Cancelled; nothing was changed.")
+
+    if plan.active != plan.base:
+        run("dc1-slotctl", "prefer", plan.base)
+    run("dc1-slotctl", "arm", plan.target, "--tries", "2", "-n")
+    os.makedirs(STATE, exist_ok=True)
+    if plan.images[plan.target].kind != "opensol U-Boot":
+        backup = f"{STATE}/boot_{plan.target}.img.gz"
+        step(f"backing up boot_{plan.target} to {backup}")
+        write_sync(backup, gzip.compress(current, 6))
+
+    step("installing modules")
+    install_modules(rel)
+    step("installing the kernel in /boot/opensol")
+    new = KDIR + ".new"
+    shutil.rmtree(new, ignore_errors=True)
+    os.makedirs(new)
+    for name in ("Image", DTB, "release"):
+        shutil.copyfile(os.path.join(HERE, name), f"{new}/{name}")
+    with open(f"{new}/initramfs.lz4", "wb") as f:
+        f.write(base.ramdisk)
+    shutil.rmtree(KDIR, ignore_errors=True)
+    os.rename(new, KDIR)
+    os.makedirs(os.path.dirname(EXTLINUX), exist_ok=True)
+    write_sync(EXTLINUX, extlinux(rel))
+    install_userspace()
+    os.sync()
+
+    step(f"writing U-Boot to boot_{plan.target}")
+    write_slot(plan, image)
+    step(f"selecting boot_{plan.target} for the next two boot attempts")
+    run("dc1-slotctl", "arm", plan.target, "--tries", "2")
+    # Keeps dc-1-pmos's own slot updater from acting before the reboot.
+    open(ROOT + "/run/dc1-boot-sync.pending", "w").close()
+    print(f"\nDone. Reboot to start {rel}. If it doesn't start, the tablet returns to\n"
+          "dc-1-pmos by itself after two attempts. If it does and you want to keep it:\n"
+          "  sudo ./opensol-install confirm")
+
+
+def cmd_confirm(args):
+    plan = Plan()
+    want = open(f"{KDIR}/release").read().strip() if os.path.isdir(KDIR) else None
+    if plan.running != want:
+        die(f"opensol ({want}) is not the running kernel ({plan.running}). Reboot into it first")
+    run("dc1-slotctl", "mark-successful", plan.target)
+    print(f"boot_{plan.target} is now the default. To go back to dc-1-pmos:\n"
+          f"  sudo dc1-slotctl prefer {plan.base} && sudo reboot")
+
+
+def cmd_uninstall(args):
+    plan = Plan()
+    if plan.on_opensol:
+        die(f"boot dc-1-pmos first: dc1-slotctl prefer {plan.base}, then reboot")
+    if os.path.exists(EXTLINUX) and MARK not in open(EXTLINUX).read():
+        die(f"{EXTLINUX} was not written by this installer; not removing anything")
+    if not args.yes and input("Type 'uninstall' to remove opensol: ").strip() != "uninstall":
+        sys.exit("Cancelled; nothing was changed.")
+    backup = f"{STATE}/boot_{plan.target}.img.gz"
+    if plan.images[plan.target].kind == "opensol U-Boot":
+        if not os.path.exists(backup):
+            die(f"no backup of boot_{plan.target} in {backup}")
+        step(f"restoring boot_{plan.target}")
+        run("dc1-slotctl", "prefer", plan.base)
+        write_slot(plan, gzip.decompress(read(backup)))
+        # Clears the slot's "proven" mark; dc-1-pmos stays the one that boots.
+        run("dc1-slotctl", "arm", plan.target, "--tries", "1")
+        run("dc1-slotctl", "prefer", plan.base)
+    step("removing files")
+    for p in REMOVE:
+        p = ROOT + p
+        if os.path.isdir(p):
+            shutil.rmtree(p)
+        elif os.path.exists(p):
+            os.remove(p)
+    for d in glob.glob(ROOT + "/lib/modules/*opensol*"):
+        shutil.rmtree(d)
+    os.sync()
+    print("opensol is removed. The boot slot backup stays in /var/lib/opensol.")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for name, fn in (("check", cmd_check), ("install", cmd_install),
+                     ("confirm", cmd_confirm), ("uninstall", cmd_uninstall)):
+        p = sub.add_parser(name)
+        p.set_defaults(fn=fn)
+        if name in ("install", "uninstall"):
+            p.add_argument("--yes", action="store_true", help="don't ask")
+    args = ap.parse_args()
+    if os.geteuid() and not ROOT:
+        sys.exit("run this as root (sudo)")
+    args.fn(args)
+
+
+if __name__ == "__main__":
+    main()

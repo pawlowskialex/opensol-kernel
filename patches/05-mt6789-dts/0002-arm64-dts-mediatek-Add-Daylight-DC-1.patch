@@ -1,0 +1,730 @@
+From cfab0f3b1504025538a6df8aa2828b72fd009ab7 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Thu, 12 Nov 2026 18:35:35 +0000
+Subject: [PATCH 2/2] arm64: dts: mediatek: Add Daylight DC-1
+
+The Daylight DC-1 is a 10.5" tablet with a 1200x1600 reflective LCD,
+built around the MediaTek MT8781 (MT6789) with an MT6366 PMIC, UFS
+storage, a microSD slot and an MT7902 SDIO Wi-Fi/Bluetooth chip.
+
+Add initial support, enough to boot from UFS with a framebuffer console
+on the panel left set up by the bootloader, the keys, microSD and Wi-Fi.
+
+Board details are based on the community bring-up by Denys Vitali et al.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ arch/arm64/boot/dts/mediatek/Makefile         |   1 +
+ .../boot/dts/mediatek/mt8781-daylight-dc1.dts | 688 ++++++++++++++++++
+ 2 files changed, 689 insertions(+)
+ create mode 100644 arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+
+diff --git a/arch/arm64/boot/dts/mediatek/Makefile b/arch/arm64/boot/dts/mediatek/Makefile
+index a86fb313b..a23a172a4 100644
+--- a/arch/arm64/boot/dts/mediatek/Makefile
++++ b/arch/arm64/boot/dts/mediatek/Makefile
+@@ -179,6 +179,7 @@ dtb-$(CONFIG_ARCH_MEDIATEK) += mt8395-radxa-nio-12l-8-hd-panel.dtbo
+ mt8395-radxa-nio-12l-8-hd-panel-dtbs := mt8395-radxa-nio-12l.dtb mt8395-radxa-nio-12l-8-hd-panel.dtbo
+ dtb-$(CONFIG_ARCH_MEDIATEK) += mt8395-radxa-nio-12l-8-hd-panel.dtb
+ dtb-$(CONFIG_ARCH_MEDIATEK) += mt8516-pumpkin.dtb
++dtb-$(CONFIG_ARCH_MEDIATEK) += mt8781-daylight-dc1.dtb
+ 
+ # Device tree overlays support
+ DTC_FLAGS_mt7986a-bananapi-bpi-r3 := -@
+diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+new file mode 100644
+index 000000000..6fd0d42c3
+--- /dev/null
++++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+@@ -0,0 +1,688 @@
++// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
++/*
++ * Copyright (c) 2026 Alex Pawlowski <pawlowski.alx@gmail.com>
++ *
++ * Board facts (rails, pin groups, firmware carveouts) are from the
++ * dc-1-pmos community bring-up by Denys Vitali et al.
++ */
++
++/dts-v1/;
++
++#include <dt-bindings/gpio/gpio.h>
++#include <dt-bindings/input/input.h>
++#include <dt-bindings/interrupt-controller/irq.h>
++#include <dt-bindings/regulator/mediatek,mt6397-regulator.h>
++#include "mt6789.dtsi"
++#include "mt6789-pinfunc.h"
++
++/ {
++	model = "Daylight Computer DC-1";
++	compatible = "daylight,dc-1", "mediatek,mt8781", "mediatek,mt6789";
++
++	chosen {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		ranges;
++
++		framebuffer@fe8c1000 {
++			compatible = "simple-framebuffer";
++			/* LK's first buffer; the boot loader updates reg if it shows the other */
++			reg = <0 0xfe8c1000 0 (4864 * 1600)>;
++			width = <1200>;
++			height = <1600>;
++			stride = <4864>;
++			format = "a8r8g8b8";
++		};
++	};
++
++	memory@40000000 {
++		device_type = "memory";
++		/* LK patches in the actual size */
++		reg = <0 0x40000000 0x2 0x00000000>;
++	};
++
++	reserved-memory {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		ranges;
++
++		aee_kinfo_reserved: aee-debug-kinfo@48080000 {
++			reg = <0x0 0x48080000 0x0 0x10000>;
++			no-map;
++		};
++
++		ramoops_mem: ramoops@48090000 {
++			reg = <0x0 0x48090000 0x0 0xe0000>;
++			no-map;
++		};
++
++		minirdump_mem: minirdump@48170000 {
++			reg = <0x0 0x48170000 0x0 0x10000>;
++			no-map;
++		};
++
++		bl31_mem: bl31@48200000 {
++			reg = <0x0 0x48200000 0x0 0x200000>;
++			no-map;
++		};
++
++		crypto_mem: crypto-hw@48401000 {
++			reg = <0x0 0x48401000 0x0 0x1000>;
++			no-map;
++		};
++
++		aee_lk_mem: aee-lk@50700000 {
++			reg = <0x0 0x50700000 0x0 0x800000>;
++		};
++
++		consys_emi_mem: consys-emi@7e000000 {
++			reg = <0x0 0x7e000000 0x0 0x500000>;
++			no-map;
++		};
++
++		tee_sec_mem: tee-secmem@7ea00000 {
++			reg = <0x0 0x7ea00000 0x0 0x800000>;
++			no-map;
++		};
++
++		gz_log_mem: gz-log@7f200000 {
++			reg = <0x0 0x7f200000 0x0 0x41000>;
++		};
++
++		unmap_mem: unmap@7f400000 {
++			reg = <0x0 0x7f400000 0x0 0x400000>;
++			no-map;
++		};
++
++		gz_mem: gz@7f800000 {
++			reg = <0x0 0x7f800000 0x0 0x600000>;
++			no-map;
++		};
++
++		mcupm_mem: mcupm@7feb0000 {
++			reg = <0x0 0x7feb0000 0x0 0x100000>;
++			no-map;
++		};
++
++		log_store_mem: log-store@7ffbf000 {
++			reg = <0x0 0x7ffbf000 0x0 0x40000>;
++		};
++
++		mbist_mem: emi-mbist@7ffff000 {
++			reg = <0x0 0x7ffff000 0x0 0x1000>;
++			no-map;
++		};
++
++		scp_share_mem: scp-share@8f000000 {
++			reg = <0x0 0x8f000000 0x0 0x7a0000>;
++			no-map;
++		};
++
++		sspm_ap_mem: sspm-ap@9f560000 {
++			reg = <0x0 0x9f560000 0x0 0x110000>;
++			no-map;
++		};
++
++		debug_met_mem: debug-met@9f670000 {
++			reg = <0x0 0x9f670000 0x0 0x800000>;
++			no-map;
++		};
++
++		sspm_mem: sspm@9fe70000 {
++			reg = <0x0 0x9fe70000 0x0 0x180000>;
++			no-map;
++		};
++
++		wifi_mem: wifi@bf000000 {
++			reg = <0x0 0xbf000000 0x0 0x600000>;
++			no-map;
++		};
++
++		scp_mem: scp@bf800000 {
++			reg = <0x0 0xbf800000 0x0 0x600000>;
++			no-map;
++		};
++
++		atf_log_mem: atf-log@bfe00000 {
++			reg = <0x0 0xbfe00000 0x0 0x200000>;
++			no-map;
++		};
++
++		dfdmcu_mem: dfdmcu-dump@fe000000 {
++			reg = <0x0 0xfe000000 0x0 0x100000>;
++			no-map;
++		};
++
++		fb_mem: framebuffer@fe8c1000 {
++			reg = <0x0 0xfe8c1000 0x0 0x173e000>;
++			no-map;
++		};
++
++		dramc_rk0_mem: dram-controller@13ffff000 {
++			reg = <0x1 0x3ffff000 0x0 0x1000>;
++			no-map;
++		};
++
++		dramc_rk1_mem: dram-controller@23ffff000 {
++			reg = <0x2 0x3ffff000 0x0 0x1000>;
++			no-map;
++		};
++	};
++
++	reg_vsys: regulator-vsys {
++		compatible = "regulator-fixed";
++		regulator-name = "vsys";
++		regulator-always-on;
++		regulator-boot-on;
++	};
++
++	reg_wlan_3v3: regulator-wlan-3v3 {
++		compatible = "regulator-fixed";
++		regulator-name = "wlan-3v3";
++		regulator-min-microvolt = <3300000>;
++		regulator-max-microvolt = <3300000>;
++		startup-delay-us = <2000>;
++		off-on-delay-us = <200000>;
++		gpio = <&pio 152 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++	};
++
++	wlan_pwrseq: wlan-pwrseq {
++		compatible = "mmc-pwrseq-simple";
++		pinctrl-names = "default";
++		pinctrl-0 = <&wlan_rst_pins>;
++		reset-gpios = <&pio 89 GPIO_ACTIVE_LOW>;
++		post-power-on-delay-ms = <200>;
++	};
++
++	reg_vqmmc_sd: regulator-vqmmc-sd {
++		compatible = "regulator-gpio";
++		regulator-name = "sdcard-io";
++		regulator-min-microvolt = <3000000>;
++		regulator-max-microvolt = <3000000>;
++		regulator-settling-time-up-us = <1>;
++		regulator-settling-time-down-us = <2>;
++		gpios = <&pio 157 GPIO_ACTIVE_HIGH>;
++		gpios-states = <0>;
++		states = <1800000 0x1>,
++			 <3000000 0x0>;
++		vin-supply = <&mt6366_vsim2_reg>;
++	};
++};
++
++&keypad {
++	pinctrl-names = "default";
++	pinctrl-0 = <&keypad_pins>;
++	keypad,num-rows = <2>;
++	keypad,num-columns = <2>;
++	linux,keymap = <MATRIX_KEY(0, 0, KEY_VOLUMEDOWN)
++			MATRIX_KEY(0, 1, KEY_PROG1)
++			MATRIX_KEY(1, 1, KEY_PROG2)>;
++	status = "okay";
++};
++
++&mmc0 {
++	pinctrl-names = "default", "state_uhs";
++	pinctrl-0 = <&mmc0_pins_default>;
++	pinctrl-1 = <&mmc0_pins_default>;
++	bus-width = <4>;
++	max-frequency = <25000000>;
++	cd-debounce-delay-ms = <0>;
++	cd-gpios = <&pio 7 GPIO_ACTIVE_LOW>;
++	disable-wp;
++	no-mmc;
++	no-sdio;
++	vmmc-supply = <&mt6366_vmch_reg>;
++	vqmmc-supply = <&reg_vqmmc_sd>;
++	status = "okay";
++};
++
++&mmc1 {
++	pinctrl-names = "default", "state_uhs";
++	pinctrl-0 = <&mmc1_pins_default>;
++	pinctrl-1 = <&mmc1_pins_uhs>;
++	bus-width = <4>;
++	max-frequency = <200000000>;
++	mmc-pwrseq = <&wlan_pwrseq>;
++	cap-sd-highspeed;
++	cap-sdio-irq;
++	keep-power-in-suspend;
++	no-mmc;
++	no-sd;
++	non-removable;
++	post-power-on-delay-ms = <15>;
++	sd-uhs-sdr25;
++	sd-uhs-sdr50;
++	sd-uhs-sdr104;
++	wakeup-source;
++	vmmc-supply = <&reg_wlan_3v3>;
++	vqmmc-supply = <&mt6366_vmc_reg>;
++	status = "okay";
++};
++
++&pio {
++	mmc0_pins_default: mmc0-default-pins {
++		pins-cd {
++			pinmux = <PINMUX_GPIO7__FUNC_GPIO7>;
++			bias-pull-up;
++		};
++
++		pins-clk {
++			pinmux = <PINMUX_GPIO55__FUNC_MSDC0_CLK>;
++			drive-strength = <8>;
++			input-enable;
++		};
++
++		pins-cmd-dat {
++			pinmux = <PINMUX_GPIO56__FUNC_MSDC0_CMD>,
++				 <PINMUX_GPIO58__FUNC_MSDC0_DAT0>,
++				 <PINMUX_GPIO59__FUNC_MSDC0_DAT1>,
++				 <PINMUX_GPIO60__FUNC_MSDC0_DAT2>,
++				 <PINMUX_GPIO61__FUNC_MSDC0_DAT3>;
++			drive-strength = <8>;
++			input-enable;
++		};
++	};
++
++	mmc1_pins_default: mmc1-default-pins {
++		pins-cmd-dat {
++			pinmux = <PINMUX_GPIO72__FUNC_MSDC1_CMD>,
++				 <PINMUX_GPIO73__FUNC_MSDC1_DAT0>,
++				 <PINMUX_GPIO74__FUNC_MSDC1_DAT1>,
++				 <PINMUX_GPIO75__FUNC_MSDC1_DAT2>,
++				 <PINMUX_GPIO76__FUNC_MSDC1_DAT3>;
++			drive-strength = <6>;
++			bias-pull-up = <MTK_PUPD_SET_R1R0_01>;
++			input-enable;
++		};
++
++		pins-clk {
++			pinmux = <PINMUX_GPIO71__FUNC_MSDC1_CLK>;
++			drive-strength = <6>;
++			bias-pull-down = <MTK_PUPD_SET_R1R0_10>;
++		};
++	};
++
++	mmc1_pins_uhs: mmc1-uhs-pins {
++		pins-cmd-dat {
++			pinmux = <PINMUX_GPIO72__FUNC_MSDC1_CMD>,
++				 <PINMUX_GPIO73__FUNC_MSDC1_DAT0>,
++				 <PINMUX_GPIO74__FUNC_MSDC1_DAT1>,
++				 <PINMUX_GPIO75__FUNC_MSDC1_DAT2>,
++				 <PINMUX_GPIO76__FUNC_MSDC1_DAT3>;
++			drive-strength = <8>;
++			bias-pull-up = <MTK_PUPD_SET_R1R0_01>;
++			input-enable;
++		};
++
++		pins-clk {
++			pinmux = <PINMUX_GPIO71__FUNC_MSDC1_CLK>;
++			drive-strength = <8>;
++			bias-pull-down = <MTK_PUPD_SET_R1R0_10>;
++		};
++	};
++
++	keypad_pins: keypad-pins {
++		pins-rows {
++			pinmux = <PINMUX_GPIO68__FUNC_KPROW0>,
++				 <PINMUX_GPIO69__FUNC_KPROW1>;
++			output-low;
++			bias-disable;
++		};
++
++		pins-cols {
++			pinmux = <PINMUX_GPIO66__FUNC_KPCOL0>,
++				 <PINMUX_GPIO67__FUNC_KPCOL1>;
++			input-enable;
++			bias-pull-up = <MTK_PUPD_SET_R1R0_01>;
++		};
++	};
++
++	wlan_rst_pins: wlan-rst-pins {
++		pins-rst {
++			pinmux = <PINMUX_GPIO89__FUNC_GPIO89>;
++		};
++	};
++};
++
++&pwrap {
++
++	pmic: pmic {
++		compatible = "mediatek,mt6366", "mediatek,mt6358";
++		interrupt-controller;
++		interrupts-extended = <&pio 137 IRQ_TYPE_LEVEL_HIGH>;
++		#interrupt-cells = <2>;
++
++		mt6366_regulators: regulators {
++			compatible = "mediatek,mt6366-regulator", "mediatek,mt6358-regulator";
++
++			vsys-ldo1-supply = <&reg_vsys>;
++			vsys-ldo2-supply = <&reg_vsys>;
++			vsys-ldo3-supply = <&reg_vsys>;
++			vsys-vs1-supply = <&reg_vsys>;
++			vsys-vs2-supply = <&reg_vsys>;
++			vsys-vdram1-supply = <&reg_vsys>;
++			vsys-vcore-supply = <&reg_vsys>;
++			vsys-vpa-supply = <&reg_vsys>;
++			vsys-vproc11-supply = <&reg_vsys>;
++			vsys-vproc12-supply = <&reg_vsys>;
++			vsys-vgpu-supply = <&reg_vsys>;
++			vsys-vmodem-supply = <&reg_vsys>;
++			vs1-ldo1-supply = <&mt6366_vs1_reg>;
++			vs2-ldo1-supply = <&mt6366_vdram1_reg>;
++			vs2-ldo2-supply = <&mt6366_vs2_reg>;
++			vs2-ldo3-supply = <&mt6366_vs2_reg>;
++
++			mt6366_vdram1_reg: vdram1 {
++				regulator-name = "vdram1";
++				regulator-min-microvolt = <500000>;
++				regulator-max-microvolt = <2087500>;
++				regulator-ramp-delay = <12500>;
++				regulator-enable-ramp-delay = <0>;
++				regulator-always-on;
++				regulator-allowed-modes = <MT6397_BUCK_MODE_AUTO
++							   MT6397_BUCK_MODE_FORCE_PWM>;
++			};
++
++			mt6366_vcore_reg: vcore {
++				regulator-name = "vcore";
++				regulator-min-microvolt = <500000>;
++				regulator-max-microvolt = <1293750>;
++				regulator-ramp-delay = <6250>;
++				regulator-enable-ramp-delay = <200>;
++				regulator-always-on;
++				regulator-allowed-modes = <MT6397_BUCK_MODE_AUTO
++							   MT6397_BUCK_MODE_FORCE_PWM>;
++			};
++
++			mt6366_vproc11_reg: vproc11 {
++				regulator-name = "vproc11";
++				regulator-min-microvolt = <500000>;
++				regulator-max-microvolt = <1293750>;
++				regulator-ramp-delay = <6250>;
++				regulator-enable-ramp-delay = <200>;
++				regulator-always-on;
++				regulator-allowed-modes = <MT6397_BUCK_MODE_AUTO
++							   MT6397_BUCK_MODE_FORCE_PWM>;
++			};
++
++			mt6366_vproc12_reg: vproc12 {
++				regulator-name = "vproc12";
++				regulator-min-microvolt = <500000>;
++				regulator-max-microvolt = <1293750>;
++				regulator-ramp-delay = <6250>;
++				regulator-enable-ramp-delay = <200>;
++				regulator-always-on;
++				regulator-allowed-modes = <MT6397_BUCK_MODE_AUTO
++							   MT6397_BUCK_MODE_FORCE_PWM>;
++			};
++
++			mt6366_vgpu_reg: vgpu {
++				regulator-name = "vgpu";
++				regulator-min-microvolt = <500000>;
++				regulator-max-microvolt = <900000>;
++				regulator-ramp-delay = <6250>;
++				regulator-enable-ramp-delay = <200>;
++				regulator-allowed-modes = <MT6397_BUCK_MODE_AUTO
++							   MT6397_BUCK_MODE_FORCE_PWM>;
++
++			};
++
++			mt6366_vs1_reg: vs1 {
++				regulator-name = "vs1";
++				regulator-min-microvolt = <1000000>;
++				regulator-max-microvolt = <2587500>;
++				regulator-ramp-delay = <12500>;
++				regulator-enable-ramp-delay = <0>;
++				regulator-always-on;
++			};
++
++			mt6366_vs2_reg: vs2 {
++				regulator-name = "vs2";
++				regulator-min-microvolt = <500000>;
++				regulator-max-microvolt = <2087500>;
++				regulator-ramp-delay = <12500>;
++				regulator-enable-ramp-delay = <0>;
++				regulator-always-on;
++			};
++
++			mt6366_vdram2_reg: vdram2 {
++				regulator-name = "vdram2";
++				regulator-min-microvolt = <600000>;
++				regulator-max-microvolt = <1800000>;
++				regulator-enable-ramp-delay = <3300>;
++				regulator-always-on;
++			};
++
++			mt6366_vrf12_reg: vrf12 {
++				regulator-name = "vrf12";
++				regulator-min-microvolt = <1200000>;
++				regulator-max-microvolt = <1200000>;
++				regulator-enable-ramp-delay = <120>;
++				regulator-boot-on;
++			};
++
++			mt6366_vrf18_reg: vrf18 {
++				regulator-name = "vrf18";
++				regulator-min-microvolt = <1800000>;
++				regulator-max-microvolt = <1800000>;
++				regulator-enable-ramp-delay = <120>;
++				regulator-boot-on;
++			};
++
++			mt6366_vio18_reg: vio18 {
++				regulator-name = "vio18";
++				regulator-min-microvolt = <1800000>;
++				regulator-max-microvolt = <1800000>;
++				regulator-enable-ramp-delay = <2700>;
++				regulator-always-on;
++				regulator-boot-on;
++			};
++
++			mt6366_vio28_reg: vio28 {
++				regulator-name = "vio28";
++				regulator-min-microvolt = <2800000>;
++				regulator-max-microvolt = <2800000>;
++				regulator-enable-ramp-delay = <270>;
++				regulator-boot-on;
++			};
++
++			mt6366_vusb_reg: vusb {
++				regulator-name = "vusb";
++				regulator-min-microvolt = <3000000>;
++				regulator-max-microvolt = <3100000>;
++				regulator-enable-ramp-delay = <270>;
++				regulator-always-on;
++			};
++
++			mt6366_va12_reg: va12 {
++				regulator-name = "va12";
++				regulator-min-microvolt = <1200000>;
++				regulator-max-microvolt = <1200000>;
++				regulator-enable-ramp-delay = <270>;
++				regulator-always-on;
++			};
++
++			mt6366_vaux18_reg: vaux18 {
++				regulator-name = "vaux18";
++				regulator-min-microvolt = <1800000>;
++				regulator-max-microvolt = <1800000>;
++				regulator-enable-ramp-delay = <270>;
++				regulator-boot-on;
++			};
++
++			mt6366_vxo22_reg: vxo22 {
++				regulator-name = "vxo22";
++				regulator-min-microvolt = <2200000>;
++				regulator-max-microvolt = <2200000>;
++				regulator-enable-ramp-delay = <120>;
++				regulator-always-on;
++				regulator-boot-on;
++			};
++
++			mt6366_vsram_proc11_reg: vsram-proc11 {
++				regulator-name = "vsram_proc11";
++				regulator-min-microvolt = <500000>;
++				regulator-max-microvolt = <1293750>;
++				regulator-ramp-delay = <6250>;
++				regulator-enable-ramp-delay = <240>;
++				regulator-always-on;
++			};
++
++			mt6366_vsram_proc12_reg: vsram-proc12 {
++				regulator-name = "vsram_proc12";
++				regulator-min-microvolt = <500000>;
++				regulator-max-microvolt = <1293750>;
++				regulator-ramp-delay = <6250>;
++				regulator-enable-ramp-delay = <240>;
++				regulator-always-on;
++			};
++
++			mt6366_vsram_others_reg: vsram-others {
++				regulator-name = "vsram_others";
++				regulator-min-microvolt = <500000>;
++				regulator-max-microvolt = <1293750>;
++				regulator-ramp-delay = <6250>;
++				regulator-enable-ramp-delay = <240>;
++				regulator-always-on;
++			};
++
++			mt6366_vsram_core_reg: vsram-core {
++				regulator-name = "vsram_core";
++				regulator-min-microvolt = <500000>;
++				regulator-max-microvolt = <1293750>;
++				regulator-enable-ramp-delay = <240>;
++				regulator-always-on;
++			};
++
++			mt6366_vsram_gpu_reg: vsram-gpu {
++				regulator-name = "vsram_gpu";
++				regulator-min-microvolt = <750000>;
++				regulator-max-microvolt = <950000>;
++				regulator-ramp-delay = <6250>;
++				regulator-enable-ramp-delay = <240>;
++
++			};
++
++			mt6366_vemc_reg: vemc {
++				regulator-name = "vemc";
++				regulator-min-microvolt = <2900000>;
++				regulator-max-microvolt = <3300000>;
++				regulator-enable-ramp-delay = <60>;
++				regulator-boot-on;
++			};
++
++			mt6366_vmch_reg: vmch {
++				regulator-name = "vmch";
++				regulator-min-microvolt = <2900000>;
++				regulator-max-microvolt = <3000000>;
++				regulator-enable-ramp-delay = <60>;
++			};
++
++			mt6366_vsim2_reg: vsim2 {
++				regulator-name = "vsim2";
++				regulator-min-microvolt = <1800000>;
++				regulator-max-microvolt = <1800000>;
++				regulator-enable-ramp-delay = <60>;
++			};
++
++			/*
++			 * The Wi-Fi/Bluetooth card's 1.8 V supply: it has to be up before
++			 * mmc-pwrseq releases the card's reset.
++			 */
++			mt6366_vcn18_reg: vcn18 {
++				regulator-name = "vcn18";
++				regulator-min-microvolt = <1800000>;
++				regulator-max-microvolt = <1800000>;
++				regulator-enable-ramp-delay = <270>;
++				regulator-always-on;
++			};
++
++			mt6366_vmc_reg: vmc {
++				regulator-name = "vmc";
++				regulator-min-microvolt = <1800000>;
++				regulator-max-microvolt = <1800000>;
++				regulator-enable-ramp-delay = <60>;
++			};
++
++			mt6366_vcn28_reg: vcn28 {
++				regulator-name = "vcn28";
++				regulator-min-microvolt = <2800000>;
++				regulator-max-microvolt = <2800000>;
++				regulator-enable-ramp-delay = <270>;
++			};
++
++			mt6366_vcn33_reg: vcn33 {
++				regulator-name = "vcn33";
++				regulator-min-microvolt = <3300000>;
++				regulator-max-microvolt = <3500000>;
++				regulator-enable-ramp-delay = <270>;
++			};
++
++			mt6366_vaud28_reg: vaud28 {
++				regulator-name = "vaud28";
++				regulator-min-microvolt = <2800000>;
++				regulator-max-microvolt = <2800000>;
++				regulator-enable-ramp-delay = <270>;
++				regulator-boot-on;
++				regulator-always-on;
++			};
++
++			mt6366_vibr_reg: vibr {
++				regulator-name = "vibr";
++				regulator-min-microvolt = <1200000>;
++				regulator-max-microvolt = <3300000>;
++				regulator-enable-ramp-delay = <60>;
++			};
++
++			mt6366_vefuse_reg: vefuse {
++				regulator-name = "vefuse";
++				regulator-min-microvolt = <1700000>;
++				regulator-max-microvolt = <1900000>;
++				regulator-enable-ramp-delay = <270>;
++			};
++
++			mt6366_vbif28_reg: vbif28 {
++				regulator-name = "vbif28";
++				regulator-min-microvolt = <2800000>;
++				regulator-max-microvolt = <2800000>;
++				regulator-enable-ramp-delay = <270>;
++			};
++
++		};
++
++		mt6358_rtc: rtc {
++			compatible = "mediatek,mt6358-rtc";
++		};
++
++		adc {
++			compatible = "mediatek,mt6358-auxadc";
++			#io-channel-cells = <1>;
++		};
++
++		mt6358_keys: keys {
++			compatible = "mediatek,mt6358-keys";
++
++			power-off-time-sec = <0>;
++			mediatek,long-press-mode = <1>;
++
++			power {
++				linux,keycodes = <KEY_POWER>;
++				wakeup-source;
++			};
++
++			home {
++				linux,keycodes = <KEY_VOLUMEUP>;
++			};
++		};
++	};
++};
++
++&ufshci {
++	vcc-supply = <&mt6366_vemc_reg>;
++	status = "okay";
++};
++
++&ufsphy {
++	status = "okay";
++};
+-- 
+2.47.3
+

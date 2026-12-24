@@ -1,0 +1,286 @@
+From 4de131bd91792ced5a4ce4829e14e8e68f165f96 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:39 +0000
+Subject: [PATCH] iio: adc: Add MediaTek MT6375 charger ADC
+
+The MT6375 charger has an ADC for its input and battery voltages and
+currents, the system voltage, the die temperature and the thermistor
+pin. Add a driver for its one-shot conversions.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/iio/adc/Kconfig      |  11 ++
+ drivers/iio/adc/Makefile     |   1 +
+ drivers/iio/adc/mt6375-adc.c | 226 +++++++++++++++++++++++++++++++++++
+ 3 files changed, 238 insertions(+)
+ create mode 100644 drivers/iio/adc/mt6375-adc.c
+
+diff --git a/drivers/iio/adc/Kconfig b/drivers/iio/adc/Kconfig
+index a802d8ee4..ed674358e 100644
+--- a/drivers/iio/adc/Kconfig
++++ b/drivers/iio/adc/Kconfig
+@@ -1272,6 +1272,17 @@ config MEDIATEK_MT6370_ADC
+ 	  This driver can also be built as a module. If so, the module
+ 	  will be called "mt6370-adc".
+ 
++config MEDIATEK_MT6375_ADC
++	tristate "MediaTek MT6375 charger ADC"
++	depends on MFD_MT6370
++	help
++	  Say Y here to enable the ADC of the MediaTek MT6375 charger: input and
++	  battery voltages and currents, system voltage, die temperature and
++	  the thermistor pin.
++
++	  This driver can also be built as a module. If so, the module will be
++	  called "mt6375-adc".
++
+ config MEDIATEK_MT6577_AUXADC
+ 	tristate "MediaTek AUXADC driver"
+ 	depends on ARCH_MEDIATEK || COMPILE_TEST
+diff --git a/drivers/iio/adc/Makefile b/drivers/iio/adc/Makefile
+index 9e82c21db..a3fd2c6cd 100644
+--- a/drivers/iio/adc/Makefile
++++ b/drivers/iio/adc/Makefile
+@@ -108,6 +108,7 @@ obj-$(CONFIG_MEDIATEK_MT6323_AUXADC) += mt6323-auxadc.o
+ obj-$(CONFIG_MEDIATEK_MT6359_AUXADC) += mt6359-auxadc.o
+ obj-$(CONFIG_MEDIATEK_MT6360_ADC) += mt6360-adc.o
+ obj-$(CONFIG_MEDIATEK_MT6370_ADC) += mt6370-adc.o
++obj-$(CONFIG_MEDIATEK_MT6375_ADC) += mt6375-adc.o
+ obj-$(CONFIG_MEDIATEK_MT6577_AUXADC) += mt6577_auxadc.o
+ obj-$(CONFIG_MEN_Z188_ADC) += men_z188_adc.o
+ obj-$(CONFIG_MESON_SARADC) += meson_saradc.o
+diff --git a/drivers/iio/adc/mt6375-adc.c b/drivers/iio/adc/mt6375-adc.c
+new file mode 100644
+index 000000000..4f01c19e5
+--- /dev/null
++++ b/drivers/iio/adc/mt6375-adc.c
+@@ -0,0 +1,226 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * MediaTek MT6375 charger ADC
++ *
++ * One-shot conversions of the charger's input and battery voltages and
++ * currents, the system voltage, the die temperature and the thermistor pin.
++ */
++
++#include <linux/bitfield.h>
++#include <linux/bits.h>
++#include <linux/cleanup.h>
++#include <linux/delay.h>
++#include <linux/iio/iio.h>
++#include <linux/mod_devicetable.h>
++#include <linux/module.h>
++#include <linux/mutex.h>
++#include <linux/platform_device.h>
++#include <linux/regmap.h>
++#include <linux/sysfs.h>
++
++#include <dt-bindings/iio/adc/mediatek,mt6375-adc.h>
++
++#define MT6375_REG_ADC_CFG1	0x1a4
++#define MT6375_REG_ADC_CFG3	0x1a6
++#define MT6375_REG_ADC_RPT1	0x1aa
++
++#define MT6375_ADC_EN		BIT(7)
++#define MT6375_ONESHOT_MASK	GENMASK(7, 4)
++
++#define MT6375_CONV_TIME_US	4400
++#define MT6375_POLL_US		1000
++#define MT6375_TIMEOUT_US	20000
++
++struct mt6375_adc {
++	struct regmap *regmap;
++	/* One conversion at a time */
++	struct mutex lock;
++};
++
++static int mt6375_adc_read_channel(struct mt6375_adc *adc, unsigned int hw,
++				   int *val)
++{
++	unsigned int cfg;
++	__be16 raw;
++	int ret;
++
++	guard(mutex)(&adc->lock);
++
++	ret = regmap_write(adc->regmap, MT6375_REG_ADC_CFG3,
++			   FIELD_PREP(MT6375_ONESHOT_MASK, hw));
++	if (ret)
++		return ret;
++
++	fsleep(MT6375_CONV_TIME_US);
++
++	/* The one-shot field reads back as zero once the conversion is done */
++	ret = regmap_read_poll_timeout(adc->regmap, MT6375_REG_ADC_CFG3, cfg,
++				       !(cfg & MT6375_ONESHOT_MASK),
++				       MT6375_POLL_US, MT6375_TIMEOUT_US);
++	if (ret)
++		return ret;
++
++	ret = regmap_raw_read(adc->regmap, MT6375_REG_ADC_RPT1 + (hw - 1) * 2,
++			      &raw, sizeof(raw));
++	if (ret)
++		return ret;
++
++	*val = be16_to_cpu(raw);
++	return IIO_VAL_INT;
++}
++
++static int mt6375_adc_read_raw(struct iio_dev *indio_dev,
++			       const struct iio_chan_spec *chan,
++			       int *val, int *val2, long mask)
++{
++	struct mt6375_adc *adc = iio_priv(indio_dev);
++
++	switch (mask) {
++	case IIO_CHAN_INFO_RAW:
++		return mt6375_adc_read_channel(adc, chan->address, val);
++	case IIO_CHAN_INFO_SCALE:
++		switch (chan->channel) {
++		case MT6375_ADC_VBUS:
++			/* 6.25 mV */
++			*val = 25;
++			*val2 = 4;
++			return IIO_VAL_FRACTIONAL;
++		case MT6375_ADC_IBUS:
++		case MT6375_ADC_IBAT:
++			/* 2.5 mA */
++			*val = 5;
++			*val2 = 2;
++			return IIO_VAL_FRACTIONAL;
++		case MT6375_ADC_TEMP_JC:
++			/* 1 degree Celsius */
++			*val = 1000;
++			return IIO_VAL_INT;
++		default:
++			/* 1.25 mV */
++			*val = 5;
++			*val2 = 4;
++			return IIO_VAL_FRACTIONAL;
++		}
++	case IIO_CHAN_INFO_OFFSET:
++		/* Raw 0 is -56 degrees C, as in MediaTek's driver */
++		*val = -56;
++		return IIO_VAL_INT;
++	default:
++		return -EINVAL;
++	}
++}
++
++static const char * const mt6375_adc_labels[] = {
++	[MT6375_ADC_VBUS] = "vbus",
++	[MT6375_ADC_VSYS] = "vsys",
++	[MT6375_ADC_VBAT] = "vbat",
++	[MT6375_ADC_IBUS] = "ibus",
++	[MT6375_ADC_IBAT] = "ibat",
++	[MT6375_ADC_TEMP_JC] = "temp_jc",
++	[MT6375_ADC_TS] = "ts",
++	[MT6375_ADC_VREFTS] = "vref_ts",
++};
++
++static int mt6375_adc_read_label(struct iio_dev *indio_dev,
++				 const struct iio_chan_spec *chan, char *label)
++{
++	return sysfs_emit(label, "%s\n", mt6375_adc_labels[chan->channel]);
++}
++
++static const struct iio_info mt6375_adc_info = {
++	.read_raw = mt6375_adc_read_raw,
++	.read_label = mt6375_adc_read_label,
++};
++
++#define MT6375_ADC_CHAN(_id, _type, _hw, _extra) {			\
++	.type = _type,							\
++	.channel = MT6375_ADC_##_id,					\
++	.address = _hw,							\
++	.indexed = 1,							\
++	.info_mask_separate = BIT(IIO_CHAN_INFO_RAW) |			\
++			      BIT(IIO_CHAN_INFO_SCALE) | (_extra),	\
++}
++
++/* The address is the hardware channel */
++static const struct iio_chan_spec mt6375_adc_channels[] = {
++	MT6375_ADC_CHAN(VBUS, IIO_VOLTAGE, 1, 0),
++	MT6375_ADC_CHAN(VSYS, IIO_VOLTAGE, 3, 0),
++	MT6375_ADC_CHAN(VBAT, IIO_VOLTAGE, 4, 0),
++	MT6375_ADC_CHAN(IBUS, IIO_CURRENT, 5, 0),
++	MT6375_ADC_CHAN(IBAT, IIO_CURRENT, 6, 0),
++	MT6375_ADC_CHAN(TEMP_JC, IIO_TEMP, 8, BIT(IIO_CHAN_INFO_OFFSET)),
++	MT6375_ADC_CHAN(TS, IIO_VOLTAGE, 10, 0),
++	MT6375_ADC_CHAN(VREFTS, IIO_VOLTAGE, 9, 0),
++};
++
++static void mt6375_adc_disable(void *data)
++{
++	struct mt6375_adc *adc = data;
++
++	regmap_clear_bits(adc->regmap, MT6375_REG_ADC_CFG1, MT6375_ADC_EN);
++}
++
++static int mt6375_adc_probe(struct platform_device *pdev)
++{
++	struct device *dev = &pdev->dev;
++	struct iio_dev *indio_dev;
++	struct mt6375_adc *adc;
++	unsigned int cfg;
++	int ret;
++
++	indio_dev = devm_iio_device_alloc(dev, sizeof(*adc));
++	if (!indio_dev)
++		return -ENOMEM;
++
++	adc = iio_priv(indio_dev);
++
++	adc->regmap = dev_get_regmap(dev->parent, NULL);
++	if (!adc->regmap)
++		return dev_err_probe(dev, -ENODEV, "Failed to get regmap\n");
++
++	ret = devm_mutex_init(dev, &adc->lock);
++	if (ret)
++		return ret;
++
++	ret = regmap_read(adc->regmap, MT6375_REG_ADC_CFG1, &cfg);
++	if (ret)
++		return dev_err_probe(dev, ret, "Failed to read the ADC state\n");
++
++	/* Leave the ADC as found: the bootloader may keep it on */
++	if (!(cfg & MT6375_ADC_EN)) {
++		ret = regmap_set_bits(adc->regmap, MT6375_REG_ADC_CFG1,
++				      MT6375_ADC_EN);
++		if (ret)
++			return dev_err_probe(dev, ret, "Failed to enable the ADC\n");
++
++		ret = devm_add_action_or_reset(dev, mt6375_adc_disable, adc);
++		if (ret)
++			return ret;
++	}
++
++	indio_dev->name = "mt6375-adc";
++	indio_dev->info = &mt6375_adc_info;
++	indio_dev->modes = INDIO_DIRECT_MODE;
++	indio_dev->channels = mt6375_adc_channels;
++	indio_dev->num_channels = ARRAY_SIZE(mt6375_adc_channels);
++
++	return devm_iio_device_register(dev, indio_dev);
++}
++
++static const struct of_device_id mt6375_adc_of_match[] = {
++	{ .compatible = "mediatek,mt6375-adc" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, mt6375_adc_of_match);
++
++static struct platform_driver mt6375_adc_driver = {
++	.driver = {
++		.name = "mt6375-adc",
++		.of_match_table = mt6375_adc_of_match,
++	},
++	.probe = mt6375_adc_probe,
++};
++module_platform_driver(mt6375_adc_driver);
++
++MODULE_DESCRIPTION("MediaTek MT6375 charger ADC driver");
++MODULE_LICENSE("GPL");
+-- 
+2.47.3
+

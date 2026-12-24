@@ -1,0 +1,78 @@
+#!/bin/sh
+# Archive, once per boot, what this boot can see of the previous one: pstore
+# records and MediaTek's log-store (preloader + LK log of this boot, which
+# records why the SoC was reset). Installed on the DC-1 as
+# /usr/local/sbin/opensol-pstore-archive and run by
+# opensol-pstore-archive.service. See docs/tracing.md.
+#
+# Output: /var/lib/opensol/boots/<YYYYmmdd-HHMMSS>-<this kernel>/
+#   pstore/*      copies of /sys/fs/pstore: console/dmesg/pmsg records left by
+#                 the previous boot (systemd-pstore must run with Unlink=no)
+#   logstore.txt  printable text of log-store@7ffbf000
+#   cmdline, uname
+# A record identical to the one in the previous archive is not copied again
+# (listed in pstore/UNCHANGED instead).
+set -u
+top=/var/lib/opensol/boots
+keep=200
+dir="$top/$(date +%Y%m%d-%H%M%S)-$(uname -r)"
+prev=$(ls -1d "$top"/*/ 2>/dev/null | tail -n 1)
+mkdir -p "$dir/pstore"
+
+for f in /sys/fs/pstore/*; do
+    [ -f "$f" ] || continue
+    b=$(basename "$f")
+    if [ -n "$prev" ] && [ -f "$prev/pstore/$b" ] && cmp -s "$f" "$prev/pstore/$b"; then
+        echo "$b" >> "$dir/pstore/UNCHANGED"
+    else
+        cp "$f" "$dir/pstore/$b"
+    fi
+done
+
+if [ -e /proc/device-tree/reserved-memory/log-store@7ffbf000 ]; then
+    dd if=/dev/mem bs=4096 skip=$((0x7ffbf)) count=64 2>/dev/null |
+        tr -c '\11\12\15\40-\176' '\n' | grep -a -E '.{4}' > "$dir/logstore.txt"
+fi
+# Test kernels move ramoops into debug-met@9f670000 (boot.img cmdline,
+# because LK's kedump overwrites 0x48090000 from expdb on every boot). Save
+# that region raw (2 MiB: room for the 2 MiB layout with a function-trace
+# zone) when it holds a ramoops header; decode on the host with
+# scripts/tools/ramoops-decode.py --mem-size <the size the kernel used>. /dev/mem read() refuses
+# nomap memory on arm64, so map it.
+if [ -e /proc/device-tree/reserved-memory/debug-met@9f670000 ]; then
+    python3 - "$dir/opensol-ramoops.bin" <<'PY'
+import mmap, os, sys
+fd = os.open("/dev/mem", os.O_RDONLY | os.O_SYNC)
+m = mmap.mmap(fd, 0x200000, mmap.MAP_SHARED, mmap.PROT_READ, offset=0x9f670000)
+if b"DBGC" in m[:4]:
+    open(sys.argv[1], "wb").write(m[:])
+# Debug dtbswap stub's breadcrumb (patches/community/dtbswap-persistent-trace.diff)
+# at the end of debug-met; decode with scripts/tools/stub-trace.py.
+t = mmap.mmap(fd, 0x1000, mmap.MAP_SHARED, mmap.PROT_READ, offset=0x9fe60000)
+if t[:4] == b"OSTB":
+    open(sys.argv[1].replace("opensol-ramoops.bin", "stub-trace.bin"), "wb").write(t[:])
+# Debug shutdown breadcrumbs (patches/debug/0001): the current page and the
+# previous boot's copy; decode with scripts/tools/osbc-decode.py.
+for off, name in ((0x9fe61000, "shutdown-trace.bin"), (0x9fe62000, "shutdown-trace-prev.bin")):
+    p = mmap.mmap(fd, 0x1000, mmap.MAP_SHARED, mmap.PROT_READ, offset=off)
+    if p[:4] == b"OSHD":
+        open(sys.argv[1].replace("opensol-ramoops.bin", name), "wb").write(p[:])
+PY
+fi
+# DRAM calibration data and boot parameters as this boot's preloader left
+# them (read-only): a change between boots shows when the preloader rewrote
+# its calibration (docs/tracing.md, "extra reset" hypothesis).
+for p in dram_para boot_para; do
+    dev=/dev/disk/by-partlabel/$p
+    [ -e "$dev" ] || continue
+    sha256sum < "$dev" | cut -d' ' -f1 > "$dir/$p.sha256"
+done
+[ -e /dev/disk/by-partlabel/dram_para ] &&
+    dd if=/dev/disk/by-partlabel/dram_para of="$dir/dram_para-head.bin" bs=4096 count=16 2>/dev/null
+cat /proc/cmdline > "$dir/cmdline"
+uname -a > "$dir/uname"
+
+n=$(ls -1d "$top"/*/ | wc -l)
+if [ "$n" -gt "$keep" ]; then
+    ls -1d "$top"/*/ | head -n $((n - keep)) | xargs rm -rf
+fi

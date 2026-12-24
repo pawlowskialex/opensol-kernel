@@ -1,0 +1,28 @@
+From 3b9a0bb5387d8c1a7affdf0ba7c7bb4ace779acf Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:26:11 +0000
+Subject: [PATCH 10/13] dt-bindings: phy: mediatek,ufs-phy: Add MT6789
+
+The UFS M-PHY in the MT6789 SoC is compatible with the MT8183 one. Add a
+compatible for it with the MT8183 fallback.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ Documentation/devicetree/bindings/phy/mediatek,ufs-phy.yaml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/phy/mediatek,ufs-phy.yaml b/Documentation/devicetree/bindings/phy/mediatek,ufs-phy.yaml
+index 6e2edd43f..ba27cf362 100644
+--- a/Documentation/devicetree/bindings/phy/mediatek,ufs-phy.yaml
++++ b/Documentation/devicetree/bindings/phy/mediatek,ufs-phy.yaml
+@@ -26,6 +26,7 @@ properties:
+     oneOf:
+       - items:
+           - enum:
++              - mediatek,mt6789-ufsphy
+               - mediatek,mt8195-ufsphy
+           - const: mediatek,mt8183-ufsphy
+       - const: mediatek,mt8183-ufsphy
+-- 
+2.47.3
+

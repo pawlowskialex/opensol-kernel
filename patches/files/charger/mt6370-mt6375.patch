@@ -1,0 +1,145 @@
+--- a/drivers/mfd/mt6370.h
++++ b/drivers/mfd/mt6370.h
+@@ -85,9 +85,25 @@
+ #define MT6370_IRQ_DSV_VNEG_SCP		126
+ #define MT6370_IRQ_DSV_VPOS_SCP		127
+ 
++#define MT6375_IRQ_PWR_RDY		0
++#define MT6375_IRQ_DETACH		1
++#define MT6375_IRQ_VBUS_OV		8
++#define MT6375_IRQ_CHG_TOUT		11
++#define MT6375_IRQ_AICC_DONE		18
++#define MT6375_IRQ_PE_DONE		19
++#define MT6375_IRQ_WDT			23
++#define MT6375_IRQ_BATPRO_DONE		27
++#define MT6375_IRQ_BC12_DN		31
++#define MT6375_IRQ_VBAT_MON_OV		43
++#define MT6375_IRQ_ADC_DONE		44
++#define MT6375_IRQ_PD_EVT		120
++
+ enum {
+ 	MT6370_USBC_I2C = 0,
+ 	MT6370_PMU_I2C,
++	MT6375_BM_I2C,
++	MT6375_HK1_I2C,
++	MT6375_HK2_I2C,
+ 	MT6370_MAX_I2C
+ };
+ 
+--- a/drivers/mfd/mt6370.c
++++ b/drivers/mfd/mt6370.c
+@@ -33,6 +33,12 @@
+ #define MT6370_VENID_MT6372P	0x9
+ #define MT6370_VENID_MT6372CP	0xB
+ 
++#define MT6375_REG_IRQ_STAT0	0x1D0
++#define MT6375_REG_IRQ_MASK0	0x1F0
++#define MT6375_REG_MAXADDR	0x4FF
++
++#define MT6375_VENID_MT6375	0x7
++
+ static const struct regmap_irq mt6370_irqs[] = {
+ 	REGMAP_IRQ_REG_LINE(MT6370_IRQ_DIRCHGON, 8),
+ 	REGMAP_IRQ_REG_LINE(MT6370_IRQ_CHG_TREG, 8),
+@@ -151,6 +157,43 @@
+ static const struct mfd_cell mt6372_exclusive_devices[] = {
+ 	MFD_CELL_OF("mt6370-backlight",
+ 		    NULL, NULL, 0, 0, "mediatek,mt6372-backlight"),
++};
++
++static const struct regmap_irq mt6375_irqs[] = {
++	REGMAP_IRQ_REG_LINE(MT6375_IRQ_PWR_RDY, 8),
++	REGMAP_IRQ_REG_LINE(MT6375_IRQ_DETACH, 8),
++	REGMAP_IRQ_REG_LINE(MT6375_IRQ_VBUS_OV, 8),
++	REGMAP_IRQ_REG_LINE(MT6375_IRQ_CHG_TOUT, 8),
++	REGMAP_IRQ_REG_LINE(MT6375_IRQ_AICC_DONE, 8),
++	REGMAP_IRQ_REG_LINE(MT6375_IRQ_PE_DONE, 8),
++	REGMAP_IRQ_REG_LINE(MT6375_IRQ_WDT, 8),
++	REGMAP_IRQ_REG_LINE(MT6375_IRQ_BATPRO_DONE, 8),
++	REGMAP_IRQ_REG_LINE(MT6375_IRQ_BC12_DN, 8),
++	REGMAP_IRQ_REG_LINE(MT6375_IRQ_VBAT_MON_OV, 8),
++	REGMAP_IRQ_REG_LINE(MT6375_IRQ_ADC_DONE, 8),
++	REGMAP_IRQ_REG_LINE(MT6375_IRQ_PD_EVT, 8),
++};
++
++/* The status registers are cleared by writing ones */
++static const struct regmap_irq_chip mt6375_irq_chip = {
++	.name		= "mt6375-irqs",
++	.status_base	= MT6375_REG_IRQ_STAT0,
++	.mask_base	= MT6375_REG_IRQ_MASK0,
++	.ack_base	= MT6375_REG_IRQ_STAT0,
++	.init_ack_masked = true,
++	.num_regs	= MT6370_NUM_IRQREGS,
++	.irqs		= mt6375_irqs,
++	.num_irqs	= ARRAY_SIZE(mt6375_irqs),
++};
++
++static const struct mfd_cell mt6375_devices[] = {
++	MFD_CELL_OF("mt6375-adc",
++		    NULL, NULL, 0, 0, "mediatek,mt6375-adc"),
++	MFD_CELL_OF("mt6375-charger",
++		    NULL, NULL, 0, 0, "mediatek,mt6375-charger"),
++	MFD_CELL_NAME("mt6375-otg-regulator"),
++	MFD_CELL_OF("mt6375-tcpc",
++		    NULL, NULL, 0, 0, "mediatek,mt6375-tcpc"),
+ };
+ 
+ static const u8 mt6370_vendor_ids[] = {
+@@ -162,12 +205,24 @@
+ 	MT6370_VENID_MT6372CP,
+ };
+ 
++static const u8 mt6375_vendor_ids[] = {
++	MT6375_VENID_MT6375,
++};
++
+ /* The PMU's is the address of the probed client */
+ static const u8 mt6370_i2c_addrs[] = {
+ 	[MT6370_USBC_I2C] = 0x4E,
+ 	[MT6370_PMU_I2C] = 0x34,
+ };
+ 
++static const u8 mt6375_i2c_addrs[] = {
++	[MT6370_USBC_I2C] = 0x4E,
++	[MT6370_PMU_I2C] = 0x34,
++	[MT6375_BM_I2C] = 0x1A,
++	[MT6375_HK1_I2C] = 0x4A,
++	[MT6375_HK2_I2C] = 0x64,
++};
++
+ /* What differs between the chips that share this register layout */
+ struct mt6370_chip {
+ 	const struct regmap_config *regmap_config;
+@@ -261,6 +316,24 @@
+ 	.has_backlight = true,
+ };
+ 
++static const struct regmap_config mt6375_regmap_config = {
++	.reg_bits		= 16,
++	.val_bits		= 8,
++	.reg_format_endian	= REGMAP_ENDIAN_BIG,
++	.max_register		= MT6375_REG_MAXADDR,
++};
++
++static const struct mt6370_chip mt6375_chip = {
++	.regmap_config = &mt6375_regmap_config,
++	.irq_chip = &mt6375_irq_chip,
++	.i2c_addrs = mt6375_i2c_addrs,
++	.num_i2c = ARRAY_SIZE(mt6375_i2c_addrs),
++	.vendor_ids = mt6375_vendor_ids,
++	.num_vendor_ids = ARRAY_SIZE(mt6375_vendor_ids),
++	.devices = mt6375_devices,
++	.num_devices = ARRAY_SIZE(mt6375_devices),
++};
++
+ static int mt6370_add_backlight(struct device *dev, struct mt6370_info *info,
+ 				int vid)
+ {
+@@ -351,6 +424,7 @@
+ 
+ static const struct of_device_id mt6370_match_table[] = {
+ 	{ .compatible = "mediatek,mt6370", .data = &mt6370_chip },
++	{ .compatible = "mediatek,mt6375", .data = &mt6375_chip },
+ 	{}
+ };
+ MODULE_DEVICE_TABLE(of, mt6370_match_table);

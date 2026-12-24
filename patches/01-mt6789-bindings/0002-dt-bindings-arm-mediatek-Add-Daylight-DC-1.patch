@@ -1,0 +1,35 @@
+From af34b63d6e3784ddafdfc2faf2e8efe061cd6a5e Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:26:10 +0000
+Subject: [PATCH 02/13] dt-bindings: arm: mediatek: Add Daylight DC-1
+
+The Daylight DC-1 is a 10.5" tablet with a reflective LCD, built around
+the MediaTek MT8781, the tablet/IoT variant of the MT6789 (Helio G99).
+
+Follow the MT8370/MT8188 precedent: the board compatible is followed by
+the MT8781 compatible and then the MT6789 one it is derived from.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ Documentation/devicetree/bindings/arm/mediatek.yaml | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/arm/mediatek.yaml b/Documentation/devicetree/bindings/arm/mediatek.yaml
+index 180e6e494..f86bee75e 100644
+--- a/Documentation/devicetree/bindings/arm/mediatek.yaml
++++ b/Documentation/devicetree/bindings/arm/mediatek.yaml
+@@ -62,6 +62,11 @@ properties:
+           - enum:
+               - mediatek,mt6779-evb
+           - const: mediatek,mt6779
++      - items:
++          - enum:
++              - daylight,dc-1
++          - const: mediatek,mt8781
++          - const: mediatek,mt6789
+       - items:
+           - enum:
+               - mediatek,mt6795-evb
+-- 
+2.47.3
+

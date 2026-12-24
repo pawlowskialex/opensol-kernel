@@ -1,0 +1,53 @@
+From 30fa5d5c296e2957e8adabd68f97a13d62058f3b Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:26:11 +0000
+Subject: [PATCH 12/13] dt-bindings: mmc: mtk-sd: Add MT6789
+
+The MSDC controllers on the MT6789 SoC are compatible with the MT8183
+ones. Add a compatible for them with the MT8183 fallback.
+
+As on MT2712, MSDC0 has a separate bus clock for register access and
+MSDC1 doesn't: share MT2712's clock description with its optional
+fourth clock.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ Documentation/devicetree/bindings/mmc/mtk-sd.yaml | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/Documentation/devicetree/bindings/mmc/mtk-sd.yaml b/Documentation/devicetree/bindings/mmc/mtk-sd.yaml
+index a4d032224..0f7e5e9fc 100644
+--- a/Documentation/devicetree/bindings/mmc/mtk-sd.yaml
++++ b/Documentation/devicetree/bindings/mmc/mtk-sd.yaml
+@@ -33,6 +33,7 @@ properties:
+           - const: mediatek,mt2701-mmc
+       - items:
+           - enum:
++              - mediatek,mt6789-mmc
+               - mediatek,mt6893-mmc
+               - mediatek,mt8186-mmc
+               - mediatek,mt8188-mmc
+@@ -215,7 +216,9 @@ allOf:
+       properties:
+         compatible:
+           contains:
+-            const: mediatek,mt2712-mmc
++            enum:
++              - mediatek,mt2712-mmc
++              - mediatek,mt6789-mmc
+     then:
+       properties:
+         clocks:
+@@ -224,7 +227,8 @@ allOf:
+             - description: source clock
+             - description: HCLK which used for host
+             - description: independent source clock gate
+-            - description: bus clock used for internal register access (required for MSDC0/3).
++            - description: bus clock used for internal register access
++                (required for MSDC0/3 of MT2712 and MSDC0 of MT6789).
+         clock-names:
+           minItems: 3
+           items:
+-- 
+2.47.3
+

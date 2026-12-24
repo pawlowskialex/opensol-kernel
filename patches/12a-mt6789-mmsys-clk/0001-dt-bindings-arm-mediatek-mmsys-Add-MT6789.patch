@@ -1,0 +1,66 @@
+From de877d0873e29f52ab8d9aa513fef63e965870f6 Mon Sep 17 00:00:00 2001
+From: Arseniy Velikanov <me@adomerle.pw>
+Date: Wed, 25 Nov 2026 00:45:49 +0000
+Subject: [PATCH] dt-bindings: arm: mediatek: mmsys: Add MT6789
+
+Add the MT6789 multimedia system controller, which also provides the
+display clocks, and the IDs of those clocks.
+
+Signed-off-by: Arseniy Velikanov <me@adomerle.pw>
+Co-developed-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../bindings/arm/mediatek/mediatek,mmsys.yaml |  1 +
+ .../dt-bindings/clock/mediatek,mt6789-clk.h   | 24 +++++++++++++++++++
+ 2 files changed, 25 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/arm/mediatek/mediatek,mmsys.yaml b/Documentation/devicetree/bindings/arm/mediatek/mediatek,mmsys.yaml
+index 3f4262e93..c8d268b92 100644
+--- a/Documentation/devicetree/bindings/arm/mediatek/mediatek,mmsys.yaml
++++ b/Documentation/devicetree/bindings/arm/mediatek/mediatek,mmsys.yaml
+@@ -25,6 +25,7 @@ properties:
+               - mediatek,mt2712-mmsys
+               - mediatek,mt6765-mmsys
+               - mediatek,mt6779-mmsys
++              - mediatek,mt6789-mmsys
+               - mediatek,mt6795-mmsys
+               - mediatek,mt6797-mmsys
+               - mediatek,mt8167-mmsys
+diff --git a/include/dt-bindings/clock/mediatek,mt6789-clk.h b/include/dt-bindings/clock/mediatek,mt6789-clk.h
+index 9bfdf35b7..b1d82c2c1 100644
+--- a/include/dt-bindings/clock/mediatek,mt6789-clk.h
++++ b/include/dt-bindings/clock/mediatek,mt6789-clk.h
+@@ -238,6 +238,30 @@
+ 
+ #define CLK_MFGCFG_BG3D	0
+ 
++#define CLK_MM_DISP_MUTEX0	0
++#define CLK_MM_APB_BUS	1
++#define CLK_MM_DISP_OVL0	2
++#define CLK_MM_DISP_RDMA0	3
++#define CLK_MM_DISP_OVL0_2L	4
++#define CLK_MM_DISP_WDMA0	5
++#define CLK_MM_DISP_RSZ0	6
++#define CLK_MM_DISP_AAL0	7
++#define CLK_MM_DISP_CCORR0	8
++#define CLK_MM_DISP_COLOR0	9
++#define CLK_MM_SMI_INFRA	10
++#define CLK_MM_DISP_DSC_WRAP0	11
++#define CLK_MM_DISP_GAMMA0	12
++#define CLK_MM_DISP_POSTMASK0	13
++#define CLK_MM_DISP_DITHER0	14
++#define CLK_MM_SMI_COMMON	15
++#define CLK_MM_DSI0	16
++#define CLK_MM_DISP_FAKE_ENG0	17
++#define CLK_MM_DISP_FAKE_ENG1	18
++#define CLK_MM_SMI_GALS	19
++#define CLK_MM_SMI_IOMMU	20
++#define CLK_MM_DSI0_DSI_CK_DOMAIN	21
++#define CLK_MM_DISP_26M	22
++
+ #define CLK_IMGSYS_LARB9	0
+ #define CLK_IMGSYS_LARB10	1
+ #define CLK_IMGSYS_DIP	2
+-- 
+2.47.3
+

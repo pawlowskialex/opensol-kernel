@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Health snapshot of the running DC-1 kernel (read-only).
+"$(dirname "$0")/dc1" 'sudo sh -s' <<'REMOTE'
+exp=$(cat /var/lib/dc1/opensol-expected-release 2>/dev/null)
+printf "release   %s%s\n" "$(uname -r)" "${exp:+  (staged test: $exp$( [ "$exp" = "$(uname -r)" ] && echo ' -> RUNNING' ))}"
+printf "build     %s\n" "$(uname -v)"
+printf "slots     %s\n" "$(dc1-slotctl status | tr '\n' ' ' | tr -s ' ')"
+printf "uptime    %s\n" "$(uptime | sed 's/^ *//')"
+printf "failed    %s\n" "$(systemctl --failed --no-legend --plain | awk '{print $1}' | tr '\n' ' ')"
+printf "display   %s\n" "$(for c in /sys/class/drm/card*-*; do [ -e $c/status ] && echo -n "${c##*/}=$(cat $c/status)/$(cat $c/dpms) "; done)"
+printf "gpu       %s\n" "$(ls /dev/dri/ 2>/dev/null | tr '\n' ' ') $(cat /sys/class/devfreq/*mali*/cur_freq 2>/dev/null || cat /sys/class/devfreq/*gpu*/cur_freq 2>/dev/null)"
+printf "wifi      %s\n" "$(ip -4 -br addr show wlan0 2>/dev/null)"
+printf "bt        %s\n" "$(ls /sys/class/bluetooth 2>/dev/null | tr '\n' ' ')"
+printf "input     %s\n" "$(grep -h '^N: Name' /proc/bus/input/devices | cut -d'"' -f2 | tr '\n' ',' )"
+printf "audio     %s\n" "$(sed -n 's/^ *[0-9] \[\([^]]*\)\].*/\1/p' /proc/asound/cards | tr -d ' ' | tr '\n' ' ')"
+printf "light     %s\n" "$(for b in /sys/class/backlight/*; do echo -n "${b##*/}=$(cat $b/brightness)/$(cat $b/max_brightness) "; done)"
+printf "battery   %s\n" "$(for p in /sys/class/power_supply/*; do [ -e $p/capacity ] && echo -n "${p##*/}=$(cat $p/capacity)% $(cat $p/status 2>/dev/null) "; done)"
+printf "thermal   %s\n" "$(for t in /sys/class/thermal/thermal_zone*; do echo -n "$(cat $t/type)=$(( $(cat $t/temp) / 1000 )) "; done | cut -c1-150)"
+printf "modules   %s loaded\n" "$(wc -l < /proc/modules)"
+printf "dmesg     %s err-level lines; probe failures: %s\n" "$(dmesg -l err,crit,alert,emerg | wc -l)" "$(dmesg | grep -ciE 'probe.*fail|failed to probe|deferred probe pending')"
+dmesg -l err,crit,alert,emerg | sed 's/^\[ *[0-9.]*\] //' | sort | uniq -c | sort -rn | head -8 | sed 's/^/          /'
+REMOTE

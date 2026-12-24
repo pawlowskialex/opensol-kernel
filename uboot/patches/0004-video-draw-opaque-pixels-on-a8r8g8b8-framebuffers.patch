@@ -1,0 +1,132 @@
+From 73a00cda87c0f4677f1a813b65bb671889b3eac5 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <1180980+pawlowskialex@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 16:30:47 +0000
+Subject: [PATCH 04/12] video: draw opaque pixels on a8r8g8b8 framebuffers
+
+simple-framebuffer's "a8r8g8b8" format has an alpha channel, but
+U-Boot draws it like "x8r8g8b8" and leaves 0 in the alpha byte, so every
+pixel it draws is fully transparent. That goes unnoticed while the
+display ignores the alpha byte. A display engine that blends the buffer
+per pixel, though, shows nothing U-Boot draws, and U-Boot's clear makes
+the whole buffer disappear. Linux's simpledrm treats the format as
+ARGB8888 and writes alpha 0xff when it converts XRGB8888 for it.
+
+Add VIDEO_A8R8G8B8 for "a8r8g8b8". It is drawn like X8R8G8B8, but with
+0xff in the alpha byte: the console colours, the TrueType console's
+glyphs (dark text is ANDed into the background, which kept alpha 0),
+and BMP pixels that have no alpha of their own. "x8r8g8b8" is unchanged.
+
+Found on the Daylight DC-1 (MT6789), whose bootloader hands over an
+a8r8g8b8 buffer: on a display layer that is blended per pixel, U-Boot's
+console was invisible.
+---
+ common/spl/spl_upl.c             | 1 +
+ drivers/video/console_truetype.c | 4 ++++
+ drivers/video/simplefb.c         | 6 ++++--
+ drivers/video/video-uclass.c     | 5 +++++
+ drivers/video/video_bmp.c        | 5 +++--
+ include/video.h                  | 1 +
+ 6 files changed, 18 insertions(+), 4 deletions(-)
+
+diff --git a/common/spl/spl_upl.c b/common/spl/spl_upl.c
+index 067d4371..9e028d14 100644
+--- a/common/spl/spl_upl.c
++++ b/common/spl/spl_upl.c
+@@ -112,6 +112,7 @@ static int write_graphics(struct upl_graphics *gra)
+ 	switch (priv->format) {
+ 	case VIDEO_RGBA8888:
+ 	case VIDEO_X8R8G8B8:
++	case VIDEO_A8R8G8B8:
+ 		gra->format = UPLGF_ARGB32;
+ 		break;
+ 	case VIDEO_X8B8G8R8:
+diff --git a/drivers/video/console_truetype.c b/drivers/video/console_truetype.c
+index b9b6f394..ca05a65f 100644
+--- a/drivers/video/console_truetype.c
++++ b/drivers/video/console_truetype.c
+@@ -410,6 +410,8 @@ static int console_truetype_putc_xy(struct udevice *dev, uint x, uint y,
+ 						out = val << 2 | val << 12 | val << 22;
+ 					else
+ 						out = val | val << 8 | val << 16;
++					if (vid_priv->format == VIDEO_A8R8G8B8)
++						out |= 0xff000000;
+ 					if (vid_priv->colour_fg)
+ 						*dst++ |= out;
+ 					else
+@@ -1007,6 +1009,8 @@ static int truetype_set_cursor_visible(struct udevice *dev, bool visible,
+ 						out = val << 2 | val << 12 | val << 22;
+ 					else
+ 						out = val | val << 8 | val << 16;
++					if (vid_priv->format == VIDEO_A8R8G8B8)
++						out |= 0xff000000;
+ 					if (vid_priv->colour_fg)
+ 						*dst++ |= out;
+ 					else
+diff --git a/drivers/video/simplefb.c b/drivers/video/simplefb.c
+index ba08fc04..c726fcbb 100644
+--- a/drivers/video/simplefb.c
++++ b/drivers/video/simplefb.c
+@@ -86,8 +86,10 @@ static int simple_video_probe(struct udevice *dev)
+ 		   strcmp(format, "x8b8g8r8") == 0) {
+ 		uc_priv->bpix = VIDEO_BPP32;
+ 		uc_priv->format = VIDEO_X8B8G8R8;
+-	} else if (strcmp(format, "a8r8g8b8") == 0 ||
+-		   strcmp(format, "x8r8g8b8") == 0) {
++	} else if (strcmp(format, "a8r8g8b8") == 0) {
++		uc_priv->bpix = VIDEO_BPP32;
++		uc_priv->format = VIDEO_A8R8G8B8;
++	} else if (strcmp(format, "x8r8g8b8") == 0) {
+ 		uc_priv->bpix = VIDEO_BPP32;
+ 		uc_priv->format = VIDEO_X8R8G8B8;
+ 	} else if (strcmp(format, "a2r10g10b10") == 0 ||
+diff --git a/drivers/video/video-uclass.c b/drivers/video/video-uclass.c
+index 22183d00..02e35240 100644
+--- a/drivers/video/video-uclass.c
++++ b/drivers/video/video-uclass.c
+@@ -354,6 +354,11 @@ u32 video_index_to_colour(struct video_priv *priv, enum colour_idx idx)
+ 				return (colours[idx].r << 24) |
+ 				       (colours[idx].g << 16) |
+ 				       (colours[idx].b << 8) | 0xff;
++			case VIDEO_A8R8G8B8:
++				return 0xff000000 |
++				       (colours[idx].r << 16) |
++				       (colours[idx].g <<  8) |
++				       (colours[idx].b <<  0);
+ 			default:
+ 				return (colours[idx].r << 16) |
+ 				       (colours[idx].g <<  8) |
+diff --git a/drivers/video/video_bmp.c b/drivers/video/video_bmp.c
+index c6710f89..3ec04e43 100644
+--- a/drivers/video/video_bmp.c
++++ b/drivers/video/video_bmp.c
+@@ -88,7 +88,7 @@ static void write_pix8(u8 *fb, uint bpix, enum video_format eformat,
+ 			*fb++ = cte->blue;
+ 			*fb++ = cte->green;
+ 			*fb++ = cte->red;
+-			*fb++ = 0;
++			*fb++ = eformat == VIDEO_A8R8G8B8 ? 0xff : 0;
+ 		}
+ 	}
+ }
+@@ -423,7 +423,8 @@ int video_bmp_display(struct udevice *dev, ulong bmp_image, int x, int y,
+ 						*fb++ = *bmap++;
+ 						*fb++ = *bmap++;
+ 						*fb++ = *bmap++;
+-						*fb++ = 0;
++						*fb++ = eformat == VIDEO_A8R8G8B8 ?
++							0xff : 0;
+ 					}
+ 				}
+ 				fb -= priv->line_length + width * (bpix / 8);
+diff --git a/include/video.h b/include/video.h
+index 8e4c1544..bece1596 100644
+--- a/include/video.h
++++ b/include/video.h
+@@ -67,6 +67,7 @@ enum video_format {
+ 	VIDEO_X8B8G8R8,
+ 	VIDEO_X8R8G8B8,
+ 	VIDEO_X2R10G10B10,
++	VIDEO_A8R8G8B8,
+ };
+ 
+ /**

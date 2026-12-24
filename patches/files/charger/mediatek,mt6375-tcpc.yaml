@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/usb/mediatek,mt6375-tcpc.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6375 USB Type-C/PD port controller
+
+maintainers:
+  - Alex Pawlowski <pawlowski.alx@gmail.com>
+
+description:
+  The TCPCI-compliant USB Type-C and Power Delivery port controller of the
+  MT6375 sub-PMIC. Its alert is one of the sub-PMIC's interrupts.
+
+properties:
+  compatible:
+    const: mediatek,mt6375-tcpc
+
+  interrupts:
+    maxItems: 1
+
+  connector:
+    type: object
+    $ref: /schemas/connector/usb-connector.yaml#
+    unevaluatedProperties: false
+
+required:
+  - compatible
+  - interrupts
+  - connector
+
+additionalProperties: false

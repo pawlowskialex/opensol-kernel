@@ -1,0 +1,47 @@
+From 67e3efd2f46acecc67e5195b8f287f30141aa900 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:40 +0000
+Subject: [PATCH] power: supply: bq27xxx: Don't report full while unsupplied
+
+The gauges keep their full-charge flag set until the charge has
+dropped below a clear threshold, which depends on the gauge and its
+configuration (an FC clear percentage or voltage in data flash, for
+example). Until then the battery is reported as full even when nothing
+supplies the system and the battery is discharging, so userspace
+believes it is on external power.
+
+When the battery has suppliers and none of them is online, ignore the
+flag and report the status from the current. Batteries without
+described suppliers are not affected.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/power/supply/bq27xxx_battery.c | 12 +++++++++++-
+ 1 file changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/power/supply/bq27xxx_battery.c b/drivers/power/supply/bq27xxx_battery.c
+index b6110940f..c16258d56 100644
+--- a/drivers/power/supply/bq27xxx_battery.c
++++ b/drivers/power/supply/bq27xxx_battery.c
+@@ -1912,7 +1912,17 @@ static int bq27xxx_battery_current_and_status(
+ 		val_curr->intval = curr;
+ 
+ 	if (val_status) {
+-		if (bq27xxx_battery_is_full(di, flags))
++		bool full = bq27xxx_battery_is_full(di, flags);
++
++		/*
++		 * The gauge keeps reporting a full charge until the charge has
++		 * dropped below a threshold. Without a supply, the battery is
++		 * discharging all the same.
++		 */
++		if (full && di->bat && power_supply_am_i_supplied(di->bat) == 0)
++			full = false;
++
++		if (full)
+ 			val_status->intval = POWER_SUPPLY_STATUS_FULL;
+ 		else if (curr > 0)
+ 			val_status->intval = POWER_SUPPLY_STATUS_CHARGING;
+-- 
+2.47.3
+

@@ -1,0 +1,45 @@
+From a2f0b4e366b3a698942832b1916ff5b2f93958bc Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <1180980+pawlowskialex@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 16:30:47 +0000
+Subject: [PATCH 02/12] boot: pxe: pass the initrd to EFI kernels
+
+When the kernel of an extlinux/PXE label is a PE image, it is run with
+efi_binary_run(), but the initrd the label names (already loaded to
+ramdisk_addr_r) is not passed on, so Linux boots without it and fails to
+mount its root. Hand it to efi_binary_run(), which installs it with the
+Linux initrd LoadFile2 protocol. As for bootm, an initrd label equal to
+the kernel label means the initrd is part of the kernel's FIT and has not
+been loaded separately; that case is left as it is.
+
+Fixes: 841abbc6d561 ("boot: pxe: support booting PE/COFF EFI applications")
+---
+ boot/pxe_utils.c | 10 +++++++++-
+ 1 file changed, 9 insertions(+), 1 deletion(-)
+
+diff --git a/boot/pxe_utils.c b/boot/pxe_utils.c
+index c60429a5..57bec87a 100644
+--- a/boot/pxe_utils.c
++++ b/boot/pxe_utils.c
+@@ -807,13 +807,21 @@ int label_boot(struct pxe_context *ctx, struct pxe_label *label)
+ 	if (IS_ENABLED(CONFIG_CMD_BOOTEFI) &&
+ 	    efi_check_pe(buf, kernel_size, NULL) == EFI_SUCCESS) {
+ 		void *fdt = EFI_FDT_USE_INTERNAL;
++		void *initrd = NULL;
++		size_t initrd_sz = 0;
+ 		efi_status_t efi_ret;
+ 
+ 		log_debug("using bootefi\n");
+ 		if (bootm_argv[3])
+ 			fdt = map_sysmem(hextoul(bootm_argv[3], NULL), 0);
+ 
+-		efi_ret = efi_binary_run(buf, kernel_size, fdt, NULL, 0);
++		/* an initrd loaded from its own file (not part of a FIT) */
++		if (label->initrd && strcmp(label->kernel_label, label->initrd)) {
++			initrd = map_sysmem(hextoul(initrd_addr_str, NULL), 0);
++			initrd_sz = hextoul(initrd_filesize, NULL);
++		}
++
++		efi_ret = efi_binary_run(buf, kernel_size, fdt, initrd, initrd_sz);
+ 		if (efi_ret != EFI_SUCCESS)
+ 			log_err("efi_binary_run failed (ret=%lu)\n", efi_ret);
+ 	/* Try bootm for legacy and FIT format image */

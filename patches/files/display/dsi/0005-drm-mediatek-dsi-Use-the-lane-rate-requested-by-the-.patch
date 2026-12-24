@@ -1,0 +1,76 @@
+From c88f2d2ff1dff59d877f5bd345ae8c19aea3646d Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Fri, 13 Nov 2026 02:08:52 +0000
+Subject: [PATCH 05/10] drm/mediatek: dsi: Use the lane rate requested by the
+ peripheral
+
+mtk_dsi_poweron() always derives the lane rate from the mode's pixel
+clock, bpp * pixelclock / lanes. Some peripherals need a specific
+rate instead. The Sharp NT36523N panel of the Daylight DC-1 receives
+a DSC-compressed stream at 8 bpp, but its horizontal word counts and
+blanking are those of the factory configuration at 672 Mbps per lane:
+the boot firmware leaves the MIPI-TX PLL at PCW 0x67627627 with a /4
+post divider, i.e. 672 Mbps. Derived from the mode, the rate would be
+515.4 Mbps (257.707 MHz * 8 / 4), too slow to fit the line, or
+1546.2 Mbps if computed from the uncompressed RGB888 format.
+
+The DSI device already has a field for this, mipi_dsi_device.hs_rate.
+When the peripheral sets it, run the link at that rate. That stays
+within its documented meaning (the maximum HS lane rate) and matches
+how mcde_dsi uses the field; chipone-icn6211 also assumes the host
+runs at its hs_rate when it programs its PLL. Peripherals that leave
+it at 0, which includes every one currently used with a MediaTek SoC
+in the kernel tree, keep the derived rate.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_dsi.c | 16 ++++++++++++++--
+ 1 file changed, 14 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
+index 7042db487..3ed7c410d 100644
+--- a/drivers/gpu/drm/mediatek/mtk_dsi.c
++++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
+@@ -215,6 +215,7 @@ struct mtk_dsi {
+ 	struct clk *hs_clk;
+ 
+ 	u32 data_rate;
++	u32 hs_rate;
+ 
+ 	unsigned long mode_flags;
+ 	enum mipi_dsi_pixel_format format;
+@@ -719,8 +720,15 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ 	}
+ 	bit_per_pixel = ret;
+ 
+-	dsi->data_rate = DIV_ROUND_UP_ULL(dsi->vm.pixelclock * bit_per_pixel,
+-					  dsi->lanes);
++	/*
++	 * A peripheral that needs a particular lane rate states it in
++	 * hs_rate; otherwise run the link at the rate the pixel stream needs.
++	 */
++	if (dsi->hs_rate)
++		dsi->data_rate = dsi->hs_rate;
++	else
++		dsi->data_rate = DIV_ROUND_UP_ULL(dsi->vm.pixelclock * bit_per_pixel,
++						  dsi->lanes);
+ 
+ 	ret = clk_set_rate(dsi->hs_clk, dsi->data_rate);
+ 	if (ret < 0) {
+@@ -1018,9 +1026,13 @@ static int mtk_dsi_host_attach(struct mipi_dsi_host *host,
+ 	struct drm_device *drm = dsi->bridge.dev;
+ 	int ret;
+ 
++	if (device->hs_rate > U32_MAX)
++		return -EINVAL;
++
+ 	dsi->lanes = device->lanes;
+ 	dsi->format = device->format;
+ 	dsi->mode_flags = device->mode_flags;
++	dsi->hs_rate = device->hs_rate;
+ 	dsi->next_bridge = devm_drm_of_get_bridge(dev, dev->of_node, 1, 0);
+ 	if (IS_ERR(dsi->next_bridge)) {
+ 		ret = PTR_ERR(dsi->next_bridge);
+-- 
+2.47.3
+

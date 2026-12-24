@@ -1,0 +1,82 @@
+From 349f156b3cddd4180043a26ee005bee34419c0e9 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:36 +0000
+Subject: [PATCH] clk: mediatek: mux: Keep the parent chosen during a rate
+ change
+
+The MFG mux notifier parks the mux on a bypass parent before a rate
+change and afterwards switches back to the parent it found before the
+change. When the rate change also reparents the mux, the hardware is
+therefore put back on the old parent while the clock framework records
+the new one.
+
+This happens on the first GPU frequency change whenever the bootloader
+left the GPU mux on a parent other than the GPU PLL. On MT6789 the GPU
+then stays at the bootloader's 364 MHz while devfreq reports 390 to
+1100 MHz and scales the voltage accordingly.
+
+Switch back to the parent the clock framework has on record instead.
+
+Fixes: b66add7a74e8 ("clk: mediatek: mux: add clk notifier functions")
+Cc: stable@vger.kernel.org
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/clk/mediatek/clk-mux.c | 13 ++++++++++---
+ drivers/clk/mediatek/clk-mux.h |  1 -
+ 2 files changed, 10 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/clk/mediatek/clk-mux.c b/drivers/clk/mediatek/clk-mux.c
+index 5f4b07e7c..3b9f2e8cd 100644
+--- a/drivers/clk/mediatek/clk-mux.c
++++ b/drivers/clk/mediatek/clk-mux.c
+@@ -407,6 +407,10 @@ EXPORT_SYMBOL_GPL(mtk_clk_unregister_muxes);
+  * PLL clock is to be changed. The idea is to switch the parent to a
+  * stable clock, such as the main oscillator, while the PLL frequency
+  * stabilizes.
++ *
++ * The same rate change may also move the mux to another parent, e.g. from
++ * the one the bootloader left to the PLL. So once it is done, switch to the
++ * parent the clock framework now has on record, not to the one found before.
+  */
+ static int mtk_clk_mux_notifier_cb(struct notifier_block *nb,
+ 				   unsigned long event, void *_data)
+@@ -414,16 +418,19 @@ static int mtk_clk_mux_notifier_cb(struct notifier_block *nb,
+ 	struct clk_notifier_data *data = _data;
+ 	struct clk_hw *hw = __clk_get_hw(data->clk);
+ 	struct mtk_mux_nb *mux_nb = to_mtk_mux_nb(nb);
+-	int ret = 0;
++	int index, ret = 0;
+ 
+ 	switch (event) {
+ 	case PRE_RATE_CHANGE:
+-		mux_nb->original_index = mux_nb->ops->get_parent(hw);
+ 		ret = mux_nb->ops->set_parent(hw, mux_nb->bypass_index);
+ 		break;
+ 	case POST_RATE_CHANGE:
+ 	case ABORT_RATE_CHANGE:
+-		ret = mux_nb->ops->set_parent(hw, mux_nb->original_index);
++		index = clk_hw_get_parent_index(hw);
++		if (index < 0)
++			ret = index;
++		else
++			ret = mux_nb->ops->set_parent(hw, index);
+ 		break;
+ 	}
+ 
+diff --git a/drivers/clk/mediatek/clk-mux.h b/drivers/clk/mediatek/clk-mux.h
+index 1a9baf306..289fddae3 100644
+--- a/drivers/clk/mediatek/clk-mux.h
++++ b/drivers/clk/mediatek/clk-mux.h
+@@ -224,7 +224,6 @@ struct mtk_mux_nb {
+ 	const struct clk_ops	*ops;
+ 
+ 	u8	bypass_index;	/* Which parent to temporarily use */
+-	u8	original_index;	/* Set by notifier callback */
+ };
+ 
+ #define to_mtk_mux_nb(_nb)	container_of(_nb, struct mtk_mux_nb, nb)
+
+base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+-- 
+2.47.3
+

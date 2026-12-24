@@ -1,0 +1,96 @@
+From ece347a71469e6248d60417f8d34197733d39194 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:46:05 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Add the lid switch
+ and board RTC
+
+The stock device tree has the cover's hall sensor on GPIO1. Describe
+it as a lid switch that can wake the system, active low: the line
+idles high with the cover open. A closed cover could not be tested
+without the DC-1's own cover (a plain magnet does not trigger it).
+
+Also add the Seiko S-35390A real-time clock on I2C8, without its alarm
+interrupt, which stays asserted on this board. Keep the PMIC RTC as
+rtc0, as before, whichever probes first.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../boot/dts/mediatek/mt8781-daylight-dc1.dts | 40 +++++++++++++++++++
+ 1 file changed, 40 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+index 45186a85b..7d3c5fe2f 100644
+--- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+@@ -24,7 +24,10 @@ aliases {
+ 		i2c2 = &i2c2;
+ 		i2c5 = &i2c5;
+ 		i2c6 = &i2c6;
++		i2c8 = &i2c8;
+ 		i2c9 = &i2c9;
++		rtc0 = &mt6358_rtc;
++		rtc1 = &board_rtc;
+ 	};
+ 
+ 	chosen {
+@@ -64,6 +67,18 @@ framebuffer@fe8c1000 {
+ 		};
+ 	};
+ 
++	gpio-keys {
++		compatible = "gpio-keys";
++
++		switch-lid {
++			label = "Lid";
++			gpios = <&pio 1 GPIO_ACTIVE_LOW>;
++			linux,input-type = <EV_SW>;
++			linux,code = <SW_LID>;
++			wakeup-source;
++		};
++	};
++
+ 	memory@40000000 {
+ 		device_type = "memory";
+ 		/* LK patches in the actual size */
+@@ -439,6 +454,22 @@ accelerometer@4c {
+ 	};
+ };
+ 
++&i2c8 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&i2c8_pins>;
++	clock-frequency = <100000>;
++	status = "okay";
++
++	/*
++	 * The alarm output (GPIO14) is not described: on this board it stays
++	 * asserted with no alarm pending.
++	 */
++	board_rtc: rtc@30 {
++		compatible = "sii,s35390a";
++		reg = <0x30>;
++	};
++};
++
+ &i2c9 {
+ 	pinctrl-names = "default";
+ 	pinctrl-0 = <&i2c9_pins>;
+@@ -629,6 +660,15 @@ pins-bus {
+ 		};
+ 	};
+ 
++	i2c8_pins: i2c8-pins {
++		pins-bus {
++			pinmux = <PINMUX_GPIO146__FUNC_SCL8>,
++				 <PINMUX_GPIO147__FUNC_SDA8>;
++			bias-pull-up;
++			input-enable;
++		};
++	};
++
+ 	i2c9_pins: i2c9-pins {
+ 		pins-bus {
+ 			pinmux = <PINMUX_GPIO148__FUNC_SCL9>,
+-- 
+2.47.3
+

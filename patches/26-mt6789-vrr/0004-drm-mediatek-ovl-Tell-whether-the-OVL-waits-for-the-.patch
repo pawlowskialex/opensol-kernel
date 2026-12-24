@@ -1,0 +1,109 @@
+From 407b7f2e1d3c54d38bee047719344bd2a6535e87 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:53 +0000
+Subject: [PATCH] drm/mediatek: ovl: Tell whether the OVL waits for the next
+ frame
+
+The state machine of the OVL can be read from its flow control debug
+register. On MT6789 it changes from processing to waiting for the start
+of the next frame at the moment the frame done interrupt is raised, and
+back at the start of the next frame, which is the start of the vertical
+sync of the DSI.
+
+Add a component function that tells whether the OVL is in that state. A
+CRTC with a variable refresh rate updates the pipeline whenever it is
+idle, not only from the frame done interrupt, and has to tell a frame done
+interrupt that is handled late from one that is in time.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_ddp_comp.c |  1 +
+ drivers/gpu/drm/mediatek/mtk_ddp_comp.h | 10 ++++++++++
+ drivers/gpu/drm/mediatek/mtk_disp_drv.h |  1 +
+ drivers/gpu/drm/mediatek/mtk_disp_ovl.c | 11 +++++++++++
+ 4 files changed, 23 insertions(+)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_ddp_comp.c b/drivers/gpu/drm/mediatek/mtk_ddp_comp.c
+index 5dc1dd32f..57a1a077c 100644
+--- a/drivers/gpu/drm/mediatek/mtk_ddp_comp.c
++++ b/drivers/gpu/drm/mediatek/mtk_ddp_comp.c
+@@ -585,6 +585,7 @@ static const struct mtk_ddp_comp_funcs ddp_ovl = {
+ 	.unregister_vblank_cb = mtk_ovl_unregister_vblank_cb,
+ 	.enable_vblank = mtk_ovl_enable_vblank,
+ 	.disable_vblank = mtk_ovl_disable_vblank,
++	.frame_idle = mtk_ovl_frame_idle,
+ 	.supported_rotations = mtk_ovl_supported_rotations,
+ 	.layer_nr = mtk_ovl_layer_nr,
+ 	.layer_check = mtk_ovl_layer_check,
+diff --git a/drivers/gpu/drm/mediatek/mtk_ddp_comp.h b/drivers/gpu/drm/mediatek/mtk_ddp_comp.h
+index 3c6fb34be..f811a1a06 100644
+--- a/drivers/gpu/drm/mediatek/mtk_ddp_comp.h
++++ b/drivers/gpu/drm/mediatek/mtk_ddp_comp.h
+@@ -79,6 +79,7 @@ struct mtk_ddp_comp_funcs {
+ 	void (*unregister_vblank_cb)(struct device *dev);
+ 	void (*enable_vblank)(struct device *dev);
+ 	void (*disable_vblank)(struct device *dev);
++	bool (*frame_idle)(struct device *dev);
+ 	unsigned int (*supported_rotations)(struct device *dev);
+ 	unsigned int (*layer_nr)(struct device *dev);
+ 	int (*layer_check)(struct device *dev,
+@@ -369,6 +370,15 @@ static inline void mtk_ddp_comp_encoder_index_set(struct mtk_ddp_comp *comp)
+ 		comp->encoder_index = (int)comp->funcs->encoder_index(comp->dev);
+ }
+ 
++/* false also if the component cannot tell */
++static inline bool mtk_ddp_comp_frame_idle(struct mtk_ddp_comp *comp)
++{
++	if (comp->funcs && comp->funcs->frame_idle)
++		return comp->funcs->frame_idle(comp->dev);
++
++	return false;
++}
++
+ static inline bool mtk_ddp_comp_vrr_enable(struct mtk_ddp_comp *comp)
+ {
+ 	if (comp->funcs && comp->funcs->vrr_enable)
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_drv.h b/drivers/gpu/drm/mediatek/mtk_disp_drv.h
+index 230e20a39..51d4a379e 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_drv.h
++++ b/drivers/gpu/drm/mediatek/mtk_disp_drv.h
+@@ -108,6 +108,7 @@ void mtk_ovl_register_vblank_cb(struct device *dev,
+ 				void *vblank_cb_data);
+ void mtk_ovl_unregister_vblank_cb(struct device *dev);
+ void mtk_ovl_enable_vblank(struct device *dev);
++bool mtk_ovl_frame_idle(struct device *dev);
+ void mtk_ovl_disable_vblank(struct device *dev);
+ u32 mtk_ovl_get_blend_modes(struct device *dev);
+ const u32 *mtk_ovl_get_formats(struct device *dev);
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+index 8e69133ef..135bb742c 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+@@ -47,6 +47,8 @@
+ #define DISP_REG_OVL_ADDR_MT2701		0x0040
+ #define DISP_REG_OVL_CLRFMT_EXT			0x02d0
+ #define DISP_REG_OVL_FLOW_CTRL_DBG		0x0240
++#define OVL_FLOW_STATE					GENMASK(9, 0)
++#define OVL_FLOW_STATE_WAIT_SOF				BIT(1)
+ #define OVL_FLOW_LAYER_IDLE(n)				BIT(19 - (n))
+ #define OVL_CON_CLRFMT_BIT_DEPTH_MASK(n)		(GENMASK(1, 0) << (4 * (n)))
+ #define OVL_CON_CLRFMT_BIT_DEPTH(depth, n)		((depth) << (4 * (n)))
+@@ -217,6 +219,15 @@ void mtk_ovl_unregister_vblank_cb(struct device *dev)
+ 	ovl->vblank_cb_data = NULL;
+ }
+ 
++/* Has the OVL finished its frame, and not started the next one? */
++bool mtk_ovl_frame_idle(struct device *dev)
++{
++	struct mtk_disp_ovl *ovl = dev_get_drvdata(dev);
++	u32 val = readl(ovl->regs + DISP_REG_OVL_FLOW_CTRL_DBG);
++
++	return (val & OVL_FLOW_STATE) == OVL_FLOW_STATE_WAIT_SOF;
++}
++
+ void mtk_ovl_enable_vblank(struct device *dev)
+ {
+ 	struct mtk_disp_ovl *ovl = dev_get_drvdata(dev);
+-- 
+2.47.3
+

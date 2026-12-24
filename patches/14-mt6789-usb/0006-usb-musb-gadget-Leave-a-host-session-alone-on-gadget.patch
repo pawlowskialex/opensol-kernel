@@ -1,0 +1,103 @@
+From 8a3ef6551d51cbc981cf2e27152231edb98b16cf Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:42 +0000
+Subject: [PATCH] usb: musb: gadget: Leave a host session alone on gadget
+ (un)binding
+
+Binding or unbinding a gadget driver while a dual-role controller is
+the host restarts it as a peripheral: musb_gadget_stop() calls
+musb_stop(), which masks the interrupts and clears DEVCTL, and
+musb_gadget_start() then sets the OTG state to B_IDLE and starts a
+B-device session. The hub driver only powers the root port once, so
+nothing starts the host again, and the devices on the bus are lost.
+
+This happens with a USB role switch, where the role is set by the
+Type-C port controller independently of the gadget driver: a device
+attached at boot is lost when userspace (re)binds its configfs gadget.
+
+While the controller is the host with a session running, only record
+the gadget driver and leave the controller and its OTG state alone
+(the generic transceiver's set_peripheral() resets the state to
+B_IDLE, after which a host disconnect is ignored). The controller
+stays started, so a later switch to the peripheral role finds it as
+it would if the gadget driver had been bound before the host session.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/usb/musb/musb_gadget.c | 32 ++++++++++++++++++++++++++++++++
+ 1 file changed, 32 insertions(+)
+
+diff --git a/drivers/usb/musb/musb_gadget.c b/drivers/usb/musb/musb_gadget.c
+index 016d3f3fc..95bc1c6f4 100644
+--- a/drivers/usb/musb/musb_gadget.c
++++ b/drivers/usb/musb/musb_gadget.c
+@@ -1668,6 +1668,17 @@ static int musb_gadget_start(struct usb_gadget *g,
+ 		struct usb_gadget_driver *driver);
+ static int musb_gadget_stop(struct usb_gadget *g);
+ 
++/*
++ * A dual-role controller running a host session must not be stopped or
++ * restarted as a peripheral when a gadget driver binds or unbinds; the
++ * role switch starts the peripheral side when it is needed.
++ */
++static bool musb_in_host_session(struct musb *musb)
++{
++	return is_host_active(musb) &&
++	       (musb_readb(musb->mregs, MUSB_DEVCTL) & MUSB_DEVCTL_SESSION);
++}
++
+ static const struct usb_gadget_ops musb_gadget_operations = {
+ 	.get_frame		= musb_gadget_get_frame,
+ 	.wakeup			= musb_gadget_wakeup,
+@@ -1841,6 +1852,17 @@ static int musb_gadget_start(struct usb_gadget *g,
+ 	musb->gadget_driver = driver;
+ 
+ 	spin_lock_irqsave(&musb->lock, flags);
++	if (musb_in_host_session(musb)) {
++		/* The transceiver may reset the OTG state; keep the host's */
++		enum usb_otg_state state = musb_get_state(musb);
++
++		if (musb->xceiv)
++			otg_set_peripheral(musb->xceiv->otg, &musb->g);
++		musb_set_state(musb, state);
++		spin_unlock_irqrestore(&musb->lock, flags);
++		goto out;
++	}
++
+ 	musb->is_active = 1;
+ 
+ 	if (musb->xceiv)
+@@ -1860,6 +1882,7 @@ static int musb_gadget_start(struct usb_gadget *g,
+ 	if (musb->xceiv && musb->xceiv->last_event == USB_EVENT_ID)
+ 		musb_platform_set_vbus(musb, 1);
+ 
++out:
+ 	pm_runtime_put_autosuspend(musb->controller);
+ 
+ 	return 0;
+@@ -1888,6 +1911,14 @@ static int musb_gadget_stop(struct usb_gadget *g)
+ 
+ 	spin_lock_irqsave(&musb->lock, flags);
+ 
++	if (musb_in_host_session(musb)) {
++		if (musb->xceiv)
++			otg_set_peripheral(musb->xceiv->otg, NULL);
++		musb->gadget_driver = NULL;
++		spin_unlock_irqrestore(&musb->lock, flags);
++		goto out;
++	}
++
+ 	musb_hnp_stop(musb);
+ 
+ 	(void) musb_gadget_vbus_draw(&musb->g, 0);
+@@ -1912,6 +1943,7 @@ static int musb_gadget_stop(struct usb_gadget *g)
+ 	 */
+ 	usb_gadget_set_state(g, USB_STATE_NOTATTACHED);
+ 
++out:
+ 	/* Force check of devctl register for PM runtime */
+ 	pm_runtime_put_autosuspend(musb->controller);
+ 
+-- 
+2.47.3
+

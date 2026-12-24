@@ -1,0 +1,91 @@
+From 6b485c05423dd70908fcf61061ef28b53bd23e1c Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Tue, 24 Nov 2026 12:10:00 +0000
+Subject: [PATCH 18/22] drm/mediatek: ovl: Stop a scanout left by the boot
+ loader on MT6789
+
+The MT6789 boot loader leaves the display pipeline scanning out a
+splash screen through OVL0_2L cascaded into OVL0: OVL0 takes the output
+of OVL0_2L as its background (BGCLR_SEL_IN, with mmsys OVL_CON = 0x9).
+When the CRTC is first enabled it routes the pipeline and resets OVL0
+while OVL0 is still enabled, its layers still fetching and its
+background still selected from OVL0_2L:
+
+- Resetting or disabling an MT6789 OVL whose layers are still fetching
+  from memory can leave it stuck in its internal reset.
+- OVL0 keeps waiting for a background from OVL0_2L, which is not part
+  of the CRTC's path.
+
+The CRTC enables the clocks of its components before it routes and
+configures them. An OVL is only still enabled at that point if the boot
+loader left it so: the CRTC stops its components when it is disabled,
+and their registers reset when the power domain goes off. On MT6789,
+stop such an OVL there, with the drain of its layers from the previous
+patch, and make it use its own background color. The OVL0_2L bits of
+OVL_CON are left as they are until the power domain goes off; OVL0 no
+longer takes its background from there.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_disp_ovl.c | 23 ++++++++++++++++++++++-
+ 1 file changed, 22 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+index a432b737e..8e69133ef 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+@@ -157,6 +157,7 @@ struct mtk_disp_ovl_data {
+ 	bool supports_clrfmt_ext;
+ 	bool bypass_shadow;
+ 	bool drain_layers_on_stop;
++	bool stop_boot_scanout;
+ };
+ 
+ /*
+@@ -262,8 +263,26 @@ bool mtk_ovl_is_afbc_supported(struct device *dev)
+ int mtk_ovl_clk_enable(struct device *dev)
+ {
+ 	struct mtk_disp_ovl *ovl = dev_get_drvdata(dev);
++	int ret;
++
++	ret = clk_prepare_enable(ovl->clk);
++	if (ret)
++		return ret;
++
++	/*
++	 * The CRTC enables the clocks before it routes the pipeline and
++	 * resets the OVL. The OVL is only still enabled at this point if the
++	 * boot loader left it scanning out, possibly blending another OVL's
++	 * output as its background. Stop it cleanly, and make it use its own
++	 * background, before the pipeline is changed underneath it.
++	 */
++	if (ovl->data->stop_boot_scanout &&
++	    readl(ovl->regs + DISP_REG_OVL_EN) & OVL_EN) {
++		mtk_ovl_stop(dev);
++		mtk_ovl_bgclr_in_off(dev);
++	}
+ 
+-	return clk_prepare_enable(ovl->clk);
++	return 0;
+ }
+ 
+ void mtk_ovl_clk_disable(struct device *dev)
+@@ -788,6 +807,7 @@ static const struct mtk_disp_ovl_data mt6789_ovl_driver_data = {
+ 	.num_formats = ARRAY_SIZE(mt8173_formats),
+ 	.bypass_shadow = true,
+ 	.drain_layers_on_stop = true,
++	.stop_boot_scanout = true,
+ };
+ 
+ static const struct mtk_disp_ovl_data mt6789_ovl_2l_driver_data = {
+@@ -803,6 +823,7 @@ static const struct mtk_disp_ovl_data mt6789_ovl_2l_driver_data = {
+ 	.num_formats = ARRAY_SIZE(mt8173_formats),
+ 	.bypass_shadow = true,
+ 	.drain_layers_on_stop = true,
++	.stop_boot_scanout = true,
+ };
+ 
+ static const struct mtk_disp_ovl_data mt8192_ovl_driver_data = {
+-- 
+2.47.3
+

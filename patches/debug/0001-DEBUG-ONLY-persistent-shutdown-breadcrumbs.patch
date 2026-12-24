@@ -1,0 +1,158 @@
+From ec9f3f15b2a6f24ce21a59934ef0b20cf9b63382 Mon Sep 17 00:00:00 2001
+From: opensol debug <debug@opensol.invalid>
+Date: Fri, 13 Nov 2026 22:01:19 +0000
+Subject: [PATCH] DEBUG ONLY: persistent shutdown breadcrumbs
+
+Not for upstream. Records the last reboot steps (notifiers, each device shutdown, syscore, restart handlers) in debug-met at 0x9fe61000; see docs/tracing.md.
+---
+ drivers/base/core.c    |  3 ++
+ include/linux/reboot.h |  1 +
+ kernel/reboot.c        | 70 ++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 74 insertions(+)
+
+diff --git a/drivers/base/core.c b/drivers/base/core.c
+index cbe05197d..6f2e375b6 100644
+--- a/drivers/base/core.c
++++ b/drivers/base/core.c
+@@ -26,6 +26,7 @@
+ #include <linux/of.h>
+ #include <linux/of_device.h>
+ #include <linux/pm_runtime.h>
++#include <linux/reboot.h>	/* DEBUG ONLY: opensol_bc() */
+ #include <linux/sched/mm.h>
+ #include <linux/sched/signal.h>
+ #include <linux/slab.h>
+@@ -4921,6 +4922,7 @@ void device_shutdown(void)
+ 				dev_info(dev, "shutdown_pre\n");
+ 			dev->class->shutdown_pre(dev);
+ 		}
++		opensol_bc(3, dev_name(dev));
+ 		if (dev->bus && dev->bus->shutdown) {
+ 			if (initcall_debug)
+ 				dev_info(dev, "shutdown\n");
+@@ -4931,6 +4933,7 @@ void device_shutdown(void)
+ 			dev->driver->shutdown(dev);
+ 		}
+ 
++		opensol_bc(4, dev_name(dev));
+ 		device_unlock(dev);
+ 		if (parent)
+ 			device_unlock(parent);
+diff --git a/include/linux/reboot.h b/include/linux/reboot.h
+index aa08c3bbb..1a883c0ee 100644
+--- a/include/linux/reboot.h
++++ b/include/linux/reboot.h
+@@ -168,6 +168,7 @@ void unregister_platform_power_off(void (*power_off)(void));
+  */
+ 
+ extern void kernel_restart_prepare(char *cmd);
++void opensol_bc(u32 step, const char *name);	/* DEBUG ONLY */
+ extern void kernel_restart(char *cmd);
+ extern void kernel_halt(void);
+ extern void kernel_power_off(void);
+diff --git a/kernel/reboot.c b/kernel/reboot.c
+index 9a84401ad..7d6bdb56e 100644
+--- a/kernel/reboot.c
++++ b/kernel/reboot.c
+@@ -107,12 +107,78 @@ void emergency_restart(void)
+ }
+ EXPORT_SYMBOL_GPL(emergency_restart);
+ 
++/*
++ * DEBUG ONLY (opensol, docs/tracing.md): persistent shutdown breadcrumbs.
++ * A ring of the last steps of reboot/shutdown at 0x9fe61000 (debug-met,
++ * nomap, survives the reset). At boot the previous boot's page is copied
++ * to 0x9fe62000 first, so the next test kernel does not erase it.
++ */
++#define OSBC_PA		0x9fe61000UL
++#define OSBC_PREV_PA	0x9fe62000UL
++#define OSBC_MAGIC	0x4448534f	/* "OSHD" */
++#define OSBC_N		32
++struct osbc_ent {
++	u32 seq, step, cpu, pad;
++	u64 ns;
++	char name[40];
++};
++struct osbc {
++	u32 magic, seq, last_step, pad;
++	struct osbc_ent ent[OSBC_N];
++};
++static struct osbc __iomem *osbc;
++
++static int __init osbc_init(void)
++{
++	void __iomem *prev = ioremap_wc(OSBC_PREV_PA, PAGE_SIZE);
++	struct osbc __iomem *b = ioremap_wc(OSBC_PA, PAGE_SIZE);
++	unsigned int i;
++
++	if (!b || !prev)
++		return 0;
++	if (readl(&b->magic) == OSBC_MAGIC)
++		for (i = 0; i < PAGE_SIZE; i += 4)
++			writel(readl((void __iomem *)b + i), prev + i);
++	for (i = 0; i < PAGE_SIZE; i += 4)
++		writel(0, (void __iomem *)b + i);
++	writel(OSBC_MAGIC, &b->magic);
++	osbc = b;
++	return 0;
++}
++early_initcall(osbc_init);
++
++void opensol_bc(u32 step, const char *name)
++{
++	struct osbc __iomem *b = osbc;
++	struct osbc_ent __iomem *e;
++	unsigned int n = 0;
++	u32 seq;
++
++	if (!b)
++		return;
++	seq = readl(&b->seq) + 1;
++	e = &b->ent[seq % OSBC_N];
++	writel(seq, &e->seq);
++	writel(step, &e->step);
++	writel(raw_smp_processor_id(), &e->cpu);
++	writeq(ktime_get_mono_fast_ns(), &e->ns);
++	for (; name && n < sizeof(e->name) - 1 && name[n]; n++)
++		writeb(name[n], &e->name[n]);
++	writeb(0, &e->name[n]);
++	writel(step, &b->last_step);
++	writel(seq, &b->seq);
++}
++EXPORT_SYMBOL(opensol_bc);
++
+ void kernel_restart_prepare(char *cmd)
+ {
++	opensol_bc(1, "reboot notifiers");
+ 	blocking_notifier_call_chain(&reboot_notifier_list, SYS_RESTART, cmd);
+ 	system_state = SYSTEM_RESTART;
+ 	usermodehelper_disable();
++	opensol_bc(2, "device_shutdown");
+ 	device_shutdown();
++	opensol_bc(5, "devices done");
+ }
+ 
+ /**
+@@ -254,7 +320,9 @@ EXPORT_SYMBOL(unregister_restart_handler);
+  */
+ void do_kernel_restart(char *cmd)
+ {
++	opensol_bc(8, "restart handlers");
+ 	atomic_notifier_call_chain(&restart_handler_list, reboot_mode, cmd);
++	opensol_bc(9, "restart handlers returned");
+ }
+ 
+ void migrate_to_reboot_cpu(void)
+@@ -299,7 +367,9 @@ void kernel_restart(char *cmd)
+ 	kernel_restart_prepare(cmd);
+ 	do_kernel_restart_prepare();
+ 	migrate_to_reboot_cpu();
++	opensol_bc(6, "syscore_shutdown");
+ 	syscore_shutdown();
++	opensol_bc(7, "machine_restart");
+ 	if (!cmd)
+ 		pr_emerg("Restarting system\n");
+ 	else
+-- 
+2.47.3
+

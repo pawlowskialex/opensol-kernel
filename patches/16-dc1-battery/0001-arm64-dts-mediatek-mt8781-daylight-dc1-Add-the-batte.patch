@@ -1,0 +1,87 @@
+From 656f9b8509eeff27932a342cef2df9b8126a4bfa Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:46:05 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Add the battery
+ fuel gauge
+
+The battery pack has a TI BQ78Z100 gauge, reached over I2C7 at 50 kHz,
+the bus speed the stock firmware uses.
+
+The gauge only responds while the PMIC's VCN33 regulator is on, which
+the bootloader leaves off and the stock firmware keeps on at 3.3 V.
+What the rail supplies on the board is not known, so keep it on
+rather than tie it to the gauge node.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../boot/dts/mediatek/mt8781-daylight-dc1.dts | 29 ++++++++++++++++++-
+ 1 file changed, 28 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+index 9262d6361..91ed6e2fa 100644
+--- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+@@ -24,6 +24,7 @@ aliases {
+ 		i2c2 = &i2c2;
+ 		i2c5 = &i2c5;
+ 		i2c6 = &i2c6;
++		i2c7 = &i2c7;
+ 		i2c8 = &i2c8;
+ 		i2c9 = &i2c9;
+ 		rtc0 = &mt6358_rtc;
+@@ -497,6 +498,18 @@ accelerometer@4c {
+ 	};
+ };
+ 
++&i2c7 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&i2c7_pins>;
++	clock-frequency = <50000>;
++	status = "okay";
++
++	fuel-gauge@55 {
++		compatible = "ti,bq78z100";
++		reg = <0x55>;
++	};
++};
++
+ &i2c8 {
+ 	pinctrl-names = "default";
+ 	pinctrl-0 = <&i2c8_pins>;
+@@ -788,6 +801,15 @@ pins-bus {
+ 		};
+ 	};
+ 
++	i2c7_pins: i2c7-pins {
++		pins-bus {
++			pinmux = <PINMUX_GPIO144__FUNC_SCL7>,
++				 <PINMUX_GPIO145__FUNC_SDA7>;
++			bias-pull-up;
++			input-enable;
++		};
++	};
++
+ 	i2c8_pins: i2c8-pins {
+ 		pins-bus {
+ 			pinmux = <PINMUX_GPIO146__FUNC_SCL8>,
+@@ -1107,11 +1129,16 @@ mt6366_vcn28_reg: vcn28 {
+ 				regulator-enable-ramp-delay = <270>;
+ 			};
+ 
++			/*
++			 * The battery fuel gauge on I2C7 does not respond unless
++			 * VCN33 is on; the stock firmware keeps it on at 3.3 V.
++			 */
+ 			mt6366_vcn33_reg: vcn33 {
+ 				regulator-name = "vcn33";
+ 				regulator-min-microvolt = <3300000>;
+-				regulator-max-microvolt = <3500000>;
++				regulator-max-microvolt = <3300000>;
+ 				regulator-enable-ramp-delay = <270>;
++				regulator-always-on;
+ 			};
+ 
+ 			mt6366_vaud28_reg: vaud28 {
+-- 
+2.47.3
+

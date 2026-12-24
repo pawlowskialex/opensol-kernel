@@ -1,0 +1,61 @@
+From 815baeb2292639dffebc2df663f8b5e2e62b5dad Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Fri, 13 Nov 2026 18:34:33 +0000
+Subject: [PATCH] drm/mediatek: crtc: Ignore frame-done before the CRTC has a
+ state
+
+mtk_crtc_create() registers mtk_crtc_ddp_irq() as the vblank callback of
+the first component, but the CRTC only gets a state later, when
+mtk_drm_kms_init() calls drm_mode_config_reset(). A frame-done interrupt
+in that window makes mtk_crtc_ddp_config() dereference the NULL state:
+
+  Unable to handle kernel NULL pointer dereference at virtual address 0000000000000158
+  pc : mtk_crtc_ddp_config+0x28/0x28c
+  lr : mtk_crtc_ddp_irq+0x5c/0x104
+  Call trace:
+   mtk_crtc_ddp_config+0x28/0x28c (P)
+   mtk_crtc_ddp_irq+0x5c/0x104
+   mtk_disp_ovl_irq_handler+0x50/0x6c
+
+On the Daylight DC-1 (MT6789) this happened in about one boot in ten,
+from the interrupts the boot loader left enabled on the OVL. The OVL and
+RDMA drivers now disable those at probe, so their interrupts only come
+after the CRTC has enabled vblank reporting. The ETHDR mixer that heads
+the ovl_adaptor path does not do that, so the window is still there for
+it if the boot loader leaves its interrupt enabled.
+
+Ignore the interrupt until the CRTC has a state; there is nothing to
+configure or complete before that.
+
+Fixes: b74d921b900b ("drm/mediatek: Add vblank register/unregister callback functions")
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_crtc.c | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_crtc.c b/drivers/gpu/drm/mediatek/mtk_crtc.c
+index 2415f4bf3..5a8781d89 100644
+--- a/drivers/gpu/drm/mediatek/mtk_crtc.c
++++ b/drivers/gpu/drm/mediatek/mtk_crtc.c
+@@ -649,6 +649,18 @@ static void mtk_crtc_ddp_irq(void *data)
+ 
+ #if IS_REACHABLE(CONFIG_MTK_CMDQ)
+ 	struct drm_device *dev = mtk_crtc->base.dev;
++#endif
++
++	/*
++	 * The vblank callback is registered when the CRTC is created, but the
++	 * CRTC only gets a state in drm_mode_config_reset(). A pipeline left
++	 * running by the boot firmware raises frame-done interrupts in
++	 * between, and mtk_crtc_ddp_config() would dereference the NULL state.
++	 */
++	if (!crtc->state)
++		return;
++
++#if IS_REACHABLE(CONFIG_MTK_CMDQ)
+ 	if (!priv->data->shadow_register && !mtk_crtc->cmdq_client.chan)
+ 		mtk_crtc_ddp_config(crtc, NULL);
+ 	else if (mtk_crtc->cmdq_vblank_cnt > 0 && --mtk_crtc->cmdq_vblank_cnt == 0)
+-- 
+2.47.3
+

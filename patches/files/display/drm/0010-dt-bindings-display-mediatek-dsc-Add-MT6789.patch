@@ -1,0 +1,35 @@
+From 7f0c4f79030addaafa4842f028bc7e7a474350e8 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Fri, 13 Nov 2026 02:14:36 +0000
+Subject: [PATCH 10/22] dt-bindings: display: mediatek: dsc: Add MT6789
+
+Add the MT6789 display stream compression block. It is a DSC 1.2
+encoder in front of the DSI: besides the picture and slice geometry it
+takes the 20 words of the picture parameter set (0x80-0xcc), has a DSC
+1.2 empty-flag selection in DSC_CON[15:14], and its registers are
+double-buffered behind a shadow control at 0x200 that has to be
+committed before the block is enabled. The MT8195 block is only known
+in relay mode, and the relay setup the MT8195 binding implies (dual
+input/output) has not been tried on MT6789, so it gets its own
+compatible without a fallback.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../devicetree/bindings/display/mediatek/mediatek,dsc.yaml       | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/display/mediatek/mediatek,dsc.yaml b/Documentation/devicetree/bindings/display/mediatek/mediatek,dsc.yaml
+index a5b88eb97..941284104 100644
+--- a/Documentation/devicetree/bindings/display/mediatek/mediatek,dsc.yaml
++++ b/Documentation/devicetree/bindings/display/mediatek/mediatek,dsc.yaml
+@@ -21,6 +21,7 @@ properties:
+   compatible:
+     oneOf:
+       - enum:
++          - mediatek,mt6789-disp-dsc
+           - mediatek,mt8195-disp-dsc
+       - items:
+           - const: mediatek,mt8188-disp-dsc
+-- 
+2.47.3
+

@@ -1,0 +1,56 @@
+From 9ad4bf654b37611067414b7f40fa3cbee75b80d6 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Thu, 17 Dec 2026 16:05:32 +0000
+Subject: [PATCH] dt-bindings: display: mediatek: ovl: Allow a boot framebuffer
+ region
+
+The boot loader can leave the overlay engines scanning out a splash
+screen. Allow a memory-region on the OVL nodes, so that a reserved-memory
+node with "iommu-addresses" can keep that buffer mapped in the IOMMU until
+the display driver takes over.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../bindings/display/mediatek/mediatek,ovl-2l.yaml         | 7 +++++++
+ .../devicetree/bindings/display/mediatek/mediatek,ovl.yaml | 7 +++++++
+ 2 files changed, 14 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/display/mediatek/mediatek,ovl-2l.yaml b/Documentation/devicetree/bindings/display/mediatek/mediatek,ovl-2l.yaml
+index ac0d924a4..f488c54d3 100644
+--- a/Documentation/devicetree/bindings/display/mediatek/mediatek,ovl-2l.yaml
++++ b/Documentation/devicetree/bindings/display/mediatek/mediatek,ovl-2l.yaml
+@@ -35,6 +35,13 @@ properties:
+   interrupts:
+     maxItems: 1
+ 
++  memory-region:
++    maxItems: 1
++    description:
++      Boot framebuffer the engine may still be scanning out when the OS
++      starts; with "iommu-addresses" it stays mapped until the driver takes
++      over.
++
+   power-domains:
+     description: A phandle and PM domain specifier as defined by bindings of
+       the power controller specified by phandle. See
+diff --git a/Documentation/devicetree/bindings/display/mediatek/mediatek,ovl.yaml b/Documentation/devicetree/bindings/display/mediatek/mediatek,ovl.yaml
+index 4df5c7b41..830eea4b3 100644
+--- a/Documentation/devicetree/bindings/display/mediatek/mediatek,ovl.yaml
++++ b/Documentation/devicetree/bindings/display/mediatek/mediatek,ovl.yaml
+@@ -56,6 +56,13 @@ properties:
+   interrupts:
+     maxItems: 1
+ 
++  memory-region:
++    maxItems: 1
++    description:
++      Boot framebuffer the engine may still be scanning out when the OS
++      starts; with "iommu-addresses" it stays mapped until the driver takes
++      over.
++
+   power-domains:
+     description: A phandle and PM domain specifier as defined by bindings of
+       the power controller specified by phandle. See
+-- 
+2.47.3
+

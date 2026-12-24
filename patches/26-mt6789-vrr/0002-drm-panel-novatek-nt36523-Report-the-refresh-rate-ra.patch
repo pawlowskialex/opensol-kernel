@@ -1,0 +1,73 @@
+From 2fbd413f6a53e6b6e7455f45104d547e5a6c564a Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:53 +0000
+Subject: [PATCH] drm/panel: novatek-nt36523: Report the refresh rate range of
+ the DC-1 panel
+
+The 60 Hz and 120 Hz modes of the Daylight DC-1's Sharp panel differ only
+in the vertical front porch, and the panel follows other porch lengths as
+well: it keeps its image for as long as the porch lasts. Stretching the
+porch on a running panel gave every rate that was tried from 118 Hz down
+to 5.7 Hz, the longest porch the DSI host of the tablet can make, without
+visible flicker in short tests.
+
+Report 6 Hz up to the rate of the fastest mode as the panel's range of
+refresh rates, so that a DSI host that can vary the front porch can offer
+a variable refresh rate.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/gpu/drm/panel/panel-novatek-nt36523.c | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/drivers/gpu/drm/panel/panel-novatek-nt36523.c b/drivers/gpu/drm/panel/panel-novatek-nt36523.c
+index 19e8cf6bc..e061351a0 100644
+--- a/drivers/gpu/drm/panel/panel-novatek-nt36523.c
++++ b/drivers/gpu/drm/panel/panel-novatek-nt36523.c
+@@ -52,6 +52,8 @@ struct panel_desc {
+ 
+ 	const struct drm_display_mode *modes;
+ 	unsigned int num_modes;
++	/* lowest refresh rate, for panels that can wait for the next frame */
++	unsigned int min_vrefresh;
+ 	const struct mipi_dsi_device_info dsi_info;
+ 	int (*init_sequence)(struct panel_info *pinfo);
+ 	void (*reset)(struct panel_info *pinfo);
+@@ -1074,6 +1076,7 @@ static void dc1_sharp_reset(struct panel_info *pinfo)
+ static const struct panel_desc dc1_sharp_desc = {
+ 	.modes = dc1_sharp_modes,
+ 	.num_modes = ARRAY_SIZE(dc1_sharp_modes),
++	.min_vrefresh = 6,
+ 	.width_mm = 160,
+ 	.height_mm = 213,
+ 	.bpc = 8,
+@@ -1219,6 +1222,7 @@ static int nt36523_get_modes(struct drm_panel *panel,
+ 			       struct drm_connector *connector)
+ {
+ 	struct panel_info *pinfo = to_panel_info(panel);
++	unsigned int max_vrefresh = 0;
+ 	int i;
+ 
+ 	for (i = 0; i < pinfo->desc->num_modes; i++) {
+@@ -1238,11 +1242,18 @@ static int nt36523_get_modes(struct drm_panel *panel,
+ 
+ 		drm_mode_set_name(mode);
+ 		drm_mode_probed_add(connector, mode);
++		max_vrefresh = max_t(unsigned int, max_vrefresh,
++				     drm_mode_vrefresh(mode));
+ 	}
+ 
+ 	connector->display_info.width_mm = pinfo->desc->width_mm;
+ 	connector->display_info.height_mm = pinfo->desc->height_mm;
+ 	connector->display_info.bpc = pinfo->desc->bpc;
++	if (pinfo->desc->min_vrefresh) {
++		connector->display_info.monitor_range.min_vfreq =
++			pinfo->desc->min_vrefresh;
++		connector->display_info.monitor_range.max_vfreq = max_vrefresh;
++	}
+ 
+ 	return pinfo->desc->num_modes;
+ }
+-- 
+2.47.3
+

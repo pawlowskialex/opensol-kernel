@@ -1,0 +1,36 @@
+From f476a32a1e68338024d1ce99042a964b9b1ae867 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Fri, 13 Nov 2026 02:14:36 +0000
+Subject: [PATCH] dt-bindings: soc: mediatek: mutex: Add MT6789
+
+Add the MT6789 display mutex. Its MOD and SOF bit assignments differ
+from the other SoCs, so it is not compatible with any of them.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../devicetree/bindings/soc/mediatek/mediatek,mutex.yaml        | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/soc/mediatek/mediatek,mutex.yaml b/Documentation/devicetree/bindings/soc/mediatek/mediatek,mutex.yaml
+index 1ba086ad7..81bef84a3 100644
+--- a/Documentation/devicetree/bindings/soc/mediatek/mediatek,mutex.yaml
++++ b/Documentation/devicetree/bindings/soc/mediatek/mediatek,mutex.yaml
+@@ -29,6 +29,7 @@ properties:
+     enum:
+       - mediatek,mt2701-disp-mutex
+       - mediatek,mt2712-disp-mutex
++      - mediatek,mt6789-disp-mutex
+       - mediatek,mt6795-disp-mutex
+       - mediatek,mt8167-disp-mutex
+       - mediatek,mt8173-disp-mutex
+@@ -84,6 +85,7 @@ allOf:
+             enum:
+               - mediatek,mt2701-disp-mutex
+               - mediatek,mt2712-disp-mutex
++              - mediatek,mt6789-disp-mutex
+               - mediatek,mt6795-disp-mutex
+               - mediatek,mt8173-disp-mutex
+               - mediatek,mt8186-disp-mutex
+-- 
+2.47.3
+

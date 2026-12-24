@@ -1,0 +1,28 @@
+From a5f00b9475ff3d70da740d53abbb4d72d6c97f0b Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Fri, 13 Nov 2026 02:14:35 +0000
+Subject: [PATCH 05/20] dt-bindings: display: mediatek: ccorr: Add MT6789
+
+Add the MT6789 color correction block. Like MT8192 it uses 11 fractional
+bits for its matrix coefficients, so use that as the fallback.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../devicetree/bindings/display/mediatek/mediatek,ccorr.yaml     | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/display/mediatek/mediatek,ccorr.yaml b/Documentation/devicetree/bindings/display/mediatek/mediatek,ccorr.yaml
+index 5c5068128..31f629dd2 100644
+--- a/Documentation/devicetree/bindings/display/mediatek/mediatek,ccorr.yaml
++++ b/Documentation/devicetree/bindings/display/mediatek/mediatek,ccorr.yaml
+@@ -31,6 +31,7 @@ properties:
+           - const: mediatek,mt8183-disp-ccorr
+       - items:
+           - enum:
++              - mediatek,mt6789-disp-ccorr
+               - mediatek,mt8186-disp-ccorr
+               - mediatek,mt8188-disp-ccorr
+               - mediatek,mt8195-disp-ccorr
+-- 
+2.47.3
+

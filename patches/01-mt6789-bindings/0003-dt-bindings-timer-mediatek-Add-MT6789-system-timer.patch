@@ -1,0 +1,28 @@
+From d961bb7d4c237c6ade6b652351df4c908781b505 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:26:10 +0000
+Subject: [PATCH 03/13] dt-bindings: timer: mediatek: Add MT6789 system timer
+
+The MT6789 system timer is compatible with the MT6765 one. Add a
+compatible for it with the MT6765 fallback.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ Documentation/devicetree/bindings/timer/mediatek,timer.yaml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/timer/mediatek,timer.yaml b/Documentation/devicetree/bindings/timer/mediatek,timer.yaml
+index 337580dc7..29f5633b1 100644
+--- a/Documentation/devicetree/bindings/timer/mediatek,timer.yaml
++++ b/Documentation/devicetree/bindings/timer/mediatek,timer.yaml
+@@ -41,6 +41,7 @@ properties:
+       - items:
+           - enum:
+               - mediatek,mt7629-timer
++              - mediatek,mt6789-timer
+               - mediatek,mt8183-timer
+               - mediatek,mt8186-timer
+               - mediatek,mt8188-timer
+-- 
+2.47.3
+

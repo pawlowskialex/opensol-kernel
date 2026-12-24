@@ -1,0 +1,49 @@
+From 0b9918328e246a344da4e7632ebd99643a994179 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:40 +0000
+Subject: [PATCH] dt-bindings: power: supply: richtek,rt9471: Add
+ secondary-charger mode
+
+The RT9471 can charge in parallel with a primary charger, which decides
+when the second one helps. Add a property for that wiring. Such a
+charger has to be held off by its charge enable pin, as the chip
+enables its input again when VBUS appears, so the property needs
+charge-enable-gpios.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../bindings/power/supply/richtek,rt9471.yaml         | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/power/supply/richtek,rt9471.yaml b/Documentation/devicetree/bindings/power/supply/richtek,rt9471.yaml
+index fbb54cfec..cee0bf40b 100644
+--- a/Documentation/devicetree/bindings/power/supply/richtek,rt9471.yaml
++++ b/Documentation/devicetree/bindings/power/supply/richtek,rt9471.yaml
+@@ -29,6 +29,14 @@ properties:
+     description: GPIO used to turn on and off charging.
+     maxItems: 1
+ 
++  richtek,secondary-charger:
++    type: boolean
++    description:
++      The charger is wired in parallel with a primary charger, which enables
++      it when needed and does the USB port detection (BC1.2). Charging must
++      then be held off by the charge enable pin, as the chip enables its
++      input again when VBUS appears.
++
+   wakeup-source: true
+ 
+   interrupts:
+@@ -45,6 +53,9 @@ required:
+   - wakeup-source
+   - interrupts
+ 
++dependencies:
++  richtek,secondary-charger: [ charge-enable-gpios ]
++
+ additionalProperties: false
+ 
+ examples:
+-- 
+2.47.3
+

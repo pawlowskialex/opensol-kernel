@@ -1,0 +1,40 @@
+From 1d33525704e749cba0df57a1a7cfca0c8c2533f7 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:52 +0000
+Subject: [PATCH] drm/mediatek: Don't ask for a CMDQ channel without a mailbox
+
+When the mmsys node has no "mboxes" property, mtk_crtc_create()
+still requests a mailbox channel, and the mailbox core logs an error
+for each CRTC before the driver falls back to writing the registers
+from the CPU, as intended:
+
+  mbox_request_channel: can't parse "mboxes" property
+
+Only request the channel if the property is there.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_crtc.c | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_crtc.c b/drivers/gpu/drm/mediatek/mtk_crtc.c
+index 5a8781d89..608cca735 100644
+--- a/drivers/gpu/drm/mediatek/mtk_crtc.c
++++ b/drivers/gpu/drm/mediatek/mtk_crtc.c
+@@ -1141,8 +1141,12 @@ int mtk_crtc_create(struct drm_device *drm_dev, const unsigned int *path,
+ 	mtk_crtc->cmdq_client.client.tx_block = false;
+ 	mtk_crtc->cmdq_client.client.knows_txdone = true;
+ 	mtk_crtc->cmdq_client.client.rx_callback = ddp_cmdq_cb;
+-	mtk_crtc->cmdq_client.chan =
++	/* Without a GCE in the device tree, write the registers by CPU */
++	if (of_property_present(mtk_crtc->mmsys_dev->of_node, "mboxes"))
++		mtk_crtc->cmdq_client.chan =
+ 			mbox_request_channel(&mtk_crtc->cmdq_client.client, i);
++	else
++		mtk_crtc->cmdq_client.chan = ERR_PTR(-ENODEV);
+ 	if (IS_ERR(mtk_crtc->cmdq_client.chan)) {
+ 		dev_dbg(dev, "mtk_crtc %d failed to create mailbox client, writing register by CPU now\n",
+ 			drm_crtc_index(&mtk_crtc->base));
+-- 
+2.47.3
+

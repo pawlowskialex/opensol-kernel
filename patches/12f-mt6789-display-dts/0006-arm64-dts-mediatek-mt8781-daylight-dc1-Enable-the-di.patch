@@ -1,0 +1,39 @@
+From 7d0031ce8fa22488e3f2f87e0366b6b06393478c Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:46:04 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Enable the display
+
+Enable the DSI host and its D-PHY.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+index 4fc4d040e..274c03683 100644
+--- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+@@ -292,6 +292,8 @@ reg_wacom_3v3: regulator-wacom-3v3 {
+ };
+ 
+ &dsi0 {
++	status = "okay";
++
+ 	panel: panel@0 {
+ 		compatible = "daylight,dc-1-sharp-nt36523n", "novatek,nt36523n";
+ 		reg = <0>;
+@@ -446,6 +448,10 @@ &mfg1 {
+ 	domain-supply = <&mt6366_vgpu_reg>;
+ };
+ 
++&mipi_tx0 {
++	status = "okay";
++};
++
+ &mmc0 {
+ 	pinctrl-names = "default", "state_uhs";
+ 	pinctrl-0 = <&mmc0_pins_default>;
+-- 
+2.47.3
+

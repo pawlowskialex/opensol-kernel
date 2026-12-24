@@ -1,0 +1,91 @@
+From baf7e259f9a930bc55fc51c48f3e1ed6360a8c81 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:39 +0000
+Subject: [PATCH] power: supply: core: Add power_supply_for_each_supplicant()
+
+A charger may need properties of the battery it charges, such as its
+temperature when the charger has no thermistor input of its own. The
+core knows which supplies a power supply supplies, whether they are
+linked through supplied_to or supplied_from (power-supplies in the
+device tree), but drivers can only walk all power supplies and compare
+the names in supplied_from themselves.
+
+Add an iterator over the power supplies that a power supply supplies.
+The caller picks the one it needs, e.g. the battery among the supplies
+of a charger that also feeds a secondary charger.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/power/supply/power_supply_core.c | 42 ++++++++++++++++++++++++
+ include/linux/power_supply.h             |  2 ++
+ 2 files changed, 44 insertions(+)
+
+diff --git a/drivers/power/supply/power_supply_core.c b/drivers/power/supply/power_supply_core.c
+index 1cc203f27..e8603b18b 100644
+--- a/drivers/power/supply/power_supply_core.c
++++ b/drivers/power/supply/power_supply_core.c
+@@ -441,6 +441,48 @@ int power_supply_get_property_from_supplier(struct power_supply *psy,
+ }
+ EXPORT_SYMBOL_GPL(power_supply_get_property_from_supplier);
+ 
++struct psy_for_each_supplicant_data {
++	struct power_supply *psy;
++	int (*fn)(struct power_supply *psy, void *data);
++	void *data;
++};
++
++static int __power_supply_supplicant_cb(struct power_supply *epsy, void *_data)
++{
++	struct psy_for_each_supplicant_data *data = _data;
++
++	if (!__power_supply_is_supplied_by(data->psy, epsy))
++		return 0;
++
++	return data->fn(epsy, data->data);
++}
++
++/**
++ * power_supply_for_each_supplicant() - Iterate over the supplies @psy supplies
++ * @psy: The supplier, e.g. a charger
++ * @data: Passed to @fn
++ * @fn: Called for each power supply that @psy supplies, as listed in its
++ *	supplied_to or the supply's supplied_from; a non-zero return value
++ *	stops the iteration
++ *
++ * This lets a charger find the battery it charges, for example to read its
++ * temperature.
++ *
++ * Return: 0, or the non-zero value @fn returned.
++ */
++int power_supply_for_each_supplicant(struct power_supply *psy, void *data,
++				     int (*fn)(struct power_supply *psy, void *data))
++{
++	struct psy_for_each_supplicant_data cb_data = {
++		.psy = psy,
++		.fn = fn,
++		.data = data,
++	};
++
++	return power_supply_for_each_psy(&cb_data, __power_supply_supplicant_cb);
++}
++EXPORT_SYMBOL_GPL(power_supply_for_each_supplicant);
++
+ static int power_supply_match_device_by_name(struct device *dev, const void *data)
+ {
+ 	const char *name = data;
+diff --git a/include/linux/power_supply.h b/include/linux/power_supply.h
+index cce61137a..d1fb9f6d9 100644
+--- a/include/linux/power_supply.h
++++ b/include/linux/power_supply.h
+@@ -903,6 +903,8 @@ extern int power_supply_am_i_supplied(struct power_supply *psy);
+ int power_supply_get_property_from_supplier(struct power_supply *psy,
+ 					    enum power_supply_property psp,
+ 					    union power_supply_propval *val);
++int power_supply_for_each_supplicant(struct power_supply *psy, void *data,
++				     int (*fn)(struct power_supply *psy, void *data));
+ 
+ static inline bool
+ power_supply_supports_maintenance_charging(struct power_supply_battery_info *info)
+-- 
+2.47.3
+

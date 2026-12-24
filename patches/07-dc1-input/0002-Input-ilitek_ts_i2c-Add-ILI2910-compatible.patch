@@ -1,0 +1,28 @@
+From 41656a6451d6d6fad7cddf1cb6d07dd2043f57aa Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:34 +0000
+Subject: [PATCH] Input: ilitek_ts_i2c - Add ILI2910 compatible
+
+The ILI2910 reports protocol version 0x600 and works with the existing
+protocol handling. Tested on a Daylight DC-1.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/input/touchscreen/ilitek_ts_i2c.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/drivers/input/touchscreen/ilitek_ts_i2c.c b/drivers/input/touchscreen/ilitek_ts_i2c.c
+index 74ffed981..dda94b08d 100644
+--- a/drivers/input/touchscreen/ilitek_ts_i2c.c
++++ b/drivers/input/touchscreen/ilitek_ts_i2c.c
+@@ -663,6 +663,7 @@ static const struct of_device_id ilitek_ts_i2c_match[] = {
+ 	{.compatible = "ilitek,ili2326",},
+ 	{.compatible = "ilitek,ili2520",},
+ 	{.compatible = "ilitek,ili2521",},
++	{.compatible = "ilitek,ili2910",},
+ 	{ },
+ };
+ MODULE_DEVICE_TABLE(of, ilitek_ts_i2c_match);
+-- 
+2.47.3
+

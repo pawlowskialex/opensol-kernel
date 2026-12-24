@@ -1,0 +1,24 @@
+From 469ade070282015a1a31f62a9453b0d7263969f6 Mon Sep 17 00:00:00 2001
+From: opensol debug <debug@opensol.invalid>
+Date: Sat, 14 Nov 2026 14:14:20 +0000
+Subject: [PATCH 3/3] DEBUG-ONLY: dc1: bisect: VSIM1 back to boot state, only
+ VCN33 always on
+
+---
+ arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+index 6d35ee5f8..70a12aa5e 100644
+--- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+@@ -1183,6 +1183,5 @@ mt6366_vsim1_reg: vsim1 {
+ 		regulator-name = "vsim1";
+ 		regulator-min-microvolt = <1700000>;
+ 		regulator-max-microvolt = <3100000>;
+-		regulator-always-on;
+ 	};
+ };
+-- 
+2.47.3
+

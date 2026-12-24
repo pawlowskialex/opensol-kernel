@@ -1,0 +1,40 @@
+From 788cdc72f02206f985a929eaa5fe483e7fba9beb Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:46 +0000
+Subject: [PATCH] iio: adc: mt6359: Mask the ready bit in MT6357/MT6358
+ impedance readings
+
+The MT6357/MT6358 battery impedance result is read from an AUXADC data
+register whose bit 15 is the ready flag, as for every other channel.
+mt6359_auxadc_read_adc() masks the reading to the channel's resolution,
+but mt6358_read_imp() returns the register as is, so a 15-bit batt_v
+reading comes back with 32768 added.
+
+Mask it the same way. On an MT6366 (MT6358 family) the raw value goes
+from 59164 to 26396, which matches the BATADC reading of the same
+battery taken at the same time (26395).
+
+Fixes: 3587914bf61d ("iio: adc: Add support for MediaTek MT6357/8/9 Auxiliary ADC")
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/iio/adc/mt6359-auxadc.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/iio/adc/mt6359-auxadc.c b/drivers/iio/adc/mt6359-auxadc.c
+index 88b0e2630..95a481682 100644
+--- a/drivers/iio/adc/mt6359-auxadc.c
++++ b/drivers/iio/adc/mt6359-auxadc.c
+@@ -502,7 +502,7 @@ static int mt6358_read_imp(struct mt6359_auxadc *adc_dev,
+ 	mt6358_stop_imp_conv(adc_dev);
+ 
+ 	if (vbat)
+-		*vbat = val_v;
++		*vbat = val_v & GENMASK(chan->scan_type.realbits - 1, 0);
+ 	if (ibat)
+ 		*ibat = 0;
+ 
+
+base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+-- 
+2.47.3
+

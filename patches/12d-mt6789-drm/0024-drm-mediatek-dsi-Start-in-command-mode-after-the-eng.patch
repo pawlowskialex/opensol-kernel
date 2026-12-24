@@ -1,0 +1,46 @@
+From 442b3c0eb730ddbb92c04ae09e60c49a8d57c851 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Fri, 13 Nov 2026 02:08:17 +0000
+Subject: [PATCH] drm/mediatek: dsi: Start in command mode after the engine
+ reset
+
+mtk_dsi_poweron() resets the engine and then relies on DSI_MODE_CTRL
+being in command mode for the panel's initialisation commands. On
+MT6789 the engine reset (DSI_CON_CTRL.DSI_RESET) does not clear
+DSI_MODE_CTRL: with the boot firmware's video mode still selected, the
+first DCS transfer finds MODE != 0, tries to switch to command mode and
+times out waiting for VM_DONE. This was observed on the Daylight DC-1,
+whose boot firmware leaves the panel running in video mode.
+
+Clear DSI_START and select command mode right after the reset. Video
+mode is selected and started later by mtk_output_dsi_enable() as
+before, so for a controller that comes out of reset in command mode
+this changes nothing.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_dsi.c | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
+index 62b06a389..2b3d9e0be 100644
+--- a/drivers/gpu/drm/mediatek/mtk_dsi.c
++++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
+@@ -748,6 +748,14 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ 		       dsi->regs + dsi->driver_data->reg_shadow_dbg_off);
+ 
+ 	mtk_dsi_reset_engine(dsi);
++	/*
++	 * The engine reset does not clear DSI_MODE_CTRL on all SoCs. Start in
++	 * command mode with no transfer triggered, so that the panel commands
++	 * sent before mtk_output_dsi_enable() go out as commands, whatever
++	 * state the firmware or a failed power-off left behind.
++	 */
++	mtk_dsi_stop(dsi);
++	mtk_dsi_set_cmd_mode(dsi);
+ 	mtk_dsi_phy_timconfig(dsi);
+ 
+ 	mtk_dsi_ps_control(dsi, true);
+-- 
+2.47.3
+

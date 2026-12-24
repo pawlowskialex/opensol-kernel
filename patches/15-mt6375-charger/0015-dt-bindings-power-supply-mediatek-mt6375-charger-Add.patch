@@ -1,0 +1,37 @@
+From e62010364d07d57f80ae2de32536dbd1d2185230 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:41 +0000
+Subject: [PATCH] dt-bindings: power: supply: mediatek,mt6375-charger: Add a
+ parallel charger
+
+Boards may pair the MT6375 charger with a second charger that charges
+the battery in parallel on strong sources, to split the heat. Add a
+property to reference it.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../bindings/power/supply/mediatek,mt6375-charger.yaml    | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/power/supply/mediatek,mt6375-charger.yaml b/Documentation/devicetree/bindings/power/supply/mediatek,mt6375-charger.yaml
+index da994947b..9635b7df3 100644
+--- a/Documentation/devicetree/bindings/power/supply/mediatek,mt6375-charger.yaml
++++ b/Documentation/devicetree/bindings/power/supply/mediatek,mt6375-charger.yaml
+@@ -38,6 +38,14 @@ properties:
+ 
+   monitored-battery: true
+ 
++  mediatek,parallel-charger:
++    $ref: /schemas/types.yaml#/definitions/phandle
++    description:
++      A secondary charger that charges the battery in parallel, fed from
++      behind the MT6375's input current sense, so that the MT6375's input
++      current limit covers both. The MT6375 enables it on a strong power
++      source and gives it half of the battery's charge current.
++
+ required:
+   - compatible
+   - interrupts
+-- 
+2.47.3
+

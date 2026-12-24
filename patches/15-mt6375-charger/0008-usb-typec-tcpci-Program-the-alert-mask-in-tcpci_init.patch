@@ -1,0 +1,57 @@
+From 32e34705c5a246d5a1fa5777076205c0dab1a995 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:40 +0000
+Subject: [PATCH] usb: typec: tcpci: Program the alert mask in tcpci_init()
+
+tcpci_init() computes the alerts that tcpci_irq() handles, but only
+keeps them in tcpci->alert_mask. The TCPC's ALERT_MASK register keeps
+its reset value, which unmasks every alert, unless the glue driver
+writes it: the generic tcpci driver does so at probe and resume,
+rt1711h at probe with its own mask, the other glue drivers not at all.
+
+An alert that tcpci_irq() doesn't handle then asserts the alert line
+and keeps it asserted. A fault, for example, is only cleared through
+FAULT_STATUS, which tcpci_irq() doesn't touch. On a level-triggered
+interrupt, tcpci_irq() then returns IRQ_NONE over and over; the
+MediaTek MT6375, which forwards only rising edges of the alert line to
+its interrupt controller, sees no further alert at all and the port
+stalls. A TCPC that has reset itself (tcpm_tcpc_reset()) also comes
+back with the reset value, under the generic driver as well.
+
+Write the mask at the end of tcpci_init(), after the vendor init, so
+that it holds after every initialisation. tcpci_init() runs from
+tcpm_register_port(), before the glue drivers request their interrupt;
+an alert raised in between keeps the line asserted until the handler
+is installed. Drivers that write their own mask after registering the
+port (tcpci, rt1711h) end up as before, except after a TCPC reset;
+tcpci_maxim's vendor init fails on purpose to keep the core out of its
+registers and is not affected; mt6360, which clears the mask in its
+vendor init, now runs with the alerts tcpci_irq() handles unmasked.
+Tested on the MT6375 only.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/usb/typec/tcpm/tcpci.c | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/usb/typec/tcpm/tcpci.c b/drivers/usb/typec/tcpm/tcpci.c
+index c6165466c..ae1c3e496 100644
+--- a/drivers/usb/typec/tcpm/tcpci.c
++++ b/drivers/usb/typec/tcpm/tcpci.c
+@@ -712,7 +712,12 @@ static int tcpci_init(struct tcpc_dev *tcpc)
+ 
+ 	tcpci->alert_mask = reg;
+ 
+-	return 0;
++	/*
++	 * Only the alerts handled here may drive the alert line: the reset
++	 * value of the mask lets every alert assert it, including those that
++	 * tcpci_irq() can't clear, such as a fault.
++	 */
++	return tcpci_write16(tcpci, TCPC_ALERT_MASK, reg);
+ }
+ 
+ irqreturn_t tcpci_irq(struct tcpci *tcpci)
+-- 
+2.47.3
+

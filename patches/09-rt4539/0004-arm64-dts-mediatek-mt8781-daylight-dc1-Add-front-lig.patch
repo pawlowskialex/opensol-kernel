@@ -1,0 +1,103 @@
+From 9a8f792280f347a05f03cfca3aea80b207e149b7 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:46:03 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Add front lights
+
+The reflective panel is lit by two RT4539 LED drivers: white LEDs on
+I2C5 and amber LEDs on I2C2, each driving three strings at 16.16 mA
+full scale, the values the stock firmware programs.
+
+Add aliases for the I2C buses in use so that their numbers match the
+controllers.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../boot/dts/mediatek/mt8781-daylight-dc1.dts | 58 +++++++++++++++++++
+ 1 file changed, 58 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+index d030a6e83..a8e219c70 100644
+--- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+@@ -19,6 +19,14 @@ / {
+ 	model = "Daylight Computer DC-1";
+ 	compatible = "daylight,dc-1", "mediatek,mt8781", "mediatek,mt6789";
+ 
++	aliases {
++		i2c0 = &i2c0;
++		i2c2 = &i2c2;
++		i2c5 = &i2c5;
++		i2c6 = &i2c6;
++		i2c9 = &i2c9;
++	};
++
+ 	chosen {
+ 		#address-cells = <2>;
+ 		#size-cells = <2>;
+@@ -271,6 +279,38 @@ touchscreen@41 {
+ 	};
+ };
+ 
++&i2c2 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&i2c2_pins>;
++	clock-frequency = <100000>;
++	status = "okay";
++
++	frontlight_amber: backlight@3c {
++		compatible = "richtek,rt4539";
++		reg = <0x3c>;
++		enable-gpios = <&pio 99 GPIO_ACTIVE_HIGH>;
++		label = "frontlight-amber";
++		led-sources = <0 1 3>;
++		led-max-microamp = <16160>;
++	};
++};
++
++&i2c5 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&i2c5_pins>;
++	clock-frequency = <100000>;
++	status = "okay";
++
++	frontlight_white: backlight@3c {
++		compatible = "richtek,rt4539";
++		reg = <0x3c>;
++		enable-gpios = <&pio 98 GPIO_ACTIVE_HIGH>;
++		label = "frontlight-white";
++		led-sources = <0 1 3>;
++		led-max-microamp = <16160>;
++	};
++};
++
+ &i2c6 {
+ 	pinctrl-names = "default";
+ 	pinctrl-0 = <&i2c6_pins>;
+@@ -437,6 +477,24 @@ pins-bus {
+ 		};
+ 	};
+ 
++	i2c2_pins: i2c2-pins {
++		pins-bus {
++			pinmux = <PINMUX_GPIO134__FUNC_SCL2>,
++				 <PINMUX_GPIO135__FUNC_SDA2>;
++			bias-pull-up;
++			input-enable;
++		};
++	};
++
++	i2c5_pins: i2c5-pins {
++		pins-bus {
++			pinmux = <PINMUX_GPIO140__FUNC_SCL5>,
++				 <PINMUX_GPIO141__FUNC_SDA5>;
++			bias-pull-up;
++			input-enable;
++		};
++	};
++
+ 	i2c6_pins: i2c6-pins {
+ 		pins-bus {
+ 			pinmux = <PINMUX_GPIO142__FUNC_SCL6>,
+-- 
+2.47.3
+

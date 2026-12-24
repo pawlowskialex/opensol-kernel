@@ -1,0 +1,30 @@
+From c714d9a62409c72216784a9c05e745724008bc1f Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Fri, 13 Nov 2026 02:14:36 +0000
+Subject: [PATCH] dt-bindings: display: mediatek: gamma: Add MT6789
+
+The MT6789 gamma block has the MT8195 LUT layout: four banks of 256
+12-bit entries, red and green in the first LUT window, blue in the
+second, odd entries as differences to the previous one. Add its
+compatible with MT8195 as the fallback, like MT8188.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../devicetree/bindings/display/mediatek/mediatek,gamma.yaml     | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/display/mediatek/mediatek,gamma.yaml b/Documentation/devicetree/bindings/display/mediatek/mediatek,gamma.yaml
+index ec1054bb0..94bab3523 100644
+--- a/Documentation/devicetree/bindings/display/mediatek/mediatek,gamma.yaml
++++ b/Documentation/devicetree/bindings/display/mediatek/mediatek,gamma.yaml
+@@ -40,6 +40,7 @@ properties:
+           - const: mediatek,mt8183-disp-gamma
+       - items:
+           - enum:
++              - mediatek,mt6789-disp-gamma
+               - mediatek,mt8188-disp-gamma
+           - const: mediatek,mt8195-disp-gamma
+ 
+-- 
+2.47.3
+

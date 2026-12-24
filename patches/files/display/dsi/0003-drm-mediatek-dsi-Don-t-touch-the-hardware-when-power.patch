@@ -1,0 +1,43 @@
+From 10972656aca3be65ee06f3af1010295f983e3edd Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Fri, 13 Nov 2026 02:08:09 +0000
+Subject: [PATCH 03/10] drm/mediatek: dsi: Don't touch the hardware when
+ power-on failed
+
+If mtk_dsi_poweron() fails, for instance because the MIPI-TX PLL cannot
+provide the requested lane rate, the engine and digital clocks are off
+again when it returns. mtk_dsi_bridge_atomic_pre_enable() logs the error
+but goes on to program the lanes, which accesses DSI registers with
+their clocks gated. On MediaTek SoCs that can hang the bus.
+
+Return after the error. The refcount was not taken, so the later
+post_disable hits the existing refcount == 0 check in
+mtk_dsi_poweroff() instead of powering off a second time.
+
+Fixes: cde7e2e35c28 ("drm/mediatek: Separate poweron/poweroff from enable/disable and define new funcs")
+Cc: stable@vger.kernel.org
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_dsi.c | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
+index bae90dda6..7a4d6aaa4 100644
+--- a/drivers/gpu/drm/mediatek/mtk_dsi.c
++++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
+@@ -866,8 +866,10 @@ static void mtk_dsi_bridge_atomic_pre_enable(struct drm_bridge *bridge,
+ 	int ret;
+ 
+ 	ret = mtk_dsi_poweron(dsi);
+-	if (ret < 0)
+-		drm_err(drm, "failed to power on dsi\n");
++	if (ret < 0) {
++		drm_err(drm, "failed to power on dsi: %d\n", ret);
++		return;
++	}
+ 
+ 	mtk_dsi_lane_ready(dsi);
+ 	mtk_dsi_clk_hs_mode(dsi, 1);
+-- 
+2.47.3
+

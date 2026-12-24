@@ -1,0 +1,114 @@
+From a44500f2fbf323f2642ef067ae4a5a79668650c8 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:46:08 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt6789: Add the video decoder
+
+Add the VDEC power domain, the vdecsys clock controller, the decoder's
+local arbiter (larb 4) behind the multimedia IOMMU, and the decoder.
+
+The decoder's registers are given as the twelve named regions of the
+MediaTek decoder binding: misc, ld (VLD), top (VLD_TOP), cm (MC), ad
+(AVC_VLD), av (AVC_MV), pp, hwd (VP8 VLD), hwq (VP6 VLD), hwb (second
+bitstream reader), hwg (VP9 VLD) and hevc (HEVC VLD). The node is named
+after the first of them, misc.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi | 70 +++++++++++++++++++++++-
+ 1 file changed, 68 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index f9d1ec96c..8f8fecf6c 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -641,7 +641,18 @@ power-domain@MT6789_POWER_DOMAIN_DISP {
+ 						      "subsys-smi-gals",
+ 						      "subsys-smi-iommu",
+ 						      "subsys-mdp-smi";
+-					#power-domain-cells = <0>;
++					#address-cells = <1>;
++					#size-cells = <0>;
++					#power-domain-cells = <1>;
++
++					power-domain@MT6789_POWER_DOMAIN_VDEC {
++						reg = <MT6789_POWER_DOMAIN_VDEC>;
++						clocks = <&topckgen CLK_TOP_VDEC_SEL>,
++							 <&vdecsys CLK_VDE2_VDEC_CKEN>,
++							 <&vdecsys CLK_VDE2_LARB1_CKEN>;
++						clock-names = "vdec", "vdec-0", "vdec-1";
++						#power-domain-cells = <0>;
++					};
+ 				};
+ 
+ 				power-domain@MT6789_POWER_DOMAIN_AUDIO {
+@@ -1259,11 +1270,66 @@ iommu_mm: iommu@14016000 {
+ 			interrupts = <GIC_SPI 303 IRQ_TYPE_LEVEL_HIGH 0>;
+ 			clocks = <&mmsys CLK_MM_SMI_IOMMU>;
+ 			clock-names = "bclk";
+-			mediatek,larbs = <&larb0>, <&larb1>;
++			mediatek,larbs = <&larb0>, <&larb1>, <&larb4>;
+ 			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
+ 			#iommu-cells = <1>;
+ 		};
+ 
++		vcodec_dec: video-codec@16025000 {
++			compatible = "mediatek,mt6789-vcodec-dec";
++			reg = <0 0x16025000 0 0x1000>,	/* MISC */
++			      <0 0x16020000 0 0x800>,	/* VLD */
++			      <0 0x16020800 0 0x800>,	/* VLD_TOP */
++			      <0 0x16021000 0 0x1000>,	/* MC */
++			      <0 0x16022000 0 0x1000>,	/* AVC_VLD */
++			      <0 0x16023000 0 0x1000>,	/* AVC_MV */
++			      <0 0x16024000 0 0x1000>,	/* PP */
++			      <0 0x16027800 0 0x800>,	/* VP8_VLD */
++			      <0 0x16026000 0 0x800>,	/* VP6_VLD */
++			      <0 0x16026800 0 0x800>,	/* VLD2 */
++			      <0 0x16028400 0 0x400>,	/* VP9_VLD */
++			      <0 0x16028000 0 0x400>;	/* HEVC_VLD */
++			reg-names = "misc", "ld", "top", "cm", "ad", "av", "pp",
++				    "hwd", "hwq", "hwb", "hwg", "hevc";
++			interrupts = <GIC_SPI 458 IRQ_TYPE_LEVEL_HIGH 0>;
++			clocks = <&topckgen CLK_TOP_VDEC_SEL>,
++				 <&vdecsys CLK_VDE2_VDEC_CKEN>,
++				 <&vdecsys CLK_VDE2_VDEC_ACTIVE>,
++				 <&vdecsys CLK_VDE2_VDEC_CKEN_ENG>;
++			clock-names = "vdec-sel", "vdec", "vdec-active", "vdec-eng";
++			iommus = <&iommu_mm M4U_PORT_L4_VDEC_MC_EXT>,
++				 <&iommu_mm M4U_PORT_L4_VDEC_UFO_EXT>,
++				 <&iommu_mm M4U_PORT_L4_VDEC_PP_EXT>,
++				 <&iommu_mm M4U_PORT_L4_VDEC_PRED_RD_EXT>,
++				 <&iommu_mm M4U_PORT_L4_VDEC_PRED_WR_EXT>,
++				 <&iommu_mm M4U_PORT_L4_VDEC_PPWRAP_EXT>,
++				 <&iommu_mm M4U_PORT_L4_VDEC_TILE_EXT>,
++				 <&iommu_mm M4U_PORT_L4_VDEC_VLD_EXT>,
++				 <&iommu_mm M4U_PORT_L4_VDEC_VLD2_EXT>,
++				 <&iommu_mm M4U_PORT_L4_VDEC_AVC_MV_EXT>,
++				 <&iommu_mm M4U_PORT_L4_VDEC_UFO_ENC_EXT>,
++				 <&iommu_mm M4U_PORT_L4_VDEC_RG_CTRL_DMA_EXT>;
++			mediatek,vdecsys = <&vdecsys>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_VDEC>;
++		};
++
++		larb4: smi@1602e000 {
++			compatible = "mediatek,mt6789-smi-larb";
++			reg = <0 0x1602e000 0 0x1000>;
++			clocks = <&vdecsys CLK_VDE2_LARB1_CKEN>,
++				 <&vdecsys CLK_VDE2_VDEC_CKEN>;
++			clock-names = "apb", "smi";
++			mediatek,larb-id = <4>;
++			mediatek,smi = <&smi_common>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_VDEC>;
++		};
++
++		vdecsys: clock-controller@1602f000 {
++			compatible = "mediatek,mt6789-vdecsys", "syscon";
++			reg = <0 0x1602f000 0 0x1000>;
++			#clock-cells = <1>;
++		};
++
+ 		mdpsys: clock-controller@1f000000 {
+ 			compatible = "mediatek,mt6789-mdpsys", "syscon";
+ 			reg = <0 0x1f000000 0 0x1000>;
+-- 
+2.47.3
+

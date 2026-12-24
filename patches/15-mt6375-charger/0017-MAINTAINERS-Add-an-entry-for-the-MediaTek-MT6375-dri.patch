@@ -1,0 +1,41 @@
+From b50f77f08e7238a987215ef8db6d6454505cf62a Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:41 +0000
+Subject: [PATCH] MAINTAINERS: Add an entry for the MediaTek MT6375 drivers
+
+Add myself as the maintainer of the MT6375 sub-PMIC drivers (ADC,
+charger, OTG regulator, TCPC) and their bindings. The MFD core is a
+variant in mt6370.c.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ MAINTAINERS | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/MAINTAINERS b/MAINTAINERS
+index 222b7fc2c..a5bd5a7de 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -17122,6 +17122,19 @@ M:	Roman Vivchar <rva333@protonmail.com>
+ S:	Maintained
+ F:	drivers/nvmem/mt6323-efuse.c
+ 
++MEDIATEK MT6375 SUB-PMIC DRIVERS
++M:	Alex Pawlowski <pawlowski.alx@gmail.com>
++L:	linux-mediatek@lists.infradead.org (moderated for non-subscribers)
++S:	Maintained
++F:	Documentation/devicetree/bindings/mfd/mediatek,mt6375.yaml
++F:	Documentation/devicetree/bindings/power/supply/mediatek,mt6375-charger.yaml
++F:	Documentation/devicetree/bindings/usb/mediatek,mt6375-tcpc.yaml
++F:	drivers/iio/adc/mt6375-adc.c
++F:	drivers/power/supply/mt6375-charger.c
++F:	drivers/regulator/mt6375-otg-regulator.c
++F:	drivers/usb/typec/tcpm/tcpci_mt6375.c
++F:	include/dt-bindings/iio/adc/mediatek,mt6375-adc.h
++
+ MEDIATEK MT6735 CLOCK & RESET DRIVERS
+ M:	Yassine Oudjana <y.oudjana@protonmail.com>
+ L:	linux-clk@vger.kernel.org
+-- 
+2.47.3
+

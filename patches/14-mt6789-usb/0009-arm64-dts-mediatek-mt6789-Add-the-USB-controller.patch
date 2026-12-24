@@ -1,0 +1,69 @@
+From 96f9ca99d766f4a68ec3143d8d24fb05c76d90ed Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:46:08 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt6789: Add the USB controller
+
+Add the MUSB dual-role controller and its T-PHY USB2 port.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi | 29 ++++++++++++++++++++++++
+ 1 file changed, 29 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index a77d3eed2..b72cdca02 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -8,6 +8,7 @@
+ #include <dt-bindings/interrupt-controller/arm-gic.h>
+ #include <dt-bindings/interrupt-controller/irq.h>
+ #include <dt-bindings/memory/mediatek,mt6789-memory-port.h>
++#include <dt-bindings/phy/phy.h>
+ #include <dt-bindings/power/mediatek,mt6789-power.h>
+ #include <dt-bindings/reset/mediatek,mt6789-resets.h>
+ #include <dt-bindings/thermal/mediatek,lvts-thermal.h>
+@@ -727,6 +728,19 @@ imp_iic_wrap_c: clock-controller@1101b000 {
+ 			#clock-cells = <1>;
+ 		};
+ 
++		usb: usb@11200000 {
++			compatible = "mediatek,mt6789-musb", "mediatek,mtk-musb";
++			reg = <0 0x11200000 0 0x10000>;
++			interrupts = <GIC_SPI 128 IRQ_TYPE_LEVEL_HIGH 0>;
++			interrupt-names = "mc";
++			clocks = <&infracfg_ao CLK_IFRAO_SSUSB>,
++				 <&topckgen CLK_TOP_USB_TOP_SEL>,
++				 <&apmixedsys CLK_APMIXED_USBPLL>;
++			clock-names = "main", "mcu", "univpll";
++			phys = <&u2port0 PHY_TYPE_USB2>;
++			status = "disabled";
++		};
++
+ 		afe: audio-controller@11210000 {
+ 			compatible = "mediatek,mt6789-sound";
+ 			reg = <0 0x11210000 0 0x2000>;
+@@ -954,6 +968,21 @@ imp_iic_wrap_n: clock-controller@11f01000 {
+ 			#clock-cells = <1>;
+ 		};
+ 
++		u2phy: t-phy@11f40000 {
++			compatible = "mediatek,mt6789-tphy", "mediatek,generic-tphy-v2";
++			#address-cells = <1>;
++			#size-cells = <1>;
++			ranges = <0 0 0x11f40000 0x1000>;
++			status = "disabled";
++
++			u2port0: usb-phy@0 {
++				reg = <0x0 0x700>;
++				clocks = <&clk26m>;
++				clock-names = "ref";
++				#phy-cells = <1>;
++			};
++		};
++
+ 		mipi_tx0: dsi-phy@11f60000 {
+ 			compatible = "mediatek,mt6789-mipi-tx", "mediatek,mt8183-mipi-tx";
+ 			reg = <0 0x11f60000 0 0x1000>;
+-- 
+2.47.3
+

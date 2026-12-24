@@ -1,0 +1,160 @@
+From 732e0a08eeee0d2381d7c7ac26c57cf3ac893647 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <1180980+pawlowskialex@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 16:30:47 +0000
+Subject: [PATCH 08/12] reset: mediatek: support set/clear reset registers
+
+Many MediaTek SoCs (MT6795, MT8183 and later, MT6789) have reset
+controllers with separate set and clear registers: writing a reset's bit
+to a bank's set register asserts it, writing it to the clear register 4
+bytes above deasserts it. Their bindings number the resets densely, and
+a table maps each ID to its bank and bit. Linux's clk-mtk reset code
+calls this MTK_RST_SET_CLR.
+
+Add mediatek_reset_bind_set_clr() for clock drivers of such SoCs, with
+the bank offsets and the index map as Linux has them. The existing
+read-modify-write mode of mediatek_reset_bind() is unchanged; its private
+data is now zeroed, as the new field must read NULL there.
+---
+ arch/arm/include/asm/arch-mediatek/reset.h | 18 +++++++
+ drivers/reset/reset-mediatek.c             | 57 +++++++++++++++++++++-
+ 2 files changed, 73 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm/include/asm/arch-mediatek/reset.h b/arch/arm/include/asm/arch-mediatek/reset.h
+index 4ba0bad9..df1c852c 100644
+--- a/arch/arm/include/asm/arch-mediatek/reset.h
++++ b/arch/arm/include/asm/arch-mediatek/reset.h
+@@ -8,6 +8,24 @@
+ 
+ struct udevice;
+ 
++/**
++ * struct mediatek_reset_desc - resets with set and clear registers
++ * @bank_ofs:	offset of each bank's set register: writing a reset's bit
++ *		there asserts it, writing it to the clear register 4 bytes
++ *		above deasserts it
++ * @nr_banks:	number of entries in @bank_ofs
++ * @idx_map:	bank * 32 + bit of each reset ID of the binding
++ * @nr_idx:	number of entries in @idx_map
++ */
++struct mediatek_reset_desc {
++	const u16 *bank_ofs;
++	u32 nr_banks;
++	const u16 *idx_map;
++	u32 nr_idx;
++};
++
+ int mediatek_reset_bind(struct udevice *pdev, u32 regofs, u32 num_regs);
++int mediatek_reset_bind_set_clr(struct udevice *pdev,
++				const struct mediatek_reset_desc *desc);
+ 
+ #endif	/* __MEDIATEK_RESET_H */
+diff --git a/drivers/reset/reset-mediatek.c b/drivers/reset/reset-mediatek.c
+index 66bcf7c2..26c3185a 100644
+--- a/drivers/reset/reset-mediatek.c
++++ b/drivers/reset/reset-mediatek.c
+@@ -14,6 +14,7 @@
+ #include <reset-uclass.h>
+ #include <syscon.h>
+ #include <dm/device-internal.h>
++#include <asm/arch-mediatek/reset.h>
+ #include <linux/bitops.h>
+ #include <linux/err.h>
+ 
+@@ -21,13 +22,33 @@ struct mediatek_reset_priv {
+ 	struct regmap *regmap;
+ 	u32 regofs;
+ 	u32 nr_resets;
++	const struct mediatek_reset_desc *desc;	/* set/clear registers */
+ };
+ 
++static int mediatek_reset_set_clr(struct mediatek_reset_priv *priv,
++				  unsigned long id, bool assert)
++{
++	const struct mediatek_reset_desc *desc = priv->desc;
++	u32 bank, bit;
++
++	if (id >= desc->nr_idx)
++		return -EINVAL;
++	bank = desc->idx_map[id] / 32;
++	bit = desc->idx_map[id] % 32;
++	if (bank >= desc->nr_banks)
++		return -EINVAL;
++
++	return regmap_write(priv->regmap,
++			    desc->bank_ofs[bank] + (assert ? 0 : 4), BIT(bit));
++}
++
+ static int mediatek_reset_assert(struct reset_ctl *reset_ctl)
+ {
+ 	struct mediatek_reset_priv *priv = dev_get_priv(reset_ctl->dev);
+ 	int id = reset_ctl->id;
+ 
++	if (priv->desc)
++		return mediatek_reset_set_clr(priv, id, true);
+ 	if (id >= priv->nr_resets)
+ 		return -EINVAL;
+ 
+@@ -40,6 +61,8 @@ static int mediatek_reset_deassert(struct reset_ctl *reset_ctl)
+ 	struct mediatek_reset_priv *priv = dev_get_priv(reset_ctl->dev);
+ 	int id = reset_ctl->id;
+ 
++	if (priv->desc)
++		return mediatek_reset_set_clr(priv, id, false);
+ 	if (id >= priv->nr_resets)
+ 		return -EINVAL;
+ 
+@@ -56,7 +79,7 @@ static int mediatek_reset_probe(struct udevice *dev)
+ {
+ 	struct mediatek_reset_priv *priv = dev_get_priv(dev);
+ 
+-	if (!priv->regofs && !priv->nr_resets)
++	if (!priv->regofs && !priv->nr_resets && !priv->desc)
+ 		return -EINVAL;
+ 
+ 	priv->regmap = syscon_node_to_regmap(dev_ofnode(dev));
+@@ -77,7 +100,7 @@ int mediatek_reset_bind(struct udevice *pdev, u32 regofs, u32 num_regs)
+ 	if (ret)
+ 		return ret;
+ 
+-	priv = malloc(sizeof(struct mediatek_reset_priv));
++	priv = calloc(1, sizeof(struct mediatek_reset_priv));
+ 	if (!priv)
+ 		return -ENOMEM;
+ 
+@@ -88,6 +111,36 @@ int mediatek_reset_bind(struct udevice *pdev, u32 regofs, u32 num_regs)
+ 	return 0;
+ }
+ 
++/**
++ * mediatek_reset_bind_set_clr() - bind a reset controller with set/clear
++ *				   registers to a clock controller
++ * @pdev:	the clock controller; its node is the reset controller's
++ * @desc:	the banks and the mapping of reset IDs to their bits
++ *
++ * Return: 0 on success, a negative error code otherwise
++ */
++int mediatek_reset_bind_set_clr(struct udevice *pdev,
++				const struct mediatek_reset_desc *desc)
++{
++	struct mediatek_reset_priv *priv;
++	struct udevice *rst_dev;
++	int ret;
++
++	ret = device_bind_driver_to_node(pdev, "mediatek_reset", "reset",
++					 dev_ofnode(pdev), &rst_dev);
++	if (ret)
++		return ret;
++
++	priv = calloc(1, sizeof(*priv));
++	if (!priv)
++		return -ENOMEM;
++
++	priv->desc = desc;
++	dev_set_priv(rst_dev, priv);
++
++	return 0;
++}
++
+ U_BOOT_DRIVER(mediatek_reset) = {
+ 	.name = "mediatek_reset",
+ 	.id = UCLASS_RESET,

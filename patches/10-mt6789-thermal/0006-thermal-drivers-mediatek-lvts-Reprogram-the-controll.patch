@@ -1,0 +1,72 @@
+From 7c3752b0ea25c52ce88d0c3b281b9d11626eaebc Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Thu, 17 Dec 2026 16:01:22 +0000
+Subject: [PATCH] thermal/drivers/mediatek/lvts: Reprogram the controllers on
+ resume
+
+The LVTS controllers can sit in a power domain that the SoC switches
+off in system suspend; on MT6789 the deepest suspend-to-idle level
+powers the infra domain down. The controllers then resume with
+their reset values: no calibration data, no sensor configuration,
+measurements stopped. lvts_resume() only re-enables the controller
+clock and the monitoring, so every thermal zone reads -ENODATA from
+the first suspend on, and thermal throttling and the critical trip
+are silently gone.
+
+Run lvts_ctrl_hw_init() and lvts_ctrl_enable_sensors() again in
+lvts_resume(), and forget the cached thresholds so that the thermal
+core's update after resume writes them again (lvts_set_trips() skips
+the write when they look unchanged, which would leave the threshold
+interrupts at reset values). Reprogramming a controller that kept its
+state is harmless: these are the same writes as at probe, without the
+domain reset.
+
+Tested on a Daylight DC-1 (MT8781, an MT6789 variant): after each of
+three suspend cycles at the deepest level all 13 zones read
+plausible temperatures; without this change they read -ENODATA
+after the first one.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/thermal/mediatek/lvts_thermal.c | 21 +++++++++++++++++++--
+ 1 file changed, 19 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/thermal/mediatek/lvts_thermal.c b/drivers/thermal/mediatek/lvts_thermal.c
+index 003d90fac..e6775997f 100644
+--- a/drivers/thermal/mediatek/lvts_thermal.c
++++ b/drivers/thermal/mediatek/lvts_thermal.c
+@@ -1635,12 +1635,29 @@ static int lvts_resume(struct device *dev)
+ 		return ret;
+ 
+ 	for (i = 0; i < lvts_td->num_lvts_ctrl; i++) {
+-		lvts_ctrl_set_enable(&lvts_td->lvts_ctrl[i], true);
++		struct lvts_ctrl *lvts_ctrl = &lvts_td->lvts_ctrl[i];
++
++		ret = lvts_ctrl_hw_init(dev, lvts_ctrl);
++		if (ret)
++			goto err_disable_clk;
++
++		/*
++		 * The thresholds may be gone with the rest of the registers:
++		 * make the next lvts_set_trips() write them again.
++		 */
++		lvts_ctrl->low_thresh = INT_MIN;
++		lvts_ctrl->high_thresh = INT_MIN;
++
++		lvts_ctrl_enable_sensors(lvts_ctrl);
+ 		usleep_range(100, 200);
+-		lvts_ctrl_monitor_enable(dev, &lvts_td->lvts_ctrl[i], true);
++		lvts_ctrl_monitor_enable(dev, lvts_ctrl, true);
+ 	}
+ 
+ 	return 0;
++
++err_disable_clk:
++	clk_disable_unprepare(lvts_td->clk);
++	return ret;
+ }
+ 
+ static const u32 default_conn_cmds[] = { 0xC103FFFF, 0xC502FF55 };
+-- 
+2.47.3
+

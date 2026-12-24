@@ -1,0 +1,34 @@
+From b94085ba34a1b10292b9ed99437b7d16923703a9 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:36 +0000
+Subject: [PATCH] MAINTAINERS: Add an entry for the Richtek RT4539 backlight
+ driver
+
+Add myself as the maintainer of the new RT4539 driver and its binding.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ MAINTAINERS | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/MAINTAINERS b/MAINTAINERS
+index 222b7fc2c..eed563e74 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -24101,6 +24101,13 @@ F:	include/linux/rhashtable.h
+ F:	lib/rhashtable.c
+ F:	lib/test_rhashtable.c
+ 
++RICHTEK RT4539 BACKLIGHT DRIVER
++M:	Alex Pawlowski <pawlowski.alx@gmail.com>
++L:	dri-devel@lists.freedesktop.org
++S:	Maintained
++F:	Documentation/devicetree/bindings/leds/backlight/richtek,rt4539.yaml
++F:	drivers/video/backlight/rt4539.c
++
+ RICOH R5C592 MEMORYSTICK DRIVER
+ M:	Maxim Levitsky <maximlevitsky@gmail.com>
+ S:	Maintained
+-- 
+2.47.3
+

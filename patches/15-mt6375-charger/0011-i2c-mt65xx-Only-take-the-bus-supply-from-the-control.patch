@@ -1,0 +1,46 @@
+From 0d5ee23b3294419a4adea0db8659652ae98e674d Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:40 +0000
+Subject: [PATCH] i2c: mt65xx: Only take the bus supply from the controller's
+ node
+
+The optional bus supply is looked up as "vbus". When the controller's
+node has no vbus-supply, the regulator core searches its child nodes
+and returns the first vbus-supply it finds, for example that of a USB-C
+connector of a port controller on the bus. When that supply is provided
+by a device on the same bus, the controller waits for it forever.
+
+Only get the bus supply when the controller's own node describes one.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/i2c/busses/i2c-mt65xx.c | 13 ++++++++-----
+ 1 file changed, 8 insertions(+), 5 deletions(-)
+
+diff --git a/drivers/i2c/busses/i2c-mt65xx.c b/drivers/i2c/busses/i2c-mt65xx.c
+index 45d0d7156..05531211f 100644
+--- a/drivers/i2c/busses/i2c-mt65xx.c
++++ b/drivers/i2c/busses/i2c-mt65xx.c
+@@ -1415,11 +1415,14 @@ static int mtk_i2c_probe(struct platform_device *pdev)
+ 	i2c->adap.quirks = i2c->dev_comp->quirks;
+ 	i2c->adap.timeout = 2 * HZ;
+ 	i2c->adap.retries = 1;
+-	i2c->adap.bus_regulator = devm_regulator_get_optional(&pdev->dev, "vbus");
+-	if (IS_ERR(i2c->adap.bus_regulator)) {
+-		if (PTR_ERR(i2c->adap.bus_regulator) == -ENODEV)
+-			i2c->adap.bus_regulator = NULL;
+-		else
++	/*
++	 * Without a supply property of its own, the regulator core would take
++	 * the first "vbus-supply" of any device on the bus, such as a USB-C
++	 * connector's.
++	 */
++	if (of_property_present(pdev->dev.of_node, "vbus-supply")) {
++		i2c->adap.bus_regulator = devm_regulator_get(&pdev->dev, "vbus");
++		if (IS_ERR(i2c->adap.bus_regulator))
+ 			return PTR_ERR(i2c->adap.bus_regulator);
+ 	}
+ 
+-- 
+2.47.3
+

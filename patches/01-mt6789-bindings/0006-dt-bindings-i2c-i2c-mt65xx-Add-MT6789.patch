@@ -1,0 +1,28 @@
+From 2aa237d5e6e45803f841d3a2b6d0d2196d1ff789 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:26:11 +0000
+Subject: [PATCH 06/13] dt-bindings: i2c: i2c-mt65xx: Add MT6789
+
+The I2C controllers on the MT6789 SoC are compatible with the MT8188
+ones. Add a compatible for them with the MT8188 fallback.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ Documentation/devicetree/bindings/i2c/i2c-mt65xx.yaml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/i2c/i2c-mt65xx.yaml b/Documentation/devicetree/bindings/i2c/i2c-mt65xx.yaml
+index ecd5783f0..c716e4894 100644
+--- a/Documentation/devicetree/bindings/i2c/i2c-mt65xx.yaml
++++ b/Documentation/devicetree/bindings/i2c/i2c-mt65xx.yaml
+@@ -52,6 +52,7 @@ properties:
+           - const: mediatek,mt8173-i2c
+       - items:
+           - enum:
++              - mediatek,mt6789-i2c
+               - mediatek,mt6878-i2c
+               - mediatek,mt6991-i2c
+               - mediatek,mt8189-i2c
+-- 
+2.47.3
+

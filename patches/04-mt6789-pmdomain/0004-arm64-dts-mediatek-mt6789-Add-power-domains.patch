@@ -1,0 +1,97 @@
+From 0f4462b03b5c9cc925473ad574207e80487276dd Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:46:02 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt6789: Add power domains
+
+Add the SCPSYS power controller with the modem, connectivity, GPU and
+audio power domains.
+
+The display domain and the multimedia domains nested under it need the
+mmsys clocks and are left for the display support.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi | 60 ++++++++++++++++++++++++
+ 1 file changed, 60 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index f516722d4..9b1a5303c 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -7,6 +7,7 @@
+ #include <dt-bindings/clock/mediatek,mt6789-clk.h>
+ #include <dt-bindings/interrupt-controller/arm-gic.h>
+ #include <dt-bindings/interrupt-controller/irq.h>
++#include <dt-bindings/power/mediatek,mt6789-power.h>
+ #include <dt-bindings/reset/mediatek,mt6789-resets.h>
+ 
+ / {
+@@ -318,6 +319,65 @@ pio: pinctrl@10005000 {
+ 			#interrupt-cells = <2>;
+ 		};
+ 
++		scpsys: syscon@10006000 {
++			compatible = "mediatek,mt6789-scpsys", "syscon", "simple-mfd";
++			reg = <0 0x10006000 0 0x1000>;
++
++			spm: power-controller {
++				compatible = "mediatek,mt6789-power-controller";
++				#address-cells = <1>;
++				#size-cells = <0>;
++				#power-domain-cells = <1>;
++				access-controllers = <&infracfg_ao>;
++
++				power-domain@MT6789_POWER_DOMAIN_MD {
++					reg = <MT6789_POWER_DOMAIN_MD>;
++					#power-domain-cells = <0>;
++				};
++
++				power-domain@MT6789_POWER_DOMAIN_CONN {
++					reg = <MT6789_POWER_DOMAIN_CONN>;
++					#power-domain-cells = <0>;
++				};
++
++				mfg0: power-domain@MT6789_POWER_DOMAIN_MFG0 {
++					reg = <MT6789_POWER_DOMAIN_MFG0>;
++					#address-cells = <1>;
++					#size-cells = <0>;
++					#power-domain-cells = <1>;
++
++					mfg1: power-domain@MT6789_POWER_DOMAIN_MFG1 {
++						reg = <MT6789_POWER_DOMAIN_MFG1>;
++						clocks = <&topckgen CLK_TOP_MFG_PLL_SEL>,
++							 <&topckgen CLK_TOP_MFG_REF_SEL>;
++						clock-names = "mfg", "alt";
++						#address-cells = <1>;
++						#size-cells = <0>;
++						#power-domain-cells = <1>;
++
++						power-domain@MT6789_POWER_DOMAIN_MFG2 {
++							reg = <MT6789_POWER_DOMAIN_MFG2>;
++							#power-domain-cells = <0>;
++						};
++
++						power-domain@MT6789_POWER_DOMAIN_MFG3 {
++							reg = <MT6789_POWER_DOMAIN_MFG3>;
++							#power-domain-cells = <0>;
++						};
++					};
++				};
++
++				power-domain@MT6789_POWER_DOMAIN_AUDIO {
++					reg = <MT6789_POWER_DOMAIN_AUDIO>;
++					clocks = <&topckgen CLK_TOP_AUD_INTBUS_SEL>,
++						 <&infracfg_ao CLK_IFRAO_AUDIO_26M_BCLK>,
++						 <&infracfg_ao CLK_IFRAO_AUDIO>;
++					clock-names = "audio", "audio1", "audio2";
++					#power-domain-cells = <0>;
++				};
++			};
++		};
++
+ 		watchdog: watchdog@10007000 {
+ 			compatible = "mediatek,mt6789-wdt", "mediatek,mt6589-wdt";
+ 			reg = <0 0x10007000 0 0x100>;
+-- 
+2.47.3
+

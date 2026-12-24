@@ -1,0 +1,42 @@
+From 813d6908ae84d2411858f9e659f96ce97f42e117 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:26:11 +0000
+Subject: [PATCH 09/13] dt-bindings: ufs: mediatek,ufs: Describe the reset
+ lines
+
+The driver requests the host controller, UniPro, crypto and M-PHY reset
+lines by name and pulses them before enabling the host controller, but
+the binding doesn't describe them. Add them, the M-PHY reset as
+optional (the driver carries on without any of them).
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../devicetree/bindings/ufs/mediatek,ufs.yaml        | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml b/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
+index 15c347f5e..0d2c69315 100644
+--- a/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
++++ b/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
+@@ -31,6 +31,18 @@ properties:
+   reg:
+     maxItems: 1
+ 
++  resets:
++    minItems: 3
++    maxItems: 4
++
++  reset-names:
++    minItems: 3
++    items:
++      - const: hci_rst
++      - const: unipro_rst
++      - const: crypto_rst
++      - const: mphy_rst
++
+   vcc-supply: true
+ 
+   mediatek,ufs-disable-mcq:
+-- 
+2.47.3
+

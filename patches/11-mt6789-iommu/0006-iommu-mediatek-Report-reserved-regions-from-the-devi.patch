@@ -1,0 +1,48 @@
+From 2045e540ec8a895122e118a607e4bf81aad2a9c9 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:48 +0000
+Subject: [PATCH] iommu/mediatek: Report reserved regions from the device tree
+
+Boot firmware may leave a display engine scanning out a splash screen
+from a physical address. When the IOMMU takes over the engine's port, that
+address must stay mapped until the display driver reprograms the engine,
+or the engine faults: on MT6789 the boot loader's overlay engine keeps
+fetching its framebuffer, and as soon as the larb ports are switched to
+translation it reads unmapped IOVAs (fault type 0x5 on larb 0 port 2) and
+the screen turns to noise.
+
+The device tree describes such regions with "iommu-addresses" on a
+reserved-memory node referenced by the device's "memory-region". Collect
+them with iommu_dma_get_resv_regions(), as other IOMMU drivers do, so the
+core identity-maps them in the default domain.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/iommu/mtk_iommu.c | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/drivers/iommu/mtk_iommu.c b/drivers/iommu/mtk_iommu.c
+index 3ccad9d6b..cc96c1b23 100644
+--- a/drivers/iommu/mtk_iommu.c
++++ b/drivers/iommu/mtk_iommu.c
+@@ -35,6 +35,8 @@
+ 
+ #include <dt-bindings/memory/mtk-memory-port.h>
+ 
++#include "dma-iommu.h"
++
+ #define REG_MMU_PT_BASE_ADDR			0x000
+ 
+ #define REG_MMU_INVALIDATE			0x020
+@@ -1041,6 +1043,8 @@ static void mtk_iommu_get_resv_regions(struct device *dev,
+ 	struct iommu_resv_region *region;
+ 	int prot = IOMMU_WRITE | IOMMU_READ;
+ 
++	iommu_dma_get_resv_regions(dev, head);
++
+ 	if ((int)regionid < 0)
+ 		return;
+ 	curdom = data->plat_data->iova_region + regionid;
+-- 
+2.47.3
+

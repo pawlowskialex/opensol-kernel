@@ -1,0 +1,51 @@
+From 58a82f4b5d4a4cb17450cbea3ea7a11de234c755 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Fri, 13 Nov 2026 02:16:21 +0000
+Subject: [PATCH 15/22] drm/mediatek: ovl: Do not report acknowledged
+ interrupts as unhandled
+
+When the boot firmware leaves the display running, the OVL frame-done
+interrupt is enabled and fires as soon as the driver requests it, long
+before a CRTC registers its vblank callback. The handler clears the
+status but returns IRQ_NONE, so after enough frames the spurious
+interrupt detector disables the line for good, and the CRTC never gets
+a vblank once it is enabled.
+
+Return IRQ_NONE only when no interrupt is pending, and IRQ_HANDLED once
+the status has been cleared.
+
+Fixes: 119f5173628a ("drm/mediatek: Add DRM Driver for Mediatek SoC MT8173.")
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_disp_ovl.c | 11 ++++++++++-
+ 1 file changed, 10 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+index 544587071..2bf09c2ad 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+@@ -171,11 +171,20 @@ static irqreturn_t mtk_disp_ovl_irq_handler(int irq, void *dev_id)
+ {
+ 	struct mtk_disp_ovl *priv = dev_id;
+ 
++	if (!readl(priv->regs + DISP_REG_OVL_INTSTA))
++		return IRQ_NONE;
++
+ 	/* Clear frame completion interrupt */
+ 	writel(0x0, priv->regs + DISP_REG_OVL_INTSTA);
+ 
++	/*
++	 * The boot firmware may leave the OVL running with its interrupt
++	 * enabled, so this can fire before a CRTC has registered a vblank
++	 * callback. The interrupt has been acknowledged, so report it as
++	 * handled, or the spurious interrupt detector disables the line.
++	 */
+ 	if (!priv->vblank_cb)
+-		return IRQ_NONE;
++		return IRQ_HANDLED;
+ 
+ 	priv->vblank_cb(priv->vblank_cb_data);
+ 
+-- 
+2.47.3
+

@@ -1,0 +1,175 @@
+From 4a18890f0553da9e5a3d7a71f41b3fd2cb169870 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:46:03 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Add touchscreen,
+ pen and accelerometer
+
+Add the Ilitek ILI2910 touch controller on I2C0 with its always-on
+3.3 V supply, the Wacom EMR pen digitizer on I2C9 (HID over I2C, with
+its own 1.8 V and 3.3 V switches and a reset line), and the mCube
+MC3416 accelerometer on I2C6.
+
+The panel is mounted upside down, and both digitizers report with
+their origin at the opposite corner from the panel's first pixel.
+Invert both axes so that touch and pen coordinates follow the panel's
+scanout, as the panel rotation property expects.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../boot/dts/mediatek/mt8781-daylight-dc1.dts | 119 ++++++++++++++++++
+ 1 file changed, 119 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+index d2fbde801..d030a6e83 100644
+--- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+@@ -217,6 +217,37 @@ reg_vqmmc_sd: regulator-vqmmc-sd {
+ 			 <3000000 0x0>;
+ 		vin-supply = <&mt6366_vsim2_reg>;
+ 	};
++
++	/* Touch controller supply; the controller binding has no supply */
++	reg_vctp_3v3: regulator-vctp-3v3 {
++		compatible = "regulator-fixed";
++		regulator-name = "vctp-3v3";
++		regulator-min-microvolt = <3300000>;
++		regulator-max-microvolt = <3300000>;
++		gpio = <&pio 154 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++		regulator-always-on;
++		regulator-boot-on;
++	};
++
++	reg_wacom_1v8: regulator-wacom-1v8 {
++		compatible = "regulator-fixed";
++		regulator-name = "wacom-1v8";
++		regulator-min-microvolt = <1800000>;
++		regulator-max-microvolt = <1800000>;
++		gpio = <&pio 150 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++	};
++
++	reg_wacom_3v3: regulator-wacom-3v3 {
++		compatible = "regulator-fixed";
++		regulator-name = "wacom-3v3";
++		regulator-min-microvolt = <3300000>;
++		regulator-max-microvolt = <3300000>;
++		gpio = <&pio 41 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++		startup-delay-us = <3000>;
++	};
+ };
+ 
+ &gpu {
+@@ -224,6 +255,59 @@ &gpu {
+ 	status = "okay";
+ };
+ 
++&i2c0 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&i2c0_pins>;
++	clock-frequency = <400000>;
++	status = "okay";
++
++	touchscreen@41 {
++		compatible = "ilitek,ili2910";
++		reg = <0x41>;
++		interrupts-extended = <&pio 12 IRQ_TYPE_EDGE_FALLING>;
++		reset-gpios = <&pio 40 GPIO_ACTIVE_LOW>;
++		touchscreen-inverted-x;
++		touchscreen-inverted-y;
++	};
++};
++
++&i2c6 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&i2c6_pins>;
++	clock-frequency = <400000>;
++	status = "okay";
++
++	accelerometer@4c {
++		compatible = "mcube,mc3416";
++		reg = <0x4c>;
++		mount-matrix = "0", "-1", "0",
++			       "-1", "0", "0",
++			       "0", "0", "-1";
++	};
++};
++
++&i2c9 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&i2c9_pins>;
++	clock-frequency = <400000>;
++	status = "okay";
++
++	digitizer@9 {
++		compatible = "hid-over-i2c";
++		reg = <0x09>;
++		hid-descr-addr = <0x0001>;
++		interrupts-extended = <&pio 9 IRQ_TYPE_LEVEL_LOW>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&pen_irq_pins>;
++		reset-gpios = <&pio 88 GPIO_ACTIVE_LOW>;
++		post-reset-deassert-delay-ms = <100>;
++		vdd-supply = <&reg_wacom_3v3>;
++		vddl-supply = <&reg_wacom_1v8>;
++		touchscreen-inverted-x;
++		touchscreen-inverted-y;
++	};
++};
++
+ &keypad {
+ 	pinctrl-names = "default";
+ 	pinctrl-0 = <&keypad_pins>;
+@@ -344,6 +428,33 @@ pins-clk {
+ 		};
+ 	};
+ 
++	i2c0_pins: i2c0-pins {
++		pins-bus {
++			pinmux = <PINMUX_GPIO130__FUNC_SCL0>,
++				 <PINMUX_GPIO131__FUNC_SDA0>;
++			bias-pull-up;
++			input-enable;
++		};
++	};
++
++	i2c6_pins: i2c6-pins {
++		pins-bus {
++			pinmux = <PINMUX_GPIO142__FUNC_SCL6>,
++				 <PINMUX_GPIO143__FUNC_SDA6>;
++			bias-pull-up;
++			input-enable;
++		};
++	};
++
++	i2c9_pins: i2c9-pins {
++		pins-bus {
++			pinmux = <PINMUX_GPIO148__FUNC_SCL9>,
++				 <PINMUX_GPIO149__FUNC_SDA9>;
++			bias-pull-up;
++			input-enable;
++		};
++	};
++
+ 	keypad_pins: keypad-pins {
+ 		pins-rows {
+ 			pinmux = <PINMUX_GPIO68__FUNC_KPROW0>,
+@@ -360,6 +471,14 @@ pins-cols {
+ 		};
+ 	};
+ 
++	pen_irq_pins: pen-irq-pins {
++		pins-irq {
++			pinmux = <PINMUX_GPIO9__FUNC_GPIO9>;
++			input-enable;
++			bias-disable;
++		};
++	};
++
+ 	wlan_rst_pins: wlan-rst-pins {
+ 		pins-rst {
+ 			pinmux = <PINMUX_GPIO89__FUNC_GPIO89>;
+-- 
+2.47.3
+

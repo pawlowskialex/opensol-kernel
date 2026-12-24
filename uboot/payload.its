@@ -1,0 +1,48 @@
+/*
+ * Development payload: kernel + DC-1 devicetree, appended to U-Boot in the
+ * boot image (scripts/in-container/uboot-payload.sh). The kernel goes to
+ * 0x44000000, where the dtbswap stub puts it too. The ramdisk is LK's.
+ */
+/dts-v1/;
+
+/ {
+	description = "opensol DC-1 payload";
+	#address-cells = <1>;
+
+	images {
+		kernel {
+			description = "Linux";
+			data = /incbin/("Image.gz");
+			type = "kernel";
+			arch = "arm64";
+			os = "linux";
+			compression = "gzip";
+			load = <0x44000000>;
+			entry = <0x44000000>;
+			hash {
+				algo = "sha256";
+			};
+		};
+
+		fdt {
+			description = "Daylight DC-1";
+			data = /incbin/("dc1.dtb");
+			type = "flat_dt";
+			arch = "arm64";
+			compression = "none";
+			hash {
+				algo = "sha256";
+			};
+		};
+	};
+
+	configurations {
+		default = "dc1";
+
+		dc1 {
+			description = "Daylight DC-1";
+			kernel = "kernel";
+			fdt = "fdt";
+		};
+	};
+};

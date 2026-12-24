@@ -1,0 +1,472 @@
+From fac3320b379193dd7862e39b414899b728e39479 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:41 +0000
+Subject: [PATCH] power: supply: mt6375: Charge in parallel with a secondary
+ charger
+
+With a secondary charger next to it, the MT6375 charges at half the
+battery's maximum current and enables the secondary for the other half
+while a USB PD source of at least 9 V and 18 W is attached, the battery
+charges at full current (fast charge) and its temperature is inside
+the battery's alert range (alert-celsius; 15 to 45 degrees C if it has
+none). Outside the alert range the battery should charge at a reduced
+current, which the secondary would double.
+
+The secondary is fed from behind the MT6375's input current sense
+(measured on the Daylight DC-1: with the MT6375's input limit at half of
+the source's, both chargers together stayed at that limit), so the
+MT6375 keeps the source's input limit, which covers both, and the
+secondary is limited to half of it. The secondary's input voltage
+regulation is 100 mV above the MT6375's, so it backs off first, and its
+charge voltage 50 mV below, leaving the constant-voltage phase and the
+end of the charge to the MT6375. Once the battery current tapers below
+900 mA, the secondary stays off until the source changes.
+
+Where the numbers come from: MediaTek's dual-charger settings for the
+DC-1 split the charge 2 A + 2 A under a 3.2 A input limit, as here, and
+give the 100 mV (slave_mivr_diff) and a taper of 450 mA
+(dual_polling_ieoc); the battery current compared here is that of both
+chargers, hence 900 mA. At 5 V, the 17 W that both chargers put into
+a 4.2 V battery would need more than the 3 A of a Type-C source, hence
+9 V; the DC-1 drew 19.9 W from the source at 4 A into the battery,
+hence 18 W. The 50 mV margin, the 3 minutes before the taper counts
+and the 15 to 45 degrees C fallback are this driver's choices.
+
+The battery's temperature and current come from the battery this
+charger supplies (power_supply_for_each_supplicant()). The secondary
+is driven through the properties its driver already offers: STATUS
+for its charge enable and ONLINE for its input (Hi-Z), as bq25890
+switches its secondary charger's input through ONLINE. CHARGE_BEHAVIOUR
+is not used: it is the user interface for inhibiting the charge from
+an attached source, rt9471 doesn't implement it, it would be a second
+control for the bit that STATUS switches, and it doesn't cover the
+input. The secondary is turned off through both; until both have
+worked it counts as on and is tried again. It is also turned off when
+the driver goes away.
+
+The secondary is looked up when it would be enabled, not at probe: until
+its driver is bound (or after it went away), the MT6375 charges alone at
+its half of the current, rather than not being bound at all.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/power/supply/mt6375-charger.c | 282 +++++++++++++++++++++++++-
+ 1 file changed, 275 insertions(+), 7 deletions(-)
+
+diff --git a/drivers/power/supply/mt6375-charger.c b/drivers/power/supply/mt6375-charger.c
+index b189d411e..34e0b60fe 100644
+--- a/drivers/power/supply/mt6375-charger.c
++++ b/drivers/power/supply/mt6375-charger.c
+@@ -16,11 +16,23 @@
+  * battery has an operating temperature range, charging stops while the
+  * temperature of the battery this charger supplies is outside of it, and
+  * resumes once it is back inside by a margin.
++ *
++ * A secondary charger can charge the battery in parallel. The MT6375 then
++ * charges at half the battery's maximum current and enables the secondary
++ * for the other half while a strong source is attached, the battery charges
++ * at full current and its temperature is moderate. The secondary is fed from
++ * behind the MT6375's input current sense, so the MT6375's input current
++ * limit (the source's) covers both chargers; the secondary is limited to half
++ * of it and regulates its input voltage a little higher, so it backs off
++ * first when the source sags. It charges to a slightly lower voltage,
++ * leaving the end of the charge to the MT6375.
+  */
+ 
+ #include <linux/bits.h>
+ #include <linux/interrupt.h>
++#include <linux/jiffies.h>
+ #include <linux/linear_range.h>
++#include <linux/math64.h>
+ #include <linux/mod_devicetable.h>
+ #include <linux/module.h>
+ #include <linux/mutex.h>
+@@ -131,11 +143,13 @@ struct mt6375_chg {
+ 	unsigned int cv_max;
+ 	unsigned int ichg_max;
+ 	struct work_struct input_work;
+-	/* Serialises the input limits */
++	/* Serialises the input limits and the parallel charger */
+ 	struct mutex lock;
+ 	/* Input limits for the present source; userspace can only restrict them */
+ 	unsigned int src_aicr;
+ 	unsigned int src_mivr;
++	/* Contract voltage of the present source, 0 if none */
++	unsigned int src_uv;
+ 	/* Faults reported until the input power is good again */
+ 	bool vbus_ov;
+ 	bool tmr_expired;
+@@ -146,6 +160,17 @@ struct mt6375_chg {
+ 	struct delayed_work temp_work;
+ 	/* Charging stopped for the temperature: POWER_SUPPLY_HEALTH_COLD/HOT */
+ 	int temp_health;
++	/* Parallel (secondary) charger, if any, and its share of the battery */
++	bool has_par;
++	struct power_supply *par;
++	unsigned int par_ichg;
++	/* Battery temperature range for the secondary, tenths of a degree C */
++	int par_temp_min;
++	int par_temp_max;
++	struct delayed_work par_work;
++	bool par_on;
++	bool par_tapered;
++	unsigned long par_since;
+ 	/* BC1.2 detection for the present attachment */
+ 	enum mt6375_bc12_state bc12_state;
+ 	bool bc12_released;
+@@ -160,6 +185,36 @@ struct mt6375_chg {
+ /* Input voltage regulation this far below the contract voltage */
+ #define MT6375_MIVR_MARGIN	800000
+ 
++/*
++ * Parallel charging. The secondary needs a source of at least 9 V: at 5 V,
++ * the 17 W that two chargers at 2 A put into a 4.2 V battery would take more
++ * than the 3 A of a USB Type-C source. Below 18 W the source can't feed both
++ * (19.9 W measured on the Daylight DC-1 at 4 A into the battery).
++ */
++#define MT6375_PAR_MIN_UV	9000000
++#define MT6375_PAR_MIN_UW	18000000
++/* Without an alert range of the battery: 15 to 45 degrees C (0.1 degree C) */
++#define MT6375_PAR_TEMP_MIN	150
++#define MT6375_PAR_TEMP_MAX	450
++/*
++ * The secondary stops for good when the battery current, which both chargers
++ * share, has tapered below twice MediaTek's dual_polling_ieoc (450 mA). The
++ * taper is only checked once the secondary has been on for a while, well
++ * past its soft start.
++ */
++#define MT6375_PAR_TAPER_UA	900000
++#define MT6375_PAR_SETTLE	(180 * HZ)
++#define MT6375_PAR_INTERVAL	(10 * HZ)
++/*
++ * The secondary's charge voltage is a little below the MT6375's, so that the
++ * constant-voltage phase and the end of the charge are the MT6375's, whatever
++ * the offset between the two chargers' references. Its input voltage
++ * regulation is MediaTek's slave_mivr_diff above the MT6375's, so it backs off
++ * first when the source sags.
++ */
++#define MT6375_PAR_CV_MARGIN	50000
++#define MT6375_PAR_MIVR_DIFF	100000
++
+ /* Charging resumes this far inside the temperature range (0.1 degree C) */
+ #define MT6375_TEMP_HYST	30
+ #define MT6375_TEMP_INTERVAL	(30 * HZ)
+@@ -426,6 +481,8 @@ static int mt6375_chg_apply_battery_limits(struct mt6375_chg *chg)
+ 
+ 	chg->cv_max = linear_range_get_max_value(&mt6375_chg_ranges[R_CV]);
+ 	chg->ichg_max = linear_range_get_max_value(&mt6375_chg_ranges[R_ICHG]);
++	chg->par_temp_min = MT6375_PAR_TEMP_MIN;
++	chg->par_temp_max = MT6375_PAR_TEMP_MAX;
+ 
+ 	ret = power_supply_get_battery_info(chg->psy, &info);
+ 	if (ret) {
+@@ -436,9 +493,16 @@ static int mt6375_chg_apply_battery_limits(struct mt6375_chg *chg)
+ 	if (info->constant_charge_voltage_max_uv > 0)
+ 		chg->cv_max = min_t(unsigned int, chg->cv_max,
+ 				    info->constant_charge_voltage_max_uv);
+-	if (info->constant_charge_current_max_ua > 0)
+-		chg->ichg_max = min_t(unsigned int, chg->ichg_max,
+-				      info->constant_charge_current_max_ua);
++	if (info->constant_charge_current_max_ua > 0) {
++		unsigned int ichg = info->constant_charge_current_max_ua;
++
++		/* With a parallel charger, each charges at half the current */
++		if (chg->has_par) {
++			chg->par_ichg = ichg - ichg / 2;
++			ichg /= 2;
++		}
++		chg->ichg_max = min_t(unsigned int, chg->ichg_max, ichg);
++	}
+ 
+ 	if (info->temp_min > INT_MIN && info->temp_max < INT_MAX &&
+ 	    info->temp_min + 2 * MT6375_TEMP_HYST / 10 < info->temp_max) {
+@@ -447,6 +511,15 @@ static int mt6375_chg_apply_battery_limits(struct mt6375_chg *chg)
+ 		chg->temp_limited = true;
+ 	}
+ 
++	/*
++	 * The secondary only helps inside the battery's alert range: outside
++	 * it, the battery should charge at a reduced current.
++	 */
++	if (info->temp_alert_min > INT_MIN)
++		chg->par_temp_min = info->temp_alert_min * 10;
++	if (info->temp_alert_max < INT_MAX)
++		chg->par_temp_max = info->temp_alert_max * 10;
++
+ 	ret = mt6375_chg_get_uv(chg, F_CV, R_CV, &cur);
+ 	if (ret)
+ 		return ret;
+@@ -521,10 +594,12 @@ static unsigned int mt6375_chg_bc12_aicr(struct mt6375_chg *chg)
+ 
+ struct mt6375_chg_battery {
+ 	int temp;
++	int current_ua;
+ 	bool found;
++	bool has_current;
+ };
+ 
+-/* For each supply this charger supplies: read the battery's temperature */
++/* For each supply this charger supplies: battery temperature and current */
+ static int mt6375_chg_read_battery(struct power_supply *psy, void *data)
+ {
+ 	struct mt6375_chg_battery *batt = data;
+@@ -538,6 +613,11 @@ static int mt6375_chg_read_battery(struct power_supply *psy, void *data)
+ 	batt->temp = val.intval;
+ 	batt->found = true;
+ 
++	if (!power_supply_get_property(psy, POWER_SUPPLY_PROP_CURRENT_NOW, &val)) {
++		batt->current_ua = val.intval;
++		batt->has_current = true;
++	}
++
+ 	return 1;
+ }
+ 
+@@ -590,6 +670,175 @@ static void mt6375_chg_temp_work(struct work_struct *work)
+ 			   MT6375_TEMP_INTERVAL);
+ }
+ 
++static int mt6375_chg_par_set(struct mt6375_chg *chg,
++			      enum power_supply_property psp, int intval)
++{
++	union power_supply_propval val = { .intval = intval };
++
++	return power_supply_set_property(chg->par, psp, &val);
++}
++
++/*
++ * The secondary is looked up when it is needed, so that the MT6375 charges
++ * on its own while the secondary's driver is not (or no longer) bound.
++ */
++static bool mt6375_chg_par_get(struct mt6375_chg *chg)
++{
++	struct power_supply *par;
++
++	if (chg->par)
++		return true;
++
++	par = power_supply_get_by_reference(dev_fwnode(chg->dev),
++					    "mediatek,parallel-charger");
++	if (IS_ERR_OR_NULL(par))
++		return false;
++
++	chg->par = par;
++	return true;
++}
++
++static void mt6375_chg_par_put(struct mt6375_chg *chg)
++{
++	power_supply_put(chg->par);
++	chg->par = NULL;
++}
++
++/*
++ * Stop the secondary: charging off and its input off, each on its own, as
++ * either one stops it. Until both have worked it counts as on, so that
++ * par_work tries again.
++ */
++static void mt6375_chg_par_disable(struct mt6375_chg *chg)
++{
++	int ret, ret2;
++
++	if (!chg->par_on)
++		return;
++
++	ret = mt6375_chg_par_set(chg, POWER_SUPPLY_PROP_STATUS, 0);
++	ret2 = mt6375_chg_par_set(chg, POWER_SUPPLY_PROP_ONLINE, 0);
++	if (ret == -ENODEV && ret2 == -ENODEV) {
++		/* Its driver went away and turned it off */
++		mt6375_chg_par_put(chg);
++	} else if (ret || ret2) {
++		dev_err(chg->dev, "Failed to disable the parallel charger: %d\n",
++			ret ?: ret2);
++		return;
++	}
++
++	chg->par_on = false;
++	dev_dbg(chg->dev, "Parallel charger off\n");
++}
++
++static int mt6375_chg_par_enable(struct mt6375_chg *chg)
++{
++	unsigned int share = chg->src_aicr / 2;
++	int cv, ret;
++
++	ret = mt6375_chg_get_uv(chg, F_CV, R_CV, &cv);
++	if (ret)
++		return ret;
++
++	ret = mt6375_chg_par_set(chg, POWER_SUPPLY_PROP_CONSTANT_CHARGE_VOLTAGE,
++				 cv - MT6375_PAR_CV_MARGIN);
++	if (!ret)
++		ret = mt6375_chg_par_set(chg,
++					 POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT,
++					 chg->par_ichg);
++	if (!ret)
++		ret = mt6375_chg_par_set(chg, POWER_SUPPLY_PROP_INPUT_CURRENT_LIMIT,
++					 share);
++	if (!ret)
++		ret = mt6375_chg_par_set(chg, POWER_SUPPLY_PROP_INPUT_VOLTAGE_LIMIT,
++					 chg->src_mivr + MT6375_PAR_MIVR_DIFF);
++	if (!ret)
++		ret = mt6375_chg_par_set(chg, POWER_SUPPLY_PROP_ONLINE, 1);
++	if (!ret)
++		ret = mt6375_chg_par_set(chg, POWER_SUPPLY_PROP_STATUS, 1);
++
++	chg->par_on = true;
++	chg->par_since = jiffies;
++	if (ret) {
++		mt6375_chg_par_disable(chg);
++		return ret;
++	}
++
++	dev_dbg(chg->dev, "Parallel charger on: %u uA in, %u uA charge\n",
++		share, chg->par_ichg);
++	return 0;
++}
++
++/* Whether the parallel charger should charge now; called with the lock held */
++static bool mt6375_chg_par_wanted(struct mt6375_chg *chg)
++{
++	struct mt6375_chg_battery batt = { };
++	unsigned int stat;
++
++	if (chg->par_tapered || chg->src_uv < MT6375_PAR_MIN_UV ||
++	    div_u64((u64)chg->src_uv * chg->src_aicr, 1000000) <
++	    MT6375_PAR_MIN_UW)
++		return false;
++
++	if (regmap_field_read(chg->fields[F_IC_STAT], &stat) ||
++	    stat != IC_STAT_FAST)
++		return false;
++
++	power_supply_for_each_supplicant(chg->psy, &batt, mt6375_chg_read_battery);
++	if (!batt.found || !batt.has_current ||
++	    batt.temp < chg->par_temp_min || batt.temp > chg->par_temp_max)
++		return false;
++
++	if (!mt6375_chg_par_get(chg)) {
++		dev_info_once(chg->dev, "Parallel charger not available, charging alone\n");
++		return false;
++	}
++
++	/* Near the end of the charge, the MT6375 finishes alone */
++	if (chg->par_on &&
++	    time_after(jiffies, chg->par_since + MT6375_PAR_SETTLE) &&
++	    batt.current_ua < MT6375_PAR_TAPER_UA) {
++		chg->par_tapered = true;
++		return false;
++	}
++
++	return true;
++}
++
++static void mt6375_chg_par_work(struct work_struct *work)
++{
++	struct mt6375_chg *chg = container_of(to_delayed_work(work),
++					      struct mt6375_chg, par_work);
++	unsigned int pwr_rdy;
++	bool again;
++	int ret;
++
++	mutex_lock(&chg->lock);
++
++	ret = regmap_field_read(chg->fields[F_PWR_RDY], &pwr_rdy);
++	if (ret || !pwr_rdy) {
++		mt6375_chg_par_disable(chg);
++	} else if (mt6375_chg_par_wanted(chg)) {
++		if (!chg->par_on) {
++			ret = mt6375_chg_par_enable(chg);
++			if (ret)
++				dev_err(chg->dev,
++					"Failed to enable the parallel charger: %d\n",
++					ret);
++		}
++	} else {
++		mt6375_chg_par_disable(chg);
++	}
++
++	/* Without a source, only until the secondary is off */
++	again = (!ret && pwr_rdy) || chg->par_on;
++	mutex_unlock(&chg->lock);
++
++	if (again)
++		queue_delayed_work(system_freezable_wq, &chg->par_work,
++				   MT6375_PAR_INTERVAL);
++}
++
+ /* Set the input current and voltage limits for the present power source. */
+ static void mt6375_chg_input_work(struct work_struct *work)
+ {
+@@ -597,7 +846,7 @@ static void mt6375_chg_input_work(struct work_struct *work)
+ 	const enum power_supply_property cur_max = POWER_SUPPLY_PROP_CURRENT_MAX;
+ 	const enum power_supply_property volt_now = POWER_SUPPLY_PROP_VOLTAGE_NOW;
+ 	struct power_supply *psy = chg->psy;
+-	union power_supply_propval cur, volt;
++	union power_supply_propval cur, volt = { };
+ 	unsigned int pwr_rdy, aicr, mivr;
+ 	int ret;
+ 
+@@ -631,8 +880,13 @@ static void mt6375_chg_input_work(struct work_struct *work)
+ 
+ 	mutex_lock(&chg->lock);
+ 
++	/* A new source: start over without the parallel charger */
++	mt6375_chg_par_disable(chg);
++	chg->par_tapered = false;
++
+ 	chg->src_aicr = aicr;
+ 	chg->src_mivr = mivr;
++	chg->src_uv = (pwr_rdy && mivr != MT6375_MIVR_DEFAULT) ? volt.intval : 0;
+ 
+ 	/* Lower the current first, so the source is never asked for too much */
+ 	ret = mt6375_chg_set_uv(chg, F_IAICR, R_IAICR, aicr);
+@@ -645,6 +899,9 @@ static void mt6375_chg_input_work(struct work_struct *work)
+ 
+ 	mutex_unlock(&chg->lock);
+ 
++	if (chg->has_par && pwr_rdy)
++		mod_delayed_work(system_freezable_wq, &chg->par_work, 0);
++
+ 	if (chg->temp_limited && pwr_rdy)
+ 		mod_delayed_work(system_freezable_wq, &chg->temp_work, 0);
+ 
+@@ -810,9 +1067,17 @@ static void mt6375_chg_stop_work(void *data)
+ {
+ 	struct mt6375_chg *chg = data;
+ 
+-	/* Also keeps them from being queued again; input_work queues temp_work */
++	/* Also keeps them from being queued again; input_work queues the others */
+ 	disable_work_sync(&chg->input_work);
+ 	disable_delayed_work_sync(&chg->temp_work);
++	disable_delayed_work_sync(&chg->par_work);
++
++	/* Don't leave the secondary charging without supervision */
++	mutex_lock(&chg->lock);
++	mt6375_chg_par_disable(chg);
++	if (chg->par)
++		mt6375_chg_par_put(chg);
++	mutex_unlock(&chg->lock);
+ }
+ 
+ static int mt6375_chg_probe(struct platform_device *pdev)
+@@ -836,6 +1101,8 @@ static int mt6375_chg_probe(struct platform_device *pdev)
+ 	if (ret)
+ 		return ret;
+ 
++	chg->has_par = device_property_present(dev, "mediatek,parallel-charger");
++
+ 	regmap = dev_get_regmap(dev->parent, NULL);
+ 	if (!regmap)
+ 		return dev_err_probe(dev, -ENODEV, "Failed to get regmap\n");
+@@ -850,6 +1117,7 @@ static int mt6375_chg_probe(struct platform_device *pdev)
+ 
+ 	INIT_WORK(&chg->input_work, mt6375_chg_input_work);
+ 	INIT_DELAYED_WORK(&chg->temp_work, mt6375_chg_temp_work);
++	INIT_DELAYED_WORK(&chg->par_work, mt6375_chg_par_work);
+ 
+ 	ret = devm_add_action_or_reset(dev, mt6375_chg_restore_charging, chg);
+ 	if (ret)
+-- 
+2.47.3
+

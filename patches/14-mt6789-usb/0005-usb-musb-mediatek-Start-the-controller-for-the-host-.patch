@@ -1,0 +1,67 @@
+From 549b8375276409aca9028cf48cad22ba62807bb1 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:42 +0000
+Subject: [PATCH] usb: musb: mediatek: Start the controller for the host role
+
+In OTG mode, MUSB is started (interrupts enabled, high speed allowed)
+by the gadget driver: the root hub's port power only starts it when
+the controller has no gadget side, see musb_has_gadget(). With a USB
+role switch, the host role can be set while no gadget driver is bound,
+e.g. at boot before userspace binds one, or after it was unbound,
+which also stops the controller. The session then starts with the
+interrupts masked, and connected devices are never seen.
+
+Start the controller when switching to the host role without a gadget
+driver, and export musb_start() for that.
+
+Fixes: 0990366bab3c ("usb: musb: Add support for MediaTek musb controller")
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/usb/musb/mediatek.c  | 11 +++++++++++
+ drivers/usb/musb/musb_core.c |  1 +
+ 2 files changed, 12 insertions(+)
+
+diff --git a/drivers/usb/musb/mediatek.c b/drivers/usb/musb/mediatek.c
+index a90bec7cc..c01747c2d 100644
+--- a/drivers/usb/musb/mediatek.c
++++ b/drivers/usb/musb/mediatek.c
+@@ -13,6 +13,7 @@
+ #include <linux/of.h>
+ #include <linux/of_platform.h>
+ #include <linux/platform_device.h>
++#include <linux/pm_runtime.h>
+ #include <linux/usb/role.h>
+ #include <linux/usb/usb_phy_generic.h>
+ #include "musb_core.h"
+@@ -82,6 +83,16 @@ static int mtk_otg_switch_set(struct mtk_glue *glue, enum usb_role role)
+ 
+ 		/* The PHY must report an A-device before the session starts */
+ 		phy_set_mode(glue->phy, glue->phy_mode);
++
++		/*
++		 * In OTG mode, only the gadget driver starts the controller
++		 * (see musb_has_gadget()); without one, start it here.
++		 */
++		if (!musb->gadget_driver) {
++			pm_runtime_get_sync(musb->controller);
++			musb_start(musb);
++			pm_runtime_put_autosuspend(musb->controller);
++		}
+ 		devctl |= MUSB_DEVCTL_SESSION;
+ 		musb_writeb(musb->mregs, MUSB_DEVCTL, devctl);
+ 		MUSB_HST_MODE(musb);
+diff --git a/drivers/usb/musb/musb_core.c b/drivers/usb/musb/musb_core.c
+index 9b63b56ed..7f0cdd459 100644
+--- a/drivers/usb/musb/musb_core.c
++++ b/drivers/usb/musb/musb_core.c
+@@ -1222,6 +1222,7 @@ void musb_start(struct musb *musb)
+ 	musb_platform_enable(musb);
+ 	musb_writeb(regs, MUSB_DEVCTL, devctl);
+ }
++EXPORT_SYMBOL_GPL(musb_start);
+ 
+ /*
+  * Make the HDRC stop (disable interrupts, etc.);
+-- 
+2.47.3
+

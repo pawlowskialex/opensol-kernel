@@ -1,0 +1,90 @@
+From 8fd97bc41cb9de76866d1fdc3373b31b616b35ab Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <opensol@invalid>
+Date: Tue, 17 Nov 2026 01:21:00 +0000
+Subject: [PATCH] DEBUG ONLY: mt7921s: count MT7902 deep-sleep wakeups
+ (D2HRM1R)
+
+---
+ .../wireless/mediatek/mt76/mt7921/sdio_mcu.c  | 59 +++++++++++++++++++
+ 1 file changed, 59 insertions(+)
+
+diff --git a/drivers/net/wireless/mediatek/mt76/mt7921/sdio_mcu.c b/drivers/net/wireless/mediatek/mt76/mt7921/sdio_mcu.c
+index 9e5aa3289..ccb1afae2 100644
+--- a/drivers/net/wireless/mediatek/mt76/mt7921/sdio_mcu.c
++++ b/drivers/net/wireless/mediatek/mt76/mt7921/sdio_mcu.c
+@@ -12,6 +12,42 @@
+ #include "mcu.h"
+ #include "regs.h"
+ 
++/*
++ * DEBUG ONLY (opensol): did the MT7902 reach deep sleep while in firmware
++ * own? MediaTek's vendor driver reads D2HRM1R after driver own; 0x77889901
++ * means the chip woke from deep sleep. Read-only counters in
++ * /sys/module/mt7921s/parameters/.
++ */
++#define OPENSOL_DSLP_MAGIC	0x77889901
++static unsigned int dbg_own, dbg_dslp, dbg_own_long, dbg_dslp_long, dbg_last;
++static unsigned int dbg_logged;
++module_param(dbg_own, uint, 0444);
++module_param(dbg_dslp, uint, 0444);
++module_param(dbg_own_long, uint, 0444);
++module_param(dbg_dslp_long, uint, 0444);
++module_param(dbg_last, uint, 0444);
++static unsigned int dbg_rdy_us, dbg_rdy_max_us;
++module_param(dbg_rdy_us, uint, 0444);
++module_param(dbg_rdy_max_us, uint, 0444);
++
++static void opensol_dslp_note(struct mt792x_dev *dev, u32 rm1)
++{
++	unsigned long doze = jiffies - dev->pm.stats.last_doze_event;
++	bool dslp = rm1 == OPENSOL_DSLP_MAGIC;
++	bool lng = doze > msecs_to_jiffies(500);
++
++	dbg_own++;
++	dbg_dslp += dslp;
++	dbg_own_long += lng;
++	dbg_dslp_long += dslp && lng;
++	dbg_last = rm1;
++	if (dbg_logged < 40 && (lng || dbg_logged < 10)) {
++		dbg_logged++;
++		dev_info(dev->mt76.dev, "opensol: drv own D2HRM1R %08x after %u ms in fw own, ready after %u us\n",
++			 rm1, jiffies_to_msecs(doze), dbg_rdy_us);
++	}
++}
++
+ static int
+ mt7921s_mcu_send_message(struct mt76_dev *mdev, struct sk_buff *skb,
+ 			 int cmd, int *seq)
+@@ -119,6 +155,29 @@ int mt7921s_mcu_drv_pmctrl(struct mt792x_dev *dev)
+ 					 status & D2HRM3R_IS_DRIVER_OWN,
+ 					 2000, 1000000);
+ 
++	if (!err && test_bit(MT76_STATE_MCU_RUNNING, &dev->mphy.state)) {
++		/* as the vendor driver: wait for WCIR WLAN_READY, then look */
++		ktime_t t0 = ktime_get();
++		u32 rm1 = 0;
++		int i;
++
++		for (i = 0; i < 200; i++) {
++			if (sdio_readl(func, MCR_WCIR, NULL) & BIT(21))
++				break;
++			udelay(250);
++		}
++		dbg_rdy_us = ktime_us_delta(ktime_get(), t0);
++		if (dbg_rdy_us > dbg_rdy_max_us)
++			dbg_rdy_max_us = dbg_rdy_us;
++		for (i = 0; i < 40; i++) {
++			rm1 = sdio_readl(func, MCR_D2HRM1R, NULL);
++			if (rm1 == OPENSOL_DSLP_MAGIC)
++				break;
++			udelay(250);
++		}
++		opensol_dslp_note(dev, rm1);
++	}
++
+ 	sdio_release_host(func);
+ 
+ 	if (err < 0) {
+-- 
+2.47.3
+

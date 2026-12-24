@@ -1,0 +1,132 @@
+From 68056775b91c317f3570dd022ebe52a8984fb951 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:46:08 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt6789: Add CPU idle states
+
+Describe the PSCI CPU_SUSPEND states for powering down a CPU and the
+CPU cluster, with the parameters and latencies the firmware uses.
+The little and big cores use different state IDs.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi | 48 ++++++++++++++++++++++++
+ 1 file changed, 48 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index b72cdca02..f9d1ec96c 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -30,6 +30,7 @@ cpu0: cpu@0 {
+ 			enable-method = "psci";
+ 			clock-frequency = <2000000000>;
+ 			capacity-dmips-mhz = <578>;
++			cpu-idle-states = <&cpu_off_l &cluster_off_l>;
+ 			performance-domains = <&performance 0>;
+ 			i-cache-size = <32768>;
+ 			i-cache-line-size = <64>;
+@@ -48,6 +49,7 @@ cpu1: cpu@100 {
+ 			enable-method = "psci";
+ 			clock-frequency = <2000000000>;
+ 			capacity-dmips-mhz = <578>;
++			cpu-idle-states = <&cpu_off_l &cluster_off_l>;
+ 			performance-domains = <&performance 0>;
+ 			i-cache-size = <32768>;
+ 			i-cache-line-size = <64>;
+@@ -66,6 +68,7 @@ cpu2: cpu@200 {
+ 			enable-method = "psci";
+ 			clock-frequency = <2000000000>;
+ 			capacity-dmips-mhz = <578>;
++			cpu-idle-states = <&cpu_off_l &cluster_off_l>;
+ 			performance-domains = <&performance 0>;
+ 			i-cache-size = <32768>;
+ 			i-cache-line-size = <64>;
+@@ -84,6 +87,7 @@ cpu3: cpu@300 {
+ 			enable-method = "psci";
+ 			clock-frequency = <2000000000>;
+ 			capacity-dmips-mhz = <578>;
++			cpu-idle-states = <&cpu_off_l &cluster_off_l>;
+ 			performance-domains = <&performance 0>;
+ 			i-cache-size = <32768>;
+ 			i-cache-line-size = <64>;
+@@ -102,6 +106,7 @@ cpu4: cpu@400 {
+ 			enable-method = "psci";
+ 			clock-frequency = <2000000000>;
+ 			capacity-dmips-mhz = <578>;
++			cpu-idle-states = <&cpu_off_l &cluster_off_l>;
+ 			performance-domains = <&performance 0>;
+ 			i-cache-size = <32768>;
+ 			i-cache-line-size = <64>;
+@@ -120,6 +125,7 @@ cpu5: cpu@500 {
+ 			enable-method = "psci";
+ 			clock-frequency = <2000000000>;
+ 			capacity-dmips-mhz = <578>;
++			cpu-idle-states = <&cpu_off_l &cluster_off_l>;
+ 			performance-domains = <&performance 0>;
+ 			i-cache-size = <32768>;
+ 			i-cache-line-size = <64>;
+@@ -138,6 +144,7 @@ cpu6: cpu@600 {
+ 			enable-method = "psci";
+ 			clock-frequency = <2200000000>;
+ 			capacity-dmips-mhz = <1024>;
++			cpu-idle-states = <&cpu_off_b &cluster_off_b>;
+ 			performance-domains = <&performance 1>;
+ 			i-cache-size = <65536>;
+ 			i-cache-line-size = <64>;
+@@ -156,6 +163,7 @@ cpu7: cpu@700 {
+ 			enable-method = "psci";
+ 			clock-frequency = <2200000000>;
+ 			capacity-dmips-mhz = <1024>;
++			cpu-idle-states = <&cpu_off_b &cluster_off_b>;
+ 			performance-domains = <&performance 1>;
+ 			i-cache-size = <65536>;
+ 			i-cache-line-size = <64>;
+@@ -203,6 +211,46 @@ core7 {
+ 			};
+ 		};
+ 
++		idle_states: idle-states {
++			entry-method = "psci";
++
++			cpu_off_l: cpu-off-l {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x00010001>;
++				local-timer-stop;
++				entry-latency-us = <50>;
++				exit-latency-us = <100>;
++				min-residency-us = <1600>;
++			};
++
++			cpu_off_b: cpu-off-b {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x00010002>;
++				local-timer-stop;
++				entry-latency-us = <50>;
++				exit-latency-us = <100>;
++				min-residency-us = <1400>;
++			};
++
++			cluster_off_l: cluster-off-l {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x01010101>;
++				local-timer-stop;
++				entry-latency-us = <100>;
++				exit-latency-us = <250>;
++				min-residency-us = <2100>;
++			};
++
++			cluster_off_b: cluster-off-b {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x01010102>;
++				local-timer-stop;
++				entry-latency-us = <100>;
++				exit-latency-us = <250>;
++				min-residency-us = <1900>;
++			};
++		};
++
+ 		l2_0: l2-cache0 {
+ 			compatible = "cache";
+ 			cache-level = <2>;
+-- 
+2.47.3
+

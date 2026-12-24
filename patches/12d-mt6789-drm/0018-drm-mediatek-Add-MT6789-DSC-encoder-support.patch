@@ -1,0 +1,442 @@
+From 068f40f91a6268a25dd58715b6cfabaf6b45594b Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Fri, 13 Nov 2026 02:20:01 +0000
+Subject: [PATCH] drm/mediatek: Add MT6789 DSC encoder support
+
+The DSC component only supports relay mode. On MT6789 the DSC block
+sits between DITHER0 and DSI0 and has to compress the stream for DSC
+panels.
+
+Program the encoder from the DSC configuration of the sink. The output
+at the end of the CRTC's path provides it through a new get_dsc_config
+DDP op (the DSI host, in a following patch, which also completes it),
+and the CRTC hands it to the components of the path through
+set_dsc_config. The picture, slice and PPS registers are derived from
+that configuration. For a 1200x1600, 8 bpc, 8 bpp, two-slice panel they
+match what the boot firmware programs (PIC_W 0x018f04b0, PIC_H
+0x063f063f, SLICE_W 0x00c70258, SLICE_H 0x004f0013, CHUNK_SIZE 600,
+BUF_SIZE 12000), and the PPS words match the ones the downstream driver
+writes.
+
+CON, MODE, CFG, OBUF and the DSC_SHADOW setup are mostly undocumented,
+so use the vendor values for the MT6789 two-slice configuration and only
+accept configurations that match them: two slices per line, RGB input
+with block prediction. As the vendor driver does, select the DSC 1.2
+empty-flag mode in CON (bits 15:14) for DSC 1.2 streams, and only write
+the low half of MODE. The resulting CON and MODE are the boot firmware's
+(0x00014001 and 0x00010101 with the encoder enabled). The DSC registers
+are shadowed, so force a commit before enabling the block.
+
+A mode the encoder cannot compress for is rejected in mode_valid(), so
+an unsupported sink fails the atomic check instead of getting an
+uncompressed stream. Without a DSC sink the block stays in relay mode.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_crtc.c     |   7 +
+ drivers/gpu/drm/mediatek/mtk_ddp_comp.c | 244 ++++++++++++++++++++++++
+ drivers/gpu/drm/mediatek/mtk_ddp_comp.h |  21 ++
+ 3 files changed, 272 insertions(+)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_crtc.c b/drivers/gpu/drm/mediatek/mtk_crtc.c
+index 1941222a9..2415f4bf3 100644
+--- a/drivers/gpu/drm/mediatek/mtk_crtc.c
++++ b/drivers/gpu/drm/mediatek/mtk_crtc.c
+@@ -1005,6 +1005,7 @@ int mtk_crtc_create(struct drm_device *drm_dev, const unsigned int *path,
+ 		    unsigned int num_conn_routes)
+ {
+ 	struct mtk_drm_private *priv = drm_dev->dev_private;
++	const struct drm_dsc_config *dsc;
+ 	struct device *dev = drm_dev->dev;
+ 	struct mtk_crtc *mtk_crtc;
+ 	unsigned int num_comp_planes = 0;
+@@ -1085,6 +1086,12 @@ int mtk_crtc_create(struct drm_device *drm_dev, const unsigned int *path,
+ 						&mtk_crtc->base);
+ 	}
+ 
++	/* A sink that takes a compressed stream gets it from this path */
++	dsc = mtk_ddp_comp_get_dsc_config(mtk_crtc->ddp_comp[path_len - 1]);
++	if (dsc)
++		for (i = 0; i < mtk_crtc->ddp_comp_nr; i++)
++			mtk_ddp_comp_set_dsc_config(mtk_crtc->ddp_comp[i], dsc);
++
+ 	for (i = 0; i < mtk_crtc->ddp_comp_nr; i++)
+ 		num_comp_planes += mtk_crtc_num_comp_planes(mtk_crtc, i);
+ 
+diff --git a/drivers/gpu/drm/mediatek/mtk_ddp_comp.c b/drivers/gpu/drm/mediatek/mtk_ddp_comp.c
+index 282614507..bf045a4a7 100644
+--- a/drivers/gpu/drm/mediatek/mtk_ddp_comp.c
++++ b/drivers/gpu/drm/mediatek/mtk_ddp_comp.c
+@@ -6,12 +6,14 @@
+  *	CK Hu <ck.hu@mediatek.com>
+  */
+ 
++#include <linux/bitfield.h>
+ #include <linux/clk.h>
+ #include <linux/of.h>
+ #include <linux/of_address.h>
+ #include <linux/of_platform.h>
+ #include <linux/platform_device.h>
+ #include <linux/soc/mediatek/mtk-cmdq.h>
++#include <drm/display/drm_dsc.h>
+ #include <drm/drm_print.h>
+ 
+ #include "mtk_crtc.h"
+@@ -44,7 +46,42 @@
+ #define DSC_EN					BIT(0)
+ #define DSC_DUAL_INOUT				BIT(2)
+ #define DSC_BYPASS				BIT(4)
++#define DSC_EMPTY_FLAG_SEL			GENMASK(15, 14)
+ #define DSC_UFOE_SEL				BIT(16)
++#define DISP_REG_DSC_SPR			0x0014
++#define DISP_REG_DSC_PIC_W			0x0018
++#define DSC_PIC_GROUP_WIDTH_M1				GENMASK(31, 16)
++#define DSC_PIC_WIDTH					GENMASK(15, 0)
++#define DISP_REG_DSC_PIC_H			0x001c
++#define DSC_PIC_HEIGHT_M1				GENMASK(31, 16)
++#define DSC_PIC_HEIGHT_EXT_M1				GENMASK(15, 0)
++#define DISP_REG_DSC_SLICE_W			0x0020
++#define DSC_SLICE_GROUP_WIDTH_M1			GENMASK(31, 16)
++#define DSC_SLICE_WIDTH					GENMASK(15, 0)
++#define DISP_REG_DSC_SLICE_H			0x0024
++#define DSC_SLICE_ROWS_M1				GENMASK(31, 16)
++#define DSC_SLICE_HEIGHT_M1				GENMASK(15, 0)
++#define DISP_REG_DSC_CHUNK_SIZE			0x0028
++#define DISP_REG_DSC_BUF_SIZE			0x002c
++#define DISP_REG_DSC_MODE			0x0030
++#define DSC_MODE_CFG					GENMASK(15, 0)
++#define DISP_REG_DSC_CFG			0x0034
++#define DISP_REG_DSC_PAD			0x0038
++#define DISP_REG_DSC_ENC_WIDTH			0x003c
++#define DSC_ENC_PIC_WIDTH				GENMASK(31, 16)
++#define DSC_ENC_SLICE_WIDTH				GENMASK(15, 0)
++#define DISP_REG_DSC_OBUF			0x0070
++#define DISP_REG_DSC_PPS(n)			(0x0080 + 4 * (n))
++#define DSC_PPS_NUM				20
++#define DSC_PPS0_LINE_BUF_DEPTH				GENMASK(3, 0)
++#define DSC_PPS0_BPC					GENMASK(7, 4)
++#define DSC_PPS0_BPP					GENMASK(17, 8)
++#define DSC_PPS0_RGB_BLOCK_PRED				GENMASK(19, 18)
++#define DSC_RANGE_MIN_QP				GENMASK(4, 0)
++#define DSC_RANGE_MAX_QP				GENMASK(9, 5)
++#define DSC_RANGE_BPG_OFFSET				GENMASK(15, 10)
++#define DISP_REG_DSC_SHADOW			0x0200
++#define DSC_FORCE_COMMIT				BIT(0)
+ 
+ #define DISP_REG_OD_EN				0x0000
+ #define DISP_REG_OD_CFG				0x0020
+@@ -60,10 +97,33 @@
+ #define DISP_REG_UFO_START			0x0000
+ #define UFO_BYPASS				BIT(2)
+ 
++/**
++ * struct mtk_dsc_data - DSC encoder configuration
++ * @con: DSC_CON value when encoding, without DSC_EN and the DSC 1.2 select
++ * @mode: DSC_MODE bits 15:0 for two slices per line in video mode
++ * @cfg: DSC_CFG value
++ * @obuf: DSC_OBUF value
++ * @shadow_mask: DSC_SHADOW bits to set up
++ * @shadow: DSC_SHADOW value for @shadow_mask
++ *
++ * The fields of these registers are not documented; the values are those of
++ * the vendor configuration.
++ */
++struct mtk_dsc_data {
++	u32 con;
++	u32 mode;
++	u32 cfg;
++	u32 obuf;
++	u32 shadow_mask;
++	u32 shadow;
++};
++
+ struct mtk_ddp_comp_dev {
+ 	struct clk *clk;
+ 	void __iomem *regs;
+ 	struct cmdq_client_reg cmdq_reg;
++	const struct mtk_dsc_data *dsc;
++	const struct drm_dsc_config *dsc_cfg;
+ };
+ 
+ void mtk_ddp_write(struct cmdq_pkt *cmdq_pkt, unsigned int value,
+@@ -187,12 +247,142 @@ static void mtk_dither_set(struct device *dev, unsigned int bpc,
+ 			      DISP_DITHERING, cmdq_pkt);
+ }
+ 
++static bool mtk_dsc_config_supported(struct device *dev,
++				     const struct drm_dsc_config *dsc,
++				     unsigned int w, unsigned int h)
++{
++	if (dsc->pic_width != w || dsc->pic_height != h ||
++	    dsc->slice_count != 2 ||
++	    dsc->slice_width * dsc->slice_count != dsc->pic_width ||
++	    !dsc->slice_height || !dsc->slice_chunk_size ||
++	    !dsc->rc_model_size) {
++		dev_dbg(dev, "unsupported DSC geometry %ux%u, %u slices of %ux%u\n",
++			dsc->pic_width, dsc->pic_height, dsc->slice_count,
++			dsc->slice_width, dsc->slice_height);
++		return false;
++	}
++
++	/* Only RGB input with block prediction has a known PPS encoding. */
++	if (!dsc->convert_rgb || !dsc->block_pred_enable || dsc->simple_422 ||
++	    dsc->native_422 || dsc->native_420 || dsc->vbr_enable) {
++		dev_dbg(dev, "unsupported DSC coding mode\n");
++		return false;
++	}
++
++	return true;
++}
++
++static void mtk_dsc_write_pps(struct mtk_ddp_comp_dev *priv,
++			      const struct drm_dsc_config *dsc,
++			      struct cmdq_pkt *cmdq_pkt)
++{
++	u32 pps[DSC_PPS_NUM] = {};
++	unsigned int i;
++
++	pps[0] = FIELD_PREP(DSC_PPS0_LINE_BUF_DEPTH, dsc->line_buf_depth) |
++		 FIELD_PREP(DSC_PPS0_BPC, dsc->bits_per_component) |
++		 FIELD_PREP(DSC_PPS0_BPP, dsc->bits_per_pixel) |
++		 DSC_PPS0_RGB_BLOCK_PRED;
++	pps[1] = dsc->initial_xmit_delay | dsc->initial_dec_delay << 16;
++	pps[2] = dsc->initial_scale_value | dsc->scale_increment_interval << 16;
++	pps[3] = dsc->scale_decrement_interval |
++		 dsc->first_line_bpg_offset << 16;
++	pps[4] = dsc->nfl_bpg_offset | dsc->slice_bpg_offset << 16;
++	pps[5] = dsc->initial_offset | dsc->final_offset << 16;
++	pps[6] = dsc->flatness_min_qp | dsc->flatness_max_qp << 8 |
++		 dsc->rc_model_size << 16;
++	pps[7] = dsc->rc_edge_factor | dsc->rc_quant_incr_limit0 << 8 |
++		 dsc->rc_quant_incr_limit1 << 16 |
++		 dsc->rc_tgt_offset_low << 24 | dsc->rc_tgt_offset_high << 28;
++
++	for (i = 0; i < ARRAY_SIZE(dsc->rc_buf_thresh); i++)
++		pps[8 + i / 4] |= dsc->rc_buf_thresh[i] << (8 * (i % 4));
++
++	for (i = 0; i < DSC_NUM_BUF_RANGES; i++) {
++		const struct drm_dsc_rc_range_parameters *range =
++			&dsc->rc_range_params[i];
++		u32 val = FIELD_PREP(DSC_RANGE_MIN_QP, range->range_min_qp) |
++			  FIELD_PREP(DSC_RANGE_MAX_QP, range->range_max_qp) |
++			  FIELD_PREP(DSC_RANGE_BPG_OFFSET,
++				     range->range_bpg_offset);
++
++		pps[12 + i / 2] |= val << (16 * (i % 2));
++	}
++
++	for (i = 0; i < DSC_PPS_NUM; i++)
++		mtk_ddp_write(cmdq_pkt, pps[i], &priv->cmdq_reg, priv->regs,
++			      DISP_REG_DSC_PPS(i));
++}
++
++static void mtk_dsc_config_encoder(struct mtk_ddp_comp_dev *priv,
++				   const struct drm_dsc_config *dsc,
++				   struct cmdq_pkt *cmdq_pkt)
++{
++	const struct mtk_dsc_data *data = priv->dsc;
++	unsigned int height_ext = roundup(dsc->pic_height, dsc->slice_height);
++	u32 val;
++
++	mtk_ddp_write(cmdq_pkt, 0, &priv->cmdq_reg, priv->regs,
++		      DISP_REG_DSC_SPR);
++	mtk_ddp_write(cmdq_pkt, data->obuf, &priv->cmdq_reg, priv->regs,
++		      DISP_REG_DSC_OBUF);
++	val = FIELD_PREP(DSC_ENC_PIC_WIDTH, dsc->pic_width) |
++	      FIELD_PREP(DSC_ENC_SLICE_WIDTH, dsc->slice_width);
++	mtk_ddp_write(cmdq_pkt, val, &priv->cmdq_reg, priv->regs,
++		      DISP_REG_DSC_ENC_WIDTH);
++	val = data->con;
++	if (dsc->dsc_version_minor == 2)
++		val |= FIELD_PREP(DSC_EMPTY_FLAG_SEL, 1);
++	mtk_ddp_write(cmdq_pkt, val, &priv->cmdq_reg, priv->regs,
++		      DISP_REG_DSC_CON);
++
++	val = FIELD_PREP(DSC_PIC_GROUP_WIDTH_M1,
++			 DIV_ROUND_UP(dsc->pic_width, 3) - 1) |
++	      FIELD_PREP(DSC_PIC_WIDTH, dsc->pic_width);
++	mtk_ddp_write(cmdq_pkt, val, &priv->cmdq_reg, priv->regs,
++		      DISP_REG_DSC_PIC_W);
++	val = FIELD_PREP(DSC_PIC_HEIGHT_M1, dsc->pic_height - 1) |
++	      FIELD_PREP(DSC_PIC_HEIGHT_EXT_M1, height_ext - 1);
++	mtk_ddp_write(cmdq_pkt, val, &priv->cmdq_reg, priv->regs,
++		      DISP_REG_DSC_PIC_H);
++	val = FIELD_PREP(DSC_SLICE_GROUP_WIDTH_M1,
++			 DIV_ROUND_UP(dsc->slice_width, 3) - 1) |
++	      FIELD_PREP(DSC_SLICE_WIDTH, dsc->slice_width);
++	mtk_ddp_write(cmdq_pkt, val, &priv->cmdq_reg, priv->regs,
++		      DISP_REG_DSC_SLICE_W);
++	val = FIELD_PREP(DSC_SLICE_ROWS_M1,
++			 height_ext / dsc->slice_height - 1) |
++	      FIELD_PREP(DSC_SLICE_HEIGHT_M1, dsc->slice_height - 1);
++	mtk_ddp_write(cmdq_pkt, val, &priv->cmdq_reg, priv->regs,
++		      DISP_REG_DSC_SLICE_H);
++	mtk_ddp_write(cmdq_pkt, dsc->slice_chunk_size, &priv->cmdq_reg,
++		      priv->regs, DISP_REG_DSC_CHUNK_SIZE);
++	mtk_ddp_write(cmdq_pkt, dsc->slice_chunk_size * dsc->slice_height,
++		      &priv->cmdq_reg, priv->regs, DISP_REG_DSC_BUF_SIZE);
++	mtk_ddp_write(cmdq_pkt, 0, &priv->cmdq_reg, priv->regs,
++		      DISP_REG_DSC_PAD);
++	mtk_ddp_write_mask(cmdq_pkt, data->mode, &priv->cmdq_reg, priv->regs,
++			   DISP_REG_DSC_MODE, DSC_MODE_CFG);
++	mtk_ddp_write(cmdq_pkt, data->cfg, &priv->cmdq_reg, priv->regs,
++		      DISP_REG_DSC_CFG);
++	mtk_ddp_write_mask(cmdq_pkt, data->shadow, &priv->cmdq_reg, priv->regs,
++			   DISP_REG_DSC_SHADOW, data->shadow_mask);
++
++	mtk_dsc_write_pps(priv, dsc, cmdq_pkt);
++}
++
+ static void mtk_dsc_config(struct device *dev, unsigned int w,
+ 			   unsigned int h, unsigned int vrefresh,
+ 			   unsigned int bpc, struct cmdq_pkt *cmdq_pkt)
+ {
+ 	struct mtk_ddp_comp_dev *priv = dev_get_drvdata(dev);
+ 
++	/* mtk_dsc_mode_valid() has accepted the configuration for this mode */
++	if (priv->dsc_cfg) {
++		mtk_dsc_config_encoder(priv, priv->dsc_cfg, cmdq_pkt);
++		return;
++	}
++
+ 	/* dsc bypass mode */
+ 	mtk_ddp_write_mask(cmdq_pkt, DSC_BYPASS, &priv->cmdq_reg, priv->regs,
+ 			   DISP_REG_DSC_CON, DSC_BYPASS);
+@@ -206,6 +396,11 @@ static void mtk_dsc_start(struct device *dev)
+ {
+ 	struct mtk_ddp_comp_dev *priv = dev_get_drvdata(dev);
+ 
++	if (priv->dsc)
++		mtk_ddp_write_mask(NULL, DSC_FORCE_COMMIT, &priv->cmdq_reg,
++				   priv->regs, DISP_REG_DSC_SHADOW,
++				   DSC_FORCE_COMMIT);
++
+ 	/* write with mask to reserve the value set in mtk_dsc_config */
+ 	mtk_ddp_write_mask(NULL, DSC_EN, &priv->cmdq_reg, priv->regs, DISP_REG_DSC_CON, DSC_EN);
+ }
+@@ -217,6 +412,31 @@ static void mtk_dsc_stop(struct device *dev)
+ 	writel_relaxed(0x0, priv->regs + DISP_REG_DSC_CON);
+ }
+ 
++static enum drm_mode_status mtk_dsc_mode_valid(struct device *dev,
++					       const struct drm_display_mode *mode)
++{
++	struct mtk_ddp_comp_dev *priv = dev_get_drvdata(dev);
++
++	/* Without a configuration the stream passes through uncompressed */
++	if (!priv->dsc_cfg)
++		return MODE_OK;
++
++	if (!priv->dsc || !mtk_dsc_config_supported(dev, priv->dsc_cfg,
++						    mode->hdisplay,
++						    mode->vdisplay))
++		return MODE_BAD;
++
++	return MODE_OK;
++}
++
++static void mtk_dsc_set_dsc_config(struct device *dev,
++				   const struct drm_dsc_config *dsc)
++{
++	struct mtk_ddp_comp_dev *priv = dev_get_drvdata(dev);
++
++	priv->dsc_cfg = dsc;
++}
++
+ static void mtk_od_config(struct device *dev, unsigned int w,
+ 			  unsigned int h, unsigned int vrefresh,
+ 			  unsigned int bpc, struct cmdq_pkt *cmdq_pkt)
+@@ -314,6 +534,8 @@ static const struct mtk_ddp_comp_funcs ddp_dsc = {
+ 	.config = mtk_dsc_config,
+ 	.start = mtk_dsc_start,
+ 	.stop = mtk_dsc_stop,
++	.mode_valid = mtk_dsc_mode_valid,
++	.set_dsc_config = mtk_dsc_set_dsc_config,
+ };
+ 
+ static const struct mtk_ddp_comp_funcs ddp_dsi = {
+@@ -635,6 +857,20 @@ static void mtk_ddp_comp_clk_put(void *_clk)
+ 	clk_put(clk);
+ }
+ 
++static const struct mtk_dsc_data mt6789_dsc_data = {
++	.con = DSC_UFOE_SEL,
++	.mode = 0x101,
++	.cfg = 0x22,
++	.obuf = 0x800002d9,
++	.shadow_mask = GENMASK(6, 5),
++	.shadow = BIT(6),
++};
++
++static const struct of_device_id mtk_dsc_encoder_match[] = {
++	{ .compatible = "mediatek,mt6789-disp-dsc", .data = &mt6789_dsc_data },
++	{ /* sentinel */ }
++};
++
+ int mtk_ddp_comp_init(struct device *dev, struct device_node *node, struct mtk_ddp_comp *comp,
+ 		      unsigned int comp_id)
+ {
+@@ -698,6 +934,14 @@ int mtk_ddp_comp_init(struct device *dev, struct device_node *node, struct mtk_d
+ 	if (ret)
+ 		return ret;
+ 
++	if (type == MTK_DISP_DSC) {
++		const struct of_device_id *match;
++
++		match = of_match_node(mtk_dsc_encoder_match, node);
++		if (match)
++			priv->dsc = match->data;
++	}
++
+ #if IS_REACHABLE(CONFIG_MTK_CMDQ)
+ 	ret = cmdq_dev_get_client_reg(comp->dev, &priv->cmdq_reg, 0);
+ 	if (ret)
+diff --git a/drivers/gpu/drm/mediatek/mtk_ddp_comp.h b/drivers/gpu/drm/mediatek/mtk_ddp_comp.h
+index 3f3d43f43..ff16443a9 100644
+--- a/drivers/gpu/drm/mediatek/mtk_ddp_comp.h
++++ b/drivers/gpu/drm/mediatek/mtk_ddp_comp.h
+@@ -18,6 +18,7 @@ struct device;
+ struct device_node;
+ struct drm_crtc;
+ struct drm_device;
++struct drm_dsc_config;
+ struct mtk_plane_state;
+ struct drm_crtc_state;
+ 
+@@ -90,6 +91,9 @@ struct mtk_ddp_comp_funcs {
+ 	void (*remove)(struct device *dev, struct mtk_mutex *mutex);
+ 	unsigned int (*encoder_index)(struct device *dev);
+ 	enum drm_mode_status (*mode_valid)(struct device *dev, const struct drm_display_mode *mode);
++	const struct drm_dsc_config *(*get_dsc_config)(struct device *dev);
++	void (*set_dsc_config)(struct device *dev,
++			       const struct drm_dsc_config *dsc);
+ };
+ 
+ struct mtk_ddp_comp {
+@@ -347,6 +351,23 @@ static inline void mtk_ddp_comp_encoder_index_set(struct mtk_ddp_comp *comp)
+ 		comp->encoder_index = (int)comp->funcs->encoder_index(comp->dev);
+ }
+ 
++/* The DSC configuration of the sink, if an output component has one */
++static inline const struct drm_dsc_config *
++mtk_ddp_comp_get_dsc_config(struct mtk_ddp_comp *comp)
++{
++	if (comp->funcs && comp->funcs->get_dsc_config)
++		return comp->funcs->get_dsc_config(comp->dev);
++	return NULL;
++}
++
++/* Tell a component that compresses the stream what to compress it for */
++static inline void mtk_ddp_comp_set_dsc_config(struct mtk_ddp_comp *comp,
++					       const struct drm_dsc_config *dsc)
++{
++	if (comp->funcs && comp->funcs->set_dsc_config)
++		comp->funcs->set_dsc_config(comp->dev, dsc);
++}
++
+ int mtk_ddp_comp_get_id(struct device_node *node,
+ 			enum mtk_ddp_comp_type comp_type);
+ int mtk_find_possible_crtcs(struct drm_device *drm, struct device *dev);
+-- 
+2.47.3
+

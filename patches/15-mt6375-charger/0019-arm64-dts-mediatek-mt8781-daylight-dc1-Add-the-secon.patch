@@ -1,0 +1,60 @@
+From f9f2460d8080916fc27566b0d621673962093ae6 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:46:07 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Add the secondary
+ charger
+
+The DC-1 has a Richtek RT9471 charger next to the MT6375, which can
+charge the battery in parallel. Describe it as a secondary charger, so
+it stays off until enabled.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../boot/dts/mediatek/mt8781-daylight-dc1.dts | 24 +++++++++++++++++++
+ 1 file changed, 24 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+index 4e8463d8f..a0b3cefad 100644
+--- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+@@ -570,6 +570,17 @@ &i2c7 {
+ 	clock-frequency = <50000>;
+ 	status = "okay";
+ 
++	secondary_charger: charger@53 {
++		compatible = "richtek,rt9471";
++		reg = <0x53>;
++		interrupts-extended = <&pio 8 IRQ_TYPE_EDGE_FALLING>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&rt9471_pins>;
++		charge-enable-gpios = <&pio 151 GPIO_ACTIVE_LOW>;
++		richtek,secondary-charger;
++		wakeup-source;
++	};
++
+ 	fuel-gauge@55 {
+ 		compatible = "ti,bq78z100";
+ 		reg = <0x55>;
+@@ -927,6 +938,19 @@ pins-irq {
+ 		};
+ 	};
+ 
++	rt9471_pins: rt9471-pins {
++		pins-irq {
++			pinmux = <PINMUX_GPIO8__FUNC_GPIO8>;
++			bias-pull-up;
++			input-enable;
++		};
++
++		pins-ceb {
++			pinmux = <PINMUX_GPIO151__FUNC_GPIO151>;
++			output-high;
++		};
++	};
++
+ 	wlan_rst_pins: wlan-rst-pins {
+ 		pins-rst {
+ 			pinmux = <PINMUX_GPIO89__FUNC_GPIO89>;
+-- 
+2.47.3
+

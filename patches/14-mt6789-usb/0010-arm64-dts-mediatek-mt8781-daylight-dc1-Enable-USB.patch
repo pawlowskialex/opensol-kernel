@@ -1,0 +1,85 @@
+From 1aff3794ab3d0fa84fc832eceb272ac20813fbc1 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:46:08 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Enable USB
+
+The USB-C port's data lines go to the MUSB controller, whose role is
+set by the MT6375 port controller; the port is now dual-role for
+data too. VBUS goes to the MT6375 only, so
+the PHY has to report a valid session itself. The eye diagram setting
+is the stock firmware's.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../boot/dts/mediatek/mt8781-daylight-dc1.dts | 37 ++++++++++++++++++-
+ 1 file changed, 36 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+index 28b8a3e0a..4b0147341 100644
+--- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
+@@ -525,7 +525,7 @@ mt6375_tcpc: tcpc {
+ 			connector {
+ 				compatible = "usb-c-connector";
+ 				label = "USB-C";
+-				data-role = "device";
++				data-role = "dual";
+ 				power-role = "dual";
+ 				try-power-role = "sink";
+ 				self-powered;
+@@ -537,6 +537,19 @@ PDO_FIXED_USB_COMM)
+ 					     PDO_FIXED(9000, 3000, 0)
+ 					     PDO_FIXED(12000, 3000, 0)>;
+ 				op-sink-microwatt = <10000000>;
++
++				ports {
++					#address-cells = <1>;
++					#size-cells = <0>;
++
++					port@0 {
++						reg = <0>;
++
++						usb_con_hs: endpoint {
++							remote-endpoint = <&usb_role_sw>;
++						};
++					};
++				};
+ 			};
+ 		};
+ 	};
+@@ -1309,6 +1322,16 @@ home {
+ 	};
+ };
+ 
++&u2phy {
++	status = "okay";
++};
++
++&u2port0 {
++	/* VBUS goes to the MT6375 port controller, not to this port */
++	mediatek,force-vbus-valid;
++	mediatek,eye-vrt = <7>;
++};
++
+ &ufshci {
+ 	vcc-supply = <&mt6366_vemc_reg>;
+ 	status = "okay";
+@@ -1317,3 +1340,15 @@ &ufshci {
+ &ufsphy {
+ 	status = "okay";
+ };
++
++&usb {
++	dr_mode = "otg";
++	usb-role-switch;
++	status = "okay";
++
++	port {
++		usb_role_sw: endpoint {
++			remote-endpoint = <&usb_con_hs>;
++		};
++	};
++};
+-- 
+2.47.3
+

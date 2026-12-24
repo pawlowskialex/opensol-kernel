@@ -1,0 +1,31 @@
+From fc30dc2eec9f804decbbe074922bd904c9618659 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Fri, 13 Nov 2026 02:14:35 +0000
+Subject: [PATCH 02/22] dt-bindings: display: mediatek: ovl-2l: Add MT6789
+
+Add the MT6789 two-layer display overlay. Its register layout matches
+the MT8192 one, so use that as the fallback compatible. As with the
+MT6789 OVL, the specific compatible covers the shadow bypass in OVL_EN
+(bit 22) and an engine that gets stuck when it is disabled while a layer
+still fetches from memory.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ .../devicetree/bindings/display/mediatek/mediatek,ovl-2l.yaml    | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/display/mediatek/mediatek,ovl-2l.yaml b/Documentation/devicetree/bindings/display/mediatek/mediatek,ovl-2l.yaml
+index f488c54d3..7438fa8fd 100644
+--- a/Documentation/devicetree/bindings/display/mediatek/mediatek,ovl-2l.yaml
++++ b/Documentation/devicetree/bindings/display/mediatek/mediatek,ovl-2l.yaml
+@@ -26,6 +26,7 @@ properties:
+           - mediatek,mt8192-disp-ovl-2l
+       - items:
+           - enum:
++              - mediatek,mt6789-disp-ovl-2l
+               - mediatek,mt8186-disp-ovl-2l
+           - const: mediatek,mt8192-disp-ovl-2l
+ 
+-- 
+2.47.3
+

@@ -1,0 +1,161 @@
+From 03a0ff6e9d5b1073f1f4c0a8695fc413e6bf036c Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Thu, 17 Dec 2026 16:01:48 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt6789: Add CPU frequency scaling
+
+Add the CPUFREQ HW engine with its two performance domains (CPU0-5 and
+CPU6-7) and make the CPUs cooling devices.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi | 22 ++++++++++++++++++++++
+ 1 file changed, 22 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index f9f18b739..19843732b 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -27,6 +27,7 @@ cpu0: cpu@0 {
+ 			enable-method = "psci";
+ 			clock-frequency = <2000000000>;
+ 			capacity-dmips-mhz = <578>;
++			performance-domains = <&performance 0>;
+ 			i-cache-size = <32768>;
+ 			i-cache-line-size = <64>;
+ 			i-cache-sets = <128>;
+@@ -34,6 +35,7 @@ cpu0: cpu@0 {
+ 			d-cache-line-size = <64>;
+ 			d-cache-sets = <128>;
+ 			next-level-cache = <&l2_0>;
++			#cooling-cells = <2>;
+ 		};
+ 
+ 		cpu1: cpu@100 {
+@@ -43,6 +45,7 @@ cpu1: cpu@100 {
+ 			enable-method = "psci";
+ 			clock-frequency = <2000000000>;
+ 			capacity-dmips-mhz = <578>;
++			performance-domains = <&performance 0>;
+ 			i-cache-size = <32768>;
+ 			i-cache-line-size = <64>;
+ 			i-cache-sets = <128>;
+@@ -50,6 +53,7 @@ cpu1: cpu@100 {
+ 			d-cache-line-size = <64>;
+ 			d-cache-sets = <128>;
+ 			next-level-cache = <&l2_0>;
++			#cooling-cells = <2>;
+ 		};
+ 
+ 		cpu2: cpu@200 {
+@@ -59,6 +63,7 @@ cpu2: cpu@200 {
+ 			enable-method = "psci";
+ 			clock-frequency = <2000000000>;
+ 			capacity-dmips-mhz = <578>;
++			performance-domains = <&performance 0>;
+ 			i-cache-size = <32768>;
+ 			i-cache-line-size = <64>;
+ 			i-cache-sets = <128>;
+@@ -66,6 +71,7 @@ cpu2: cpu@200 {
+ 			d-cache-line-size = <64>;
+ 			d-cache-sets = <128>;
+ 			next-level-cache = <&l2_0>;
++			#cooling-cells = <2>;
+ 		};
+ 
+ 		cpu3: cpu@300 {
+@@ -75,6 +81,7 @@ cpu3: cpu@300 {
+ 			enable-method = "psci";
+ 			clock-frequency = <2000000000>;
+ 			capacity-dmips-mhz = <578>;
++			performance-domains = <&performance 0>;
+ 			i-cache-size = <32768>;
+ 			i-cache-line-size = <64>;
+ 			i-cache-sets = <128>;
+@@ -82,6 +89,7 @@ cpu3: cpu@300 {
+ 			d-cache-line-size = <64>;
+ 			d-cache-sets = <128>;
+ 			next-level-cache = <&l2_0>;
++			#cooling-cells = <2>;
+ 		};
+ 
+ 		cpu4: cpu@400 {
+@@ -91,6 +99,7 @@ cpu4: cpu@400 {
+ 			enable-method = "psci";
+ 			clock-frequency = <2000000000>;
+ 			capacity-dmips-mhz = <578>;
++			performance-domains = <&performance 0>;
+ 			i-cache-size = <32768>;
+ 			i-cache-line-size = <64>;
+ 			i-cache-sets = <128>;
+@@ -98,6 +107,7 @@ cpu4: cpu@400 {
+ 			d-cache-line-size = <64>;
+ 			d-cache-sets = <128>;
+ 			next-level-cache = <&l2_0>;
++			#cooling-cells = <2>;
+ 		};
+ 
+ 		cpu5: cpu@500 {
+@@ -107,6 +117,7 @@ cpu5: cpu@500 {
+ 			enable-method = "psci";
+ 			clock-frequency = <2000000000>;
+ 			capacity-dmips-mhz = <578>;
++			performance-domains = <&performance 0>;
+ 			i-cache-size = <32768>;
+ 			i-cache-line-size = <64>;
+ 			i-cache-sets = <128>;
+@@ -114,6 +125,7 @@ cpu5: cpu@500 {
+ 			d-cache-line-size = <64>;
+ 			d-cache-sets = <128>;
+ 			next-level-cache = <&l2_0>;
++			#cooling-cells = <2>;
+ 		};
+ 
+ 		cpu6: cpu@600 {
+@@ -123,6 +135,7 @@ cpu6: cpu@600 {
+ 			enable-method = "psci";
+ 			clock-frequency = <2200000000>;
+ 			capacity-dmips-mhz = <1024>;
++			performance-domains = <&performance 1>;
+ 			i-cache-size = <65536>;
+ 			i-cache-line-size = <64>;
+ 			i-cache-sets = <256>;
+@@ -130,6 +143,7 @@ cpu6: cpu@600 {
+ 			d-cache-line-size = <64>;
+ 			d-cache-sets = <256>;
+ 			next-level-cache = <&l2_1>;
++			#cooling-cells = <2>;
+ 		};
+ 
+ 		cpu7: cpu@700 {
+@@ -139,6 +153,7 @@ cpu7: cpu@700 {
+ 			enable-method = "psci";
+ 			clock-frequency = <2200000000>;
+ 			capacity-dmips-mhz = <1024>;
++			performance-domains = <&performance 1>;
+ 			i-cache-size = <65536>;
+ 			i-cache-line-size = <64>;
+ 			i-cache-sets = <256>;
+@@ -146,6 +161,7 @@ cpu7: cpu@700 {
+ 			d-cache-line-size = <64>;
+ 			d-cache-sets = <256>;
+ 			next-level-cache = <&l2_1>;
++			#cooling-cells = <2>;
+ 		};
+ 
+ 		cpu-map {
+@@ -451,6 +467,12 @@ soc {
+ 		#size-cells = <2>;
+ 		ranges;
+ 
++		performance: performance-controller@11bc10 {
++			compatible = "mediatek,mt6789-cpufreq-hw";
++			reg = <0 0x0011bc10 0 0x120>, <0 0x0011bd30 0 0x120>;
++			#performance-domain-cells = <1>;
++		};
++
+ 		gic: interrupt-controller@c000000 {
+ 			compatible = "arm,gic-v3";
+ 			reg = <0 0x0c000000 0 0x40000>,
+-- 
+2.47.3
+

@@ -1,0 +1,68 @@
+From a53db984c0fca8df492d90b73c81473675a33efb Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Wed, 25 Nov 2026 00:45:47 +0000
+Subject: [PATCH] scsi: ufs: host: mediatek: Don't set the ADAPT type on legacy
+ hosts
+
+PA_TXHSADAPTTYPE was added in UniPro 1.8. Hosts with an older UniPro
+(hw_ver.major 2, the "legacy IP") don't have it, yet every power mode
+change on them now writes PA_NO_ADAPT to it, which fails:
+
+  ufshcd-mtk ...: dme-set: attr-id 0x15d4 val 0x3 failed 0 retries
+
+Before commit 7212d624f863 the attribute was only set on hosts with
+UniPro 1.8 or later. Go back to that; the link mode is unaffected, as
+these hosts never had the attribute.
+
+Seen on MT6789 (Daylight DC-1), whose link runs at HS-G3 with or
+without the write.
+
+Fixes: 7212d624f863 ("scsi: ufs: host: mediatek: Fix PWM mode switch issue")
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/ufs/host/ufs-mediatek.c | 25 +++++++++++--------------
+ 1 file changed, 11 insertions(+), 14 deletions(-)
+
+diff --git a/drivers/ufs/host/ufs-mediatek.c b/drivers/ufs/host/ufs-mediatek.c
+index 7691349c5..ca4d7c475 100644
+--- a/drivers/ufs/host/ufs-mediatek.c
++++ b/drivers/ufs/host/ufs-mediatek.c
+@@ -1468,22 +1468,19 @@ static int ufs_mtk_pre_pwr_change(struct ufs_hba *hba,
+ 		return ret;
+ 	}
+ 
++	/* PA_TXHSADAPTTYPE only exists from UniPro 1.8 on */
++	if (host->hw_ver.major < 3)
++		return ret;
++
+ 	if (dev_req_params->pwr_rx == FAST_MODE ||
+-	    dev_req_params->pwr_rx == FASTAUTO_MODE) {
+-		if (host->hw_ver.major >= 3) {
+-			ret = ufshcd_dme_configure_adapt(hba,
+-						   dev_req_params->gear_tx,
+-						   PA_INITIAL_ADAPT);
+-		} else {
+-			ret = ufshcd_dme_configure_adapt(hba,
+-				   dev_req_params->gear_tx,
+-				   PA_NO_ADAPT);
+-		}
+-	} else {
++	    dev_req_params->pwr_rx == FASTAUTO_MODE)
+ 		ret = ufshcd_dme_configure_adapt(hba,
+-			   dev_req_params->gear_tx,
+-			   PA_NO_ADAPT);
+-	}
++						 dev_req_params->gear_tx,
++						 PA_INITIAL_ADAPT);
++	else
++		ret = ufshcd_dme_configure_adapt(hba,
++						 dev_req_params->gear_tx,
++						 PA_NO_ADAPT);
+ 
+ 	return ret;
+ }
+
+base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+-- 
+2.47.3
+
