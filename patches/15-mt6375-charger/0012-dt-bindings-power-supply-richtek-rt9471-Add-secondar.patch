@@ -1,6 +1,6 @@
-From 0b9918328e246a344da4e7632ebd99643a994179 Mon Sep 17 00:00:00 2001
+From 87497f3050bd5786fb8d5b87b5bc7960b4bc39e2 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:40 +0000
+Date: Fri, 25 Dec 2026 17:33:44 +0000
 Subject: [PATCH] dt-bindings: power: supply: richtek,rt9471: Add
  secondary-charger mode
 

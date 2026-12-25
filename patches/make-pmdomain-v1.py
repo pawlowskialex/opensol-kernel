@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build the MT6789 SCPSYS power-domain series (04) on top of v7.4-rc2.
+"""Build the MT6789 SCPSYS power-domain series (04) on top of v7.4.
 
-Run inside a clean kernel worktree at v7.4-rc2 (cwd). Produces three commits:
+Run inside a clean kernel worktree at v7.4 (cwd). Produces three commits:
 
   1. dt-bindings: power: mediatek: Add MT6789 power controller
   2. dt-bindings: mfd: mediatek: mt8195-scpsys: Add MT6789

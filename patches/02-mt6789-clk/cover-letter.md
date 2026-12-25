@@ -2,7 +2,7 @@ Subject: [PATCH v3 0/3] clk: mediatek: Add MT6789 clock controllers
 To: Michael Turquette, Stephen Boyd (clk); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT); Matthias Brugger, AngeloGioacchino Del Regno (MediaTek)
 Cc: Arseniy Velikanov; Philipp Zabel (reset header); linux-clk, devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: nothing
 
 This is v3 of Arseniy Velikanov's MT6789 clock series. v2 was posted to

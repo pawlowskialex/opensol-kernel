@@ -1,6 +1,6 @@
-From 8204a980979606e80aed4740834f3286c11f5100 Mon Sep 17 00:00:00 2001
+From f89ef03007f953aed57cbbbdc7c81ec61a37cc36 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Thu, 17 Dec 2026 16:01:49 +0000
+Date: Fri, 25 Dec 2026 17:34:02 +0000
 Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Describe the CPU
  supplies
 

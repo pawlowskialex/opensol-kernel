@@ -1,6 +1,6 @@
-From c659a17bd3a33bd75bfb7dba607d70c176055e12 Mon Sep 17 00:00:00 2001
+From 1dd5efb73944fcae44f7973d40695a4e91861d37 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:49 +0000
+Date: Fri, 25 Dec 2026 17:33:51 +0000
 Subject: [PATCH] dt-bindings: display: panel: novatek,nt36523: Add Daylight
  DC-1 panel
 

@@ -1,6 +1,6 @@
-From 349f156b3cddd4180043a26ee005bee34419c0e9 Mon Sep 17 00:00:00 2001
+From adcee5e287191e8b860fcd9244f6086a29fb0da1 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:36 +0000
+Date: Fri, 25 Dec 2026 17:33:41 +0000
 Subject: [PATCH] clk: mediatek: mux: Keep the parent chosen during a rate
  change
 
@@ -76,7 +76,7 @@ index 1a9baf306..289fddae3 100644
  
  #define to_mtk_mux_nb(_nb)	container_of(_nb, struct mtk_mux_nb, nb)
 
-base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88
 -- 
 2.47.3
 

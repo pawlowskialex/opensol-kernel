@@ -1,4 +1,4 @@
-From 2af6cff054d8098a711c5f851961b860008c770e Mon Sep 17 00:00:00 2001
+From a4a29be41ee44ae709a517fc6388f1c8e1dfcb13 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:14:35 +0000
 Subject: [PATCH] dt-bindings: display: mediatek: aal: Add MT6789

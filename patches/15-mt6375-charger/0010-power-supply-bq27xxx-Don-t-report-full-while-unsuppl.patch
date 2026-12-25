@@ -1,6 +1,6 @@
-From 67e3efd2f46acecc67e5195b8f287f30141aa900 Mon Sep 17 00:00:00 2001
+From 871d14d738700b24ae8e74d7e94ae3577ebd893b Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:40 +0000
+Date: Fri, 25 Dec 2026 17:33:44 +0000
 Subject: [PATCH] power: supply: bq27xxx: Don't report full while unsupplied
 
 The gauges keep their full-charge flag set until the charge has

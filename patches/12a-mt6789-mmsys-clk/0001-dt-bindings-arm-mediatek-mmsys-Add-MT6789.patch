@@ -1,6 +1,6 @@
-From de877d0873e29f52ab8d9aa513fef63e965870f6 Mon Sep 17 00:00:00 2001
+From 08769b0611892719b53f9f7564a4344cbe7a768e Mon Sep 17 00:00:00 2001
 From: Arseniy Velikanov <me@adomerle.pw>
-Date: Wed, 25 Nov 2026 00:45:49 +0000
+Date: Fri, 25 Dec 2026 17:33:50 +0000
 Subject: [PATCH] dt-bindings: arm: mediatek: mmsys: Add MT6789
 
 Add the MT6789 multimedia system controller, which also provides the

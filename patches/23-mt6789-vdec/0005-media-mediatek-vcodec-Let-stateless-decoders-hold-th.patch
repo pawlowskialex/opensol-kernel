@@ -1,6 +1,6 @@
-From 589a8682969359374042f3eca56390c8e1fae59b Mon Sep 17 00:00:00 2001
+From 432e2c3cd9d5c9646d91cb6abc93b032d8634238 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:44 +0000
+Date: Fri, 25 Dec 2026 17:33:47 +0000
 Subject: [PATCH] media: mediatek: vcodec: Let stateless decoders hold the
  capture buffer
 

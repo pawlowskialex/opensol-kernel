@@ -1,6 +1,6 @@
-From a4df2c2862b9e100dd315653de5b1c8166703812 Mon Sep 17 00:00:00 2001
+From 0c307dea353bfa929859c717ab8ee11d403258c2 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Thu, 17 Dec 2026 15:54:53 +0000
+Date: Fri, 25 Dec 2026 17:34:02 +0000
 Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Enable audio
 
 The DC-1 uses the codec of its MT6366 PMIC, connected to the AFE over

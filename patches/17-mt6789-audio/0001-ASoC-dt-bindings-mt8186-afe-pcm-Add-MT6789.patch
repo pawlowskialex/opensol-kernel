@@ -1,6 +1,6 @@
-From 927f458825d48d282467f9cc9188bf2599ce4e9a Mon Sep 17 00:00:00 2001
+From b31419592b1cfb72164b2fbc5ee3178e9642dafb Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Thu, 17 Dec 2026 15:54:26 +0000
+Date: Fri, 25 Dec 2026 17:33:43 +0000
 Subject: [PATCH] ASoC: dt-bindings: mt8186-afe-pcm: Add MT6789
 
 The MT6789 audio front end is the MT8186 one without the TDM interface.
@@ -221,7 +221,7 @@ index f5af2cf18..df93fa9fb 100644
  
  examples:
 
-base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88
 -- 
 2.47.3
 

@@ -1,6 +1,6 @@
-From 191b6d12fe823a70f20726e8722c1e5a31d9a38c Mon Sep 17 00:00:00 2001
+From adfe11276375379bf91d53a2cac71a5249c5668b Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:39 +0000
+Date: Fri, 25 Dec 2026 17:33:43 +0000
 Subject: [PATCH] mfd: mt6370: Take the chip specifics from match data
 
 The MediaTek MT6375 has the register layout of the MT6370: register

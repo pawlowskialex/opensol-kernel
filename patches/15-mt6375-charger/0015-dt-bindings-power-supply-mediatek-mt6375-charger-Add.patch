@@ -1,6 +1,6 @@
-From e62010364d07d57f80ae2de32536dbd1d2185230 Mon Sep 17 00:00:00 2001
+From 5d27e923bbdadd320debb32a484c92f1b0360d32 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:41 +0000
+Date: Fri, 25 Dec 2026 17:33:45 +0000
 Subject: [PATCH] dt-bindings: power: supply: mediatek,mt6375-charger: Add a
  parallel charger
 

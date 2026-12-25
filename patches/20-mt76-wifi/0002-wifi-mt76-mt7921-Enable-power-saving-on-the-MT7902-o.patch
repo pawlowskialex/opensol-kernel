@@ -1,6 +1,6 @@
-From fc696ea9093e03d8666556e97b3ddc2d2ecd9e1e Mon Sep 17 00:00:00 2001
+From 976c3d554028d9d2321764503c9c7534a99c70ca Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:43 +0000
+Date: Fri, 25 Dec 2026 17:33:46 +0000
 Subject: [PATCH] wifi: mt76: mt7921: Enable power saving on the MT7902 over
  SDIO
 

@@ -1,6 +1,6 @@
-From b50f77f08e7238a987215ef8db6d6454505cf62a Mon Sep 17 00:00:00 2001
+From 3184a06dc549a9697782b93ff2b1c33b38679749 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:41 +0000
+Date: Fri, 25 Dec 2026 17:33:45 +0000
 Subject: [PATCH] MAINTAINERS: Add an entry for the MediaTek MT6375 drivers
 
 Add myself as the maintainer of the MT6375 sub-PMIC drivers (ADC,
@@ -13,10 +13,10 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 13 insertions(+)
 
 diff --git a/MAINTAINERS b/MAINTAINERS
-index 222b7fc2c..a5bd5a7de 100644
+index 108f16c46..426cdb95d 100644
 --- a/MAINTAINERS
 +++ b/MAINTAINERS
-@@ -17122,6 +17122,19 @@ M:	Roman Vivchar <rva333@protonmail.com>
+@@ -17152,6 +17152,19 @@ M:	Roman Vivchar <rva333@protonmail.com>
  S:	Maintained
  F:	drivers/nvmem/mt6323-efuse.c
  

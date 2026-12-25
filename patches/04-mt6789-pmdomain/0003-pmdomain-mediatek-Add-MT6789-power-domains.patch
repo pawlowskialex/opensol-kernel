@@ -1,6 +1,6 @@
-From 8e8e4f34452c907a3dbda24d6c278b5433166252 Mon Sep 17 00:00:00 2001
+From 310ebd0f2f2ca111657724d2df7cc52d223081b4 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:34 +0000
+Date: Fri, 25 Dec 2026 17:33:40 +0000
 Subject: [PATCH] pmdomain: mediatek: Add MT6789 power domains
 
 Add the 15 SCPSYS power domains of the MediaTek MT6789 (Helio G99):
@@ -344,7 +344,7 @@ index 000000000..c98d21c66
 +
 +#endif /* __SOC_MEDIATEK_MT6789_PM_DOMAINS_H */
 diff --git a/drivers/pmdomain/mediatek/mtk-pm-domains.c b/drivers/pmdomain/mediatek/mtk-pm-domains.c
-index 5f85db3fc..5b21bc46b 100644
+index 6ec77ed0d..d943961e2 100644
 --- a/drivers/pmdomain/mediatek/mtk-pm-domains.c
 +++ b/drivers/pmdomain/mediatek/mtk-pm-domains.c
 @@ -19,6 +19,7 @@
@@ -355,7 +355,7 @@ index 5f85db3fc..5b21bc46b 100644
  #include "mt6795-pm-domains.h"
  #include "mt6858-pm-domains.h"
  #include "mt6893-pm-domains.h"
-@@ -1287,6 +1288,10 @@ static const struct of_device_id scpsys_of_match[] = {
+@@ -1285,6 +1286,10 @@ static const struct of_device_id scpsys_of_match[] = {
  		.compatible = "mediatek,mt6735-power-controller",
  		.data = &mt6735_scpsys_data,
  	},

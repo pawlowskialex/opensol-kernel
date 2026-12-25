@@ -2,7 +2,7 @@ Subject: [PATCH 0/7] arm64: mediatek: Enable the MT6789 Mali-G57 GPU
 To: Boris Brezillon, Steven Price (panfrost); Michael Turquette, Stephen Boyd (clk); Matthias Brugger, AngeloGioacchino Del Regno (MediaTek); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT)
 Cc: Adrián Larumbe (panfrost runtime PM); David Airlie, Simona Vetter; dri-devel, linux-clk, devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: patches 1-5: nothing; the GPU clock changes in the MT6789 clock series (v3) rely on patch 1; DT patches 6-7: the MT6789 clock, power-domain and dtsi series
 
 This enables the Mali-G57 MC2 of the MediaTek MT6789 (Helio G99) with

@@ -1,6 +1,6 @@
-From baf7e259f9a930bc55fc51c48f3e1ed6360a8c81 Mon Sep 17 00:00:00 2001
+From c242f05918ad6530dc9d59307500a30b84b794c4 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:39 +0000
+Date: Fri, 25 Dec 2026 17:33:44 +0000
 Subject: [PATCH] power: supply: core: Add power_supply_for_each_supplicant()
 
 A charger may need properties of the battery it charges, such as its
@@ -21,10 +21,10 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  2 files changed, 44 insertions(+)
 
 diff --git a/drivers/power/supply/power_supply_core.c b/drivers/power/supply/power_supply_core.c
-index 1cc203f27..e8603b18b 100644
+index 8196d23af..15cd37310 100644
 --- a/drivers/power/supply/power_supply_core.c
 +++ b/drivers/power/supply/power_supply_core.c
-@@ -441,6 +441,48 @@ int power_supply_get_property_from_supplier(struct power_supply *psy,
+@@ -447,6 +447,48 @@ int power_supply_get_property_from_supplier(struct power_supply *psy,
  }
  EXPORT_SYMBOL_GPL(power_supply_get_property_from_supplier);
  
@@ -74,10 +74,10 @@ index 1cc203f27..e8603b18b 100644
  {
  	const char *name = data;
 diff --git a/include/linux/power_supply.h b/include/linux/power_supply.h
-index cce61137a..d1fb9f6d9 100644
+index e93099fe5..611a38658 100644
 --- a/include/linux/power_supply.h
 +++ b/include/linux/power_supply.h
-@@ -903,6 +903,8 @@ extern int power_supply_am_i_supplied(struct power_supply *psy);
+@@ -906,6 +906,8 @@ extern int power_supply_am_i_supplied(struct power_supply *psy);
  int power_supply_get_property_from_supplier(struct power_supply *psy,
  					    enum power_supply_property psp,
  					    union power_supply_propval *val);

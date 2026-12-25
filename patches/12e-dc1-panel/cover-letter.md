@@ -2,7 +2,7 @@ Subject: [PATCH 0/2] drm/panel: novatek-nt36523: Add the Daylight DC-1 panel
 To: Neil Armstrong, Jessica Zhang (drm/panel); Jianhua Lu (nt36523); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT)
 Cc: Maarten Lankhorst, Maxime Ripard, Thomas Zimmermann, David Airlie, Simona Vetter; dri-devel, devicetree, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: nothing to build; at runtime, DSC support in the MediaTek DSI host (MT6789 drm/mediatek series)
 
 The Daylight DC-1 tablet (MT8781, an MT6789 variant) has a 1200x1600

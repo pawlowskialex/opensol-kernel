@@ -1,6 +1,6 @@
-From fb647332ad6c20c73f5bf91081a2bc7d26766f57 Mon Sep 17 00:00:00 2001
+From 7dff23775a537d9062f0a1c481220ecd54f349fd Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:35 +0000
+Date: Fri, 25 Dec 2026 17:33:41 +0000
 Subject: [PATCH] dt-bindings: iio: accel: Add mCube MC3230 family
 
 The MC3230 and MC3510C are described as trivial devices, but the driver
@@ -89,7 +89,7 @@ index a8b2b9dea..0e9339619 100644
            - meas,htu21
              # Measurement Specialities I2C temperature and humidity sensor
 
-base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88
 -- 
 2.47.3
 

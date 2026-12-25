@@ -1,4 +1,4 @@
-From 6e0294257326fcb6d1e97f036e8f357dcb343eb7 Mon Sep 17 00:00:00 2001
+From 44291f8f021f769969ad7845061e22f1b91dd4f8 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:14:35 +0000
 Subject: [PATCH] dt-bindings: display: mediatek: rdma: Add MT6789

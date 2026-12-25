@@ -2,7 +2,7 @@ Subject: [PATCH 0/2] arm64: dts: mediatek: Add MT6789 CPU idle states and DC-1 s
 To: Matthias Brugger, AngeloGioacchino Del Regno (MediaTek); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT)
 Cc: devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: the MT6789 dtsi series; applies on the DC-1 USB DT
 
 The first patch adds the PSCI CPU_SUSPEND states of the MediaTek MT6789

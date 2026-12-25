@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build the MT6789 multimedia IOMMU + SMI series (11) on top of v7.4-rc2.
+"""Build the MT6789 multimedia IOMMU + SMI series (11) on top of v7.4.
 
-Run inside a clean kernel worktree at v7.4-rc2 (cwd). Produces:
+Run inside a clean kernel worktree at v7.4 (cwd). Produces:
 
   1. dt-bindings: memory: mediatek: Add MT6789 SMI
   2. dt-bindings: iommu: mediatek: Add MT6789 multimedia IOMMU

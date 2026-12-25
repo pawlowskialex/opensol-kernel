@@ -1,6 +1,6 @@
-From 6dd217c253ca1c795c4113c14b994c6124ccd3de Mon Sep 17 00:00:00 2001
+From 87df990230554313ea465d59243a238c20f58495 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Thu, 17 Dec 2026 15:54:26 +0000
+Date: Fri, 25 Dec 2026 17:33:43 +0000
 Subject: [PATCH] ASoC: dt-bindings: mediatek: Add MT6789 sound card with
  MT6366
 

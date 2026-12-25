@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build series 27 (mtk-pmic-keys: long-press reset bits of MT6357/58/59)
-on top of v7.4-rc2. Run inside a clean kernel worktree at v7.4-rc2 (cwd).
+on top of v7.4. Run inside a clean kernel worktree at v7.4 (cwd).
 
   1. Input: mtk-pmic-keys - Fix the long-press reset bits of MT6357/8/9
 

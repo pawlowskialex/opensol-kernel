@@ -1686,3 +1686,13 @@ and 6 times with -6. The earlier figure (2 in about 45) was too low.
   `rt9471_init_regs` resets the chip, and the next write follows within a few
   microseconds. Not known: which write fails, and whether a delay after the
   reset or a retry cures it.
+
+**Solved the same day (series 29, opensol122).** Bus traces of 13 starts on
+Linux 7.4 without a fix: 9 failed, always at the first write after the reset.
+With a 10 ms pause after the reset, 0 of 6 failed, alternating with the
+unfixed kernel, which failed 5 of 6. Details: `patches/29-rt9471-reset/README.md`.
+
+The BQ78Z100's read errors on the same bus (`error reading current` and
+others, about 65 a day from 2026-12-21 to 12-24) are something else: one
+transfer runs into the 2 s timeout and the next one works. 23 000 reads in a row
+of both chips, with pauses of 0 to 10 ms, had no error. Cause unknown.

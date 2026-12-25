@@ -1,4 +1,4 @@
-From f476a32a1e68338024d1ce99042a964b9b1ae867 Mon Sep 17 00:00:00 2001
+From 43ff07882c44ba7fc79a843c4d7d1f616f3fab66 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:14:36 +0000
 Subject: [PATCH] dt-bindings: soc: mediatek: mutex: Add MT6789

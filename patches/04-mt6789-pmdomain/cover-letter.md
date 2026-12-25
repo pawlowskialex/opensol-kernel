@@ -2,7 +2,7 @@ Subject: [PATCH 0/5] pmdomain: mediatek: Add MT6789 power domains
 To: Ulf Hansson (pmdomain); Matthias Brugger, AngeloGioacchino Del Regno (MediaTek); Lee Jones (mfd binding); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT)
 Cc: linux-pm, devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: patches 1-4: nothing; patch 5 (DT): the MT6789 clock series (clock IDs) and the MT6789 dtsi series
 
 This series adds the 15 SCPSYS power domains of the MediaTek MT6789 (Helio

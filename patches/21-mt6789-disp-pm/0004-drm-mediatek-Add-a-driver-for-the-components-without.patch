@@ -1,6 +1,6 @@
-From d7b35a816ba3fca64ea9f8454cac6ffa1422ba83 Mon Sep 17 00:00:00 2001
+From 7ac30d8a1b38a5b9ab1a61e3ba72b757aa6e49e0 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:52 +0000
+Date: Fri, 25 Dec 2026 17:33:53 +0000
 Subject: [PATCH] drm/mediatek: Add a driver for the components without one
 
 DITHER, DSC, OD, POSTMASK and UFOE have no driver of their own. Their
@@ -217,10 +217,10 @@ index 8b694ba7f..a69e05b65 100644
 +	},
 +};
 diff --git a/drivers/gpu/drm/mediatek/mtk_drm_drv.c b/drivers/gpu/drm/mediatek/mtk_drm_drv.c
-index 262eeeaea..e40b5d279 100644
+index 93ffe5ae5..83461193b 100644
 --- a/drivers/gpu/drm/mediatek/mtk_drm_drv.c
 +++ b/drivers/gpu/drm/mediatek/mtk_drm_drv.c
-@@ -1189,19 +1189,23 @@ static int mtk_drm_probe(struct platform_device *pdev)
+@@ -1188,19 +1188,23 @@ static int mtk_drm_probe(struct platform_device *pdev)
  		private->comp_node[comp_id] = of_node_get(node);
  
  		/*
@@ -247,7 +247,7 @@ index 262eeeaea..e40b5d279 100644
  		    comp_type == MTK_DP_INTF ||
  		    comp_type == MTK_DPI ||
  		    comp_type == MTK_DSI) {
-@@ -1309,6 +1313,7 @@ static struct platform_driver mtk_drm_platform_driver = {
+@@ -1308,6 +1312,7 @@ static struct platform_driver mtk_drm_platform_driver = {
  };
  
  static struct platform_driver * const mtk_drm_drivers[] = {

@@ -1,6 +1,6 @@
-From 360bf0258f20559f806315c83123df4ac1066355 Mon Sep 17 00:00:00 2001
+From a7aa3293f3f625b6bdc96619210dfce79720f1f6 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:46 +0000
+Date: Fri, 25 Dec 2026 17:33:48 +0000
 Subject: [PATCH] dt-bindings: iio: light: Add ELAN MN29005
 
 The MN29005 is an I2C ambient light and proximity sensor with an
@@ -62,7 +62,7 @@ index 000000000..3acb9355e
 +        };
 +    };
 
-base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88
 -- 
 2.47.3
 

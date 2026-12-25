@@ -1,6 +1,6 @@
-From 97c12fc41fc384b6f40696a8c515ba2a191c394f Mon Sep 17 00:00:00 2001
+From 7000d4a03d020f7aa2a8fb1eea0def63b574c6f2 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:36 +0000
+Date: Fri, 25 Dec 2026 17:33:42 +0000
 Subject: [PATCH] soc: mediatek: mtk-regulator-coupler: Add support for MT6789
 
 MT6789 boards pair the GPU rail with a GPU SRAM rail that must track it,

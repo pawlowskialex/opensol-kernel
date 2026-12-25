@@ -1,6 +1,6 @@
-From 2045e540ec8a895122e118a607e4bf81aad2a9c9 Mon Sep 17 00:00:00 2001
+From 0aa1dfe37dc2fb5885ca874a730d766a2bd6959c Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:48 +0000
+Date: Fri, 25 Dec 2026 17:33:50 +0000
 Subject: [PATCH] iommu/mediatek: Report reserved regions from the device tree
 
 Boot firmware may leave a display engine scanning out a splash screen

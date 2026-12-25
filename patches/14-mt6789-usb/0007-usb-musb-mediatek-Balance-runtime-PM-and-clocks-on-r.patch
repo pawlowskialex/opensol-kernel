@@ -1,6 +1,6 @@
-From 2ee0646b7dd483ea3ebe7b6188fa41fe72b0da30 Mon Sep 17 00:00:00 2001
+From d847cf2dfded143f4205db4ccef2ff23094974dd Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:42 +0000
+Date: Fri, 25 Dec 2026 17:33:46 +0000
 Subject: [PATCH] usb: musb: mediatek: Balance runtime PM and clocks on removal
 
 mtk_musb_exit() runs from musb_remove(), which drops its own runtime PM

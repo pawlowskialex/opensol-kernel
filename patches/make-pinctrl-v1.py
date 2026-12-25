@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the MT6789 pinctrl series (v1) on top of v7.4-rc2.
+"""Build the MT6789 pinctrl series (v1) on top of v7.4.
 
 Run inside the kernel worktree (cwd) with the community tree available as the
 ref fwd/v7.4-rc2 (source of the driver tables). Two commits, authored by

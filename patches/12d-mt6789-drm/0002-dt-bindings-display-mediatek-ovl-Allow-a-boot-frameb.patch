@@ -1,6 +1,6 @@
-From 9ad4bf654b37611067414b7f40fa3cbee75b80d6 Mon Sep 17 00:00:00 2001
+From 278374baedf49629b7029ed86383cc5449bd73d2 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Thu, 17 Dec 2026 16:05:32 +0000
+Date: Fri, 25 Dec 2026 17:33:51 +0000
 Subject: [PATCH] dt-bindings: display: mediatek: ovl: Allow a boot framebuffer
  region
 

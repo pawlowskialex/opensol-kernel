@@ -1,6 +1,6 @@
-From b94085ba34a1b10292b9ed99437b7d16923703a9 Mon Sep 17 00:00:00 2001
+From 5377cf4d584c89c1ef675dc04bf0b772acc21acc Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:36 +0000
+Date: Fri, 25 Dec 2026 17:33:41 +0000
 Subject: [PATCH] MAINTAINERS: Add an entry for the Richtek RT4539 backlight
  driver
 
@@ -12,10 +12,10 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 7 insertions(+)
 
 diff --git a/MAINTAINERS b/MAINTAINERS
-index 222b7fc2c..eed563e74 100644
+index 108f16c46..01cd18271 100644
 --- a/MAINTAINERS
 +++ b/MAINTAINERS
-@@ -24101,6 +24101,13 @@ F:	include/linux/rhashtable.h
+@@ -24118,6 +24118,13 @@ F:	include/linux/rhashtable.h
  F:	lib/rhashtable.c
  F:	lib/test_rhashtable.c
  

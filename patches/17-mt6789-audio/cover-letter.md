@@ -2,7 +2,7 @@ Subject: [PATCH 0/10] ASoC: mediatek: mt8186: Add MT6789 support and the Dayligh
 To: Mark Brown, Liam Girdwood (ASoC); Matthias Brugger, AngeloGioacchino Del Regno (MediaTek); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT)
 Cc: Jiaxin Yu (mt8186 AFE); Jaroslav Kysela, Takashi Iwai; linux-sound, devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: kernel patches: nothing; DT patches 9-10: the MT6789 clock and dtsi series and the DC-1 I2C/lid DT
 
 The audio front end of the MediaTek MT6789 (Helio G99) shares its register

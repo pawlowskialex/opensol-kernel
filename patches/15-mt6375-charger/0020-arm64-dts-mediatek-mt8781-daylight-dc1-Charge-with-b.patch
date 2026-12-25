@@ -1,6 +1,6 @@
-From a58bdb13694b2dff4318d9d8c1e58de73d2d4b55 Mon Sep 17 00:00:00 2001
+From b28d6399049ecda1343ffb08ca062b7d73999d84 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:46:07 +0000
+Date: Fri, 25 Dec 2026 17:34:03 +0000
 Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Charge with both
  chargers
 
@@ -17,7 +17,7 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 3 insertions(+), 1 deletion(-)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
-index a0b3cefad..28b8a3e0a 100644
+index b82b72e4f..6e8d2e2cb 100644
 --- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
 @@ -38,8 +38,9 @@ battery: battery {
@@ -31,7 +31,7 @@ index a0b3cefad..28b8a3e0a 100644
  	};
  
  	chosen {
-@@ -506,6 +507,7 @@ mt6375_charger: charger {
+@@ -497,6 +498,7 @@ mt6375_charger: charger {
  					  "bc12_dn";
  			monitored-battery = <&battery>;
  			power-supplies = <&mt6375_tcpc>;

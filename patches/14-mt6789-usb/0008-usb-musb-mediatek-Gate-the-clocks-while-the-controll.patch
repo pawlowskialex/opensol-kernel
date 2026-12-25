@@ -1,6 +1,6 @@
-From 03331c5eefe1d662c7592f0015f582b48d8f9a31 Mon Sep 17 00:00:00 2001
+From e93cd39163fbdcd125de8c6245d4a6e0adae1244 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:43 +0000
+Date: Fri, 25 Dec 2026 17:33:46 +0000
 Subject: [PATCH] usb: musb: mediatek: Gate the clocks while the controller is
  suspended
 

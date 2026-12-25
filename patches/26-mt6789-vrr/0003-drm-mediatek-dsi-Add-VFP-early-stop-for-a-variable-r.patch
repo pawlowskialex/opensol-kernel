@@ -1,6 +1,6 @@
-From 651ab9567f35e3b980f64a8ad12ca812e8fc5d75 Mon Sep 17 00:00:00 2001
+From 4f762392d2014be21b83dae1a4082e6d5cd0b8c0 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:53 +0000
+Date: Fri, 25 Dec 2026 17:33:53 +0000
 Subject: [PATCH] drm/mediatek: dsi: Add VFP early stop for a variable refresh
  rate
 
@@ -161,7 +161,7 @@ index 41f268a62..230e20a39 100644
  
  int mtk_gamma_clk_enable(struct device *dev);
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
-index d22065c67..71e84d1ea 100644
+index 6cf3ce156..670995c8e 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
 +++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
 @@ -85,11 +85,16 @@
@@ -196,7 +196,7 @@ index d22065c67..71e84d1ea 100644
  #define NS_TO_CYCLE(n, c)    ((n) / (c) + (((n) % (c)) ? 1 : 0))
  
  #define MTK_DSI_HOST_IS_READ(type) \
-@@ -205,6 +218,7 @@ struct mtk_dsi_driver_data {
+@@ -209,6 +222,7 @@ struct mtk_dsi_driver_data {
  	bool dphy_timing_ns;
  	bool vdo_timing_aligned_wc;
  	bool has_frame_done_int;
@@ -204,7 +204,7 @@ index d22065c67..71e84d1ea 100644
  };
  
  struct mtk_dsi {
-@@ -238,6 +252,13 @@ struct mtk_dsi {
+@@ -242,6 +256,13 @@ struct mtk_dsi {
  	wait_queue_head_t irq_wait_queue;
  	int irq;
  	bool stop_at_frame_done;
@@ -218,7 +218,7 @@ index d22065c67..71e84d1ea 100644
  	const struct mtk_dsi_driver_data *driver_data;
  };
  
-@@ -936,6 +957,8 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+@@ -940,6 +961,8 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
  	mtk_dsi_ps_control(dsi, true);
  	mtk_dsi_set_vm_cmd(dsi);
  	mtk_dsi_config_vdo_timing(dsi);
@@ -227,7 +227,7 @@ index d22065c67..71e84d1ea 100644
  	mtk_dsi_set_interrupt_enable(dsi);
  
  	return 0;
-@@ -983,6 +1006,7 @@ static void mtk_dsi_poweroff(struct mtk_dsi *dsi)
+@@ -987,6 +1010,7 @@ static void mtk_dsi_poweroff(struct mtk_dsi *dsi)
  	pm_runtime_put(dsi->host.dev);
  
  	dsi->lanes_ready = false;
@@ -235,7 +235,7 @@ index d22065c67..71e84d1ea 100644
  }
  
  static void mtk_output_dsi_enable(struct mtk_dsi *dsi)
-@@ -1024,11 +1048,59 @@ static void mtk_dsi_bridge_mode_set(struct drm_bridge *bridge,
+@@ -1030,11 +1054,59 @@ static void mtk_dsi_bridge_mode_set(struct drm_bridge *bridge,
  	drm_display_mode_to_videomode(adjusted, &dsi->vm);
  }
  
@@ -295,7 +295,7 @@ index d22065c67..71e84d1ea 100644
  	mtk_output_dsi_disable(dsi);
  }
  
-@@ -1113,6 +1185,106 @@ void mtk_dsi_ddp_stop(struct device *dev)
+@@ -1120,6 +1192,106 @@ void mtk_dsi_ddp_stop(struct device *dev)
  	mtk_dsi_poweroff(dsi);
  }
  
@@ -402,7 +402,7 @@ index d22065c67..71e84d1ea 100644
  static const struct drm_encoder_funcs mtk_dsi_encoder_funcs = {
  	.destroy = drm_encoder_cleanup,
  };
-@@ -1145,6 +1317,10 @@ static int mtk_dsi_encoder_init(struct drm_device *drm, struct mtk_dsi *dsi)
+@@ -1152,6 +1324,10 @@ static int mtk_dsi_encoder_init(struct drm_device *drm, struct mtk_dsi *dsi)
  		goto err_cleanup_encoder;
  	}
  
@@ -413,7 +413,7 @@ index d22065c67..71e84d1ea 100644
  	return 0;
  
  err_cleanup_encoder:
-@@ -1607,6 +1783,7 @@ static int mtk_dsi_probe(struct platform_device *pdev)
+@@ -1614,6 +1790,7 @@ static int mtk_dsi_probe(struct platform_device *pdev)
  	dsi->host.dev = dev;
  
  	init_waitqueue_head(&dsi->irq_wait_queue);
@@ -421,7 +421,7 @@ index d22065c67..71e84d1ea 100644
  	dsi->irq = irq_num;
  
  	platform_set_drvdata(pdev, dsi);
-@@ -1648,6 +1825,7 @@ static const struct mtk_dsi_driver_data mt6789_dsi_driver_data = {
+@@ -1655,6 +1832,7 @@ static const struct mtk_dsi_driver_data mt6789_dsi_driver_data = {
  	.dphy_timing_ns = true,
  	.vdo_timing_aligned_wc = true,
  	.has_frame_done_int = true,

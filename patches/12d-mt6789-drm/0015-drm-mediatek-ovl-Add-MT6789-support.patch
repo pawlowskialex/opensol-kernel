@@ -1,4 +1,4 @@
-From 5b9db00b98d2f2d0607d69e0b07b98ec248c3cdf Mon Sep 17 00:00:00 2001
+From e351d8ea07698ed6edcc423d8558b4364d76c83e Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:17:08 +0000
 Subject: [PATCH] drm/mediatek: ovl: Add MT6789 support
@@ -23,7 +23,7 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 81 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
-index ac586b698..a432b737e 100644
+index 7eb673e77..21633b2f5 100644
 --- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
 +++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
 @@ -9,6 +9,7 @@
@@ -123,7 +123,7 @@ index ac586b698..a432b737e 100644
  	if (ovl->data->smi_id_en) {
  		unsigned int reg;
  
-@@ -730,6 +775,36 @@ static const struct mtk_disp_ovl_data mt8183_ovl_2l_driver_data = {
+@@ -732,6 +777,36 @@ static const struct mtk_disp_ovl_data mt8183_ovl_2l_driver_data = {
  	.num_formats = ARRAY_SIZE(mt8173_formats),
  };
  
@@ -160,7 +160,7 @@ index ac586b698..a432b737e 100644
  static const struct mtk_disp_ovl_data mt8192_ovl_driver_data = {
  	.addr = DISP_REG_OVL_ADDR_MT8173,
  	.gmc_bits = 10,
-@@ -774,6 +849,10 @@ static const struct mtk_disp_ovl_data mt8195_ovl_driver_data = {
+@@ -776,6 +851,10 @@ static const struct mtk_disp_ovl_data mt8195_ovl_driver_data = {
  static const struct of_device_id mtk_disp_ovl_driver_dt_match[] = {
  	{ .compatible = "mediatek,mt2701-disp-ovl",
  	  .data = &mt2701_ovl_driver_data},

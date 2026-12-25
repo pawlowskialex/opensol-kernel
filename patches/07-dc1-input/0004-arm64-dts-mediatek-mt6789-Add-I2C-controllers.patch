@@ -1,6 +1,6 @@
-From 218568d9ede6315df53cb3d14ca873adf799c1df Mon Sep 17 00:00:00 2001
+From 17a82f5c08f93b65efe786fc72afab722b7e73be Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:46:03 +0000
+Date: Fri, 25 Dec 2026 17:34:01 +0000
 Subject: [PATCH] arm64: dts: mediatek: mt6789: Add I2C controllers
 
 Add the ten I2C controllers and the four I2C wrapper clock controllers

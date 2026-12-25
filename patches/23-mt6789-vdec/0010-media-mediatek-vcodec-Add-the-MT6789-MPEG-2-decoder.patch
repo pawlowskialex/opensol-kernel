@@ -1,6 +1,6 @@
-From d93615f52b6d158d98427877e17e0251dcfa26c3 Mon Sep 17 00:00:00 2001
+From ef2cb6091c71da9a6e015d97cef1105d6165aab1 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:45 +0000
+Date: Fri, 25 Dec 2026 17:33:48 +0000
 Subject: [PATCH] media: mediatek: vcodec: Add the MT6789 MPEG-2 decoder
 
 MT6789's decoder decodes MPEG-2 (Main profile, 4:2:0, frame and field

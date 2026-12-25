@@ -1,6 +1,6 @@
-From 16288516f1531b8cf96cbbfc52e57368578bfe8c Mon Sep 17 00:00:00 2001
+From 9f66ba6300c36d37658d2046cbd659a0a106a80c Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:41 +0000
+Date: Fri, 25 Dec 2026 17:33:45 +0000
 Subject: [PATCH] power: supply: mt6375: Stop charging outside the battery's
  temperature range
 

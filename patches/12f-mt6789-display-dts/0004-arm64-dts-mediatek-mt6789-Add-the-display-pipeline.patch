@@ -1,6 +1,6 @@
-From a564139ca7d1eba52fb62e5ea4b1b3cde463e4f8 Mon Sep 17 00:00:00 2001
+From c26b534529a39c19f5e7117c1ad9a0155126c54a Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:46:04 +0000
+Date: Fri, 25 Dec 2026 17:34:01 +0000
 Subject: [PATCH] arm64: dts: mediatek: mt6789: Add the display pipeline
 
 Add the display mutex and the DDP components of the main display path:

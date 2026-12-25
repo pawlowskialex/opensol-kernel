@@ -2,7 +2,7 @@ Subject: [PATCH 0/2] clk: mediatek: Add MT6789 mmsys clock controller
 To: Michael Turquette, Stephen Boyd (clk); Matthias Brugger, AngeloGioacchino Del Regno (MediaTek); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT)
 Cc: Arseniy Velikanov; linux-clk, devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: "clk: mediatek: Add MT6789 clock controllers" (v3)
 
 This adds the MT6789 (Helio G99) mmsys clock controller: the binding with

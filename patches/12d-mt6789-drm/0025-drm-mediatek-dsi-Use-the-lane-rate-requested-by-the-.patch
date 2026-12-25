@@ -1,4 +1,4 @@
-From a28781b68f4a31e22ca1010bb9fedea2f046c1a5 Mon Sep 17 00:00:00 2001
+From 530267014fad4e8c9f2e1c616a501568425ba5c8 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:08:52 +0000
 Subject: [PATCH] drm/mediatek: dsi: Use the lane rate requested by the
@@ -28,10 +28,10 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 14 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
-index 2b3d9e0be..8a6233a51 100644
+index 7cf26fda5..564cc46c0 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
 +++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
-@@ -215,6 +215,7 @@ struct mtk_dsi {
+@@ -219,6 +219,7 @@ struct mtk_dsi {
  	struct clk *hs_clk;
  
  	u32 data_rate;
@@ -39,7 +39,7 @@ index 2b3d9e0be..8a6233a51 100644
  
  	unsigned long mode_flags;
  	enum mipi_dsi_pixel_format format;
-@@ -718,8 +719,15 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+@@ -722,8 +723,15 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
  	}
  	bit_per_pixel = ret;
  
@@ -57,7 +57,7 @@ index 2b3d9e0be..8a6233a51 100644
  
  	ret = clk_set_rate(dsi->hs_clk, dsi->data_rate);
  	if (ret < 0) {
-@@ -1017,9 +1025,13 @@ static int mtk_dsi_host_attach(struct mipi_dsi_host *host,
+@@ -1024,9 +1032,13 @@ static int mtk_dsi_host_attach(struct mipi_dsi_host *host,
  	struct drm_device *drm = dsi->bridge.dev;
  	int ret;
  

@@ -1,6 +1,6 @@
-From 1134f7bc2d3a5082bf72d197338e19222474ba96 Mon Sep 17 00:00:00 2001
+From 4aceaeb29cd4988b666f418356fbebc0255d2aba Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:48 +0000
+Date: Fri, 25 Dec 2026 17:33:50 +0000
 Subject: [PATCH] dt-bindings: iommu: mediatek: Add MT6789 multimedia IOMMU
 
 Add the multimedia IOMMU of MT6789 and its port IDs. It is the same design

@@ -1,6 +1,6 @@
-From 32e34705c5a246d5a1fa5777076205c0dab1a995 Mon Sep 17 00:00:00 2001
+From 221f87ca3e3af2fb68497cdca5a46ea9db3a997f Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:40 +0000
+Date: Fri, 25 Dec 2026 17:33:44 +0000
 Subject: [PATCH] usb: typec: tcpci: Program the alert mask in tcpci_init()
 
 tcpci_init() computes the alerts that tcpci_irq() handles, but only

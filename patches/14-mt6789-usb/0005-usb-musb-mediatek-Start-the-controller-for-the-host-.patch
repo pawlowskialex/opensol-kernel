@@ -1,6 +1,6 @@
-From 549b8375276409aca9028cf48cad22ba62807bb1 Mon Sep 17 00:00:00 2001
+From 64b1ff68fa4c18ad9cac405061ba1879083b94be Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:42 +0000
+Date: Fri, 25 Dec 2026 17:33:46 +0000
 Subject: [PATCH] usb: musb: mediatek: Start the controller for the host role
 
 In OTG mode, MUSB is started (interrupts enabled, high speed allowed)
@@ -51,7 +51,7 @@ index a90bec7cc..c01747c2d 100644
  		musb_writeb(musb->mregs, MUSB_DEVCTL, devctl);
  		MUSB_HST_MODE(musb);
 diff --git a/drivers/usb/musb/musb_core.c b/drivers/usb/musb/musb_core.c
-index 9b63b56ed..7f0cdd459 100644
+index eb29ae476..872b645ce 100644
 --- a/drivers/usb/musb/musb_core.c
 +++ b/drivers/usb/musb/musb_core.c
 @@ -1222,6 +1222,7 @@ void musb_start(struct musb *musb)

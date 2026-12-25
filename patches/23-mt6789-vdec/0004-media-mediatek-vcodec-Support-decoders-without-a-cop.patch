@@ -1,6 +1,6 @@
-From a83b98927122bf338f94a87a1617c946070b400a Mon Sep 17 00:00:00 2001
+From 6e75fe6a5c005bd8cbb3e02d6f3a162787956f32 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:44 +0000
+Date: Fri, 25 Dec 2026 17:33:47 +0000
 Subject: [PATCH] media: mediatek: vcodec: Support decoders without a
  coprocessor
 

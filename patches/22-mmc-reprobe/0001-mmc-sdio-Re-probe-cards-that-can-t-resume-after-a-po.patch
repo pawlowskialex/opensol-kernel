@@ -1,6 +1,6 @@
-From d20c99766a2f88c5f4f21771b43b3a6857f17a00 Mon Sep 17 00:00:00 2001
+From 77002443551ad725a1df707b7df9aaf61188dd7a Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Thu, 17 Dec 2026 15:59:39 +0000
+Date: Fri, 25 Dec 2026 17:33:46 +0000
 Subject: [PATCH] mmc: sdio: Re-probe cards that can't resume after a power cut
 
 Some SDIO cards can't be brought back by their drivers after losing
@@ -32,10 +32,10 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  3 files changed, 24 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/mmc/core/card.h b/drivers/mmc/core/card.h
-index a7c364d00..110685082 100644
+index dc99242a0..59d77b101 100644
 --- a/drivers/mmc/core/card.h
 +++ b/drivers/mmc/core/card.h
-@@ -311,6 +311,11 @@ static inline int mmc_card_broken_mdt(const struct mmc_card *c)
+@@ -312,6 +312,11 @@ static inline int mmc_card_broken_mdt(const struct mmc_card *c)
  	return c->quirks & MMC_QUIRK_BROKEN_MDT;
  }
  
@@ -105,7 +105,7 @@ index 9dc475029..281725326 100644
  	bool			written_flag;	/* Indicates eMMC has been written since power on */
  	bool			reenable_cmdq;	/* Re-enable Command Queue */
 
-base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88
 -- 
 2.47.3
 

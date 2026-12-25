@@ -1,6 +1,6 @@
-From 8b2048bcac7fede46a9f7669f99000d4ee686e52 Mon Sep 17 00:00:00 2001
+From f73c701b8ef64626a85a6e33becb19e454b4846e Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:47 +0000
+Date: Fri, 25 Dec 2026 17:33:49 +0000
 Subject: [PATCH] Input: mtk-pmic-keys - Fix the long-press reset bits of
  MT6357/8/9
 
@@ -91,7 +91,7 @@ index 6f14318f3..3a6d837c6 100644
  };
  
 
-base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88
 -- 
 2.47.3
 

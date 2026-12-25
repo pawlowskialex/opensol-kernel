@@ -1,0 +1,45 @@
+From 2cdc950c1662422304562752ab2ec3a2c3bc6fbc Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Fri, 25 Dec 2026 17:33:49 +0000
+Subject: [PATCH] power: supply: rt9471: Wait after the register reset
+
+The probe resets the registers and goes on with the next register write
+right away. On the Daylight DC-1 tablet that write fails in about one boot
+out of four, and the charger is then not set up:
+
+  rt9471 7-0053: error -110: Failed to init registers
+
+or the same with -6. A trace of the bus shows that it is always the first
+write after the reset that fails, either not acknowledged or without an
+end, while the accesses before it, the reset included, are fine. No other
+device uses the bus at that time. Binding the driver again later works.
+
+Wait 10 ms after the reset. The datasheet is not public, so the time is
+an estimate with a margin, not a documented value.
+
+Fixes: 4a1a5f6781d8 ("power: supply: rt9471: Add Richtek RT9471 charger driver")
+Cc: stable@vger.kernel.org
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/power/supply/rt9471.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/power/supply/rt9471.c b/drivers/power/supply/rt9471.c
+index 2eaa2db01..3c6d08805 100644
+--- a/drivers/power/supply/rt9471.c
++++ b/drivers/power/supply/rt9471.c
+@@ -839,7 +839,8 @@ static const struct regmap_irq_chip rt9471_irq_chip = {
+ };
+ 
+ static const struct reg_sequence rt9471_init_regs[] = {
+-	REG_SEQ0(RT9471_REG_INFO, 0x80), /* REG_RST */
++	/* REG_RST, the chip can miss accesses for a moment after it */
++	REG_SEQ(RT9471_REG_INFO, 0x80, 10000),
+ 	REG_SEQ0(RT9471_REG_TOP, 0xC0), /* WDT = 0 */
+ 	REG_SEQ0(RT9471_REG_FUNC, 0x01), /* BATFET_DIS_DLY = 0 */
+ 	REG_SEQ0(RT9471_REG_IBUS, 0x0A), /* AUTO_AICR = 0 */
+
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88
+-- 
+2.47.3
+

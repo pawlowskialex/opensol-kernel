@@ -1,6 +1,6 @@
-From 0d5ee23b3294419a4adea0db8659652ae98e674d Mon Sep 17 00:00:00 2001
+From f84d54f4538d8d93235b14cc538d4071131b6a5a Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:40 +0000
+Date: Fri, 25 Dec 2026 17:33:44 +0000
 Subject: [PATCH] i2c: mt65xx: Only take the bus supply from the controller's
  node
 
@@ -18,7 +18,7 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 8 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/i2c/busses/i2c-mt65xx.c b/drivers/i2c/busses/i2c-mt65xx.c
-index 45d0d7156..05531211f 100644
+index 516a80ed9..513395dd6 100644
 --- a/drivers/i2c/busses/i2c-mt65xx.c
 +++ b/drivers/i2c/busses/i2c-mt65xx.c
 @@ -1415,11 +1415,14 @@ static int mtk_i2c_probe(struct platform_device *pdev)

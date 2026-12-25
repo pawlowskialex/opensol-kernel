@@ -2,7 +2,7 @@ Subject: [PATCH 0/20] Add the MediaTek MT6375 sub-PMIC: charger, ADC, OTG boost 
 To: Lee Jones (mfd); Sebastian Reichel (power/supply); Jonathan Cameron (iio); Liam Girdwood, Mark Brown (regulator); Heikki Krogerus, Greg Kroah-Hartman (usb/typec); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT); Matthias Brugger, AngeloGioacchino Del Regno (MediaTek)
 Cc: ChiYuan Huang, Alina Yu (Richtek); Pali Rohár (bq27xxx); Qii Wang, Andi Shyti (i2c-mt65xx); linux-pm, linux-iio, linux-usb, linux-i2c, devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: kernel patches: nothing; DT patches 18-20: the MT6789 dtsi series, the I2C controller nodes (DC-1 input series) and the DC-1 battery DT
 
 The MediaTek MT6375 is a sub-PMIC with a switching charger, an ADC, a USB

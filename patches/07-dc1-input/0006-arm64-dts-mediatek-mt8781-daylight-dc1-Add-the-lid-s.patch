@@ -1,6 +1,6 @@
-From ece347a71469e6248d60417f8d34197733d39194 Mon Sep 17 00:00:00 2001
+From f6157a88f04450f5dfe9cf7737dffeee35e72aee Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:46:05 +0000
+Date: Fri, 25 Dec 2026 17:34:02 +0000
 Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Add the lid switch
  and board RTC
 
@@ -19,7 +19,7 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 40 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
-index 45186a85b..7d3c5fe2f 100644
+index 98d901814..368268eb4 100644
 --- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
 @@ -24,7 +24,10 @@ aliases {
@@ -52,7 +52,7 @@ index 45186a85b..7d3c5fe2f 100644
  	memory@40000000 {
  		device_type = "memory";
  		/* LK patches in the actual size */
-@@ -439,6 +454,22 @@ accelerometer@4c {
+@@ -430,6 +445,22 @@ accelerometer@4c {
  	};
  };
  
@@ -75,7 +75,7 @@ index 45186a85b..7d3c5fe2f 100644
  &i2c9 {
  	pinctrl-names = "default";
  	pinctrl-0 = <&i2c9_pins>;
-@@ -629,6 +660,15 @@ pins-bus {
+@@ -620,6 +651,15 @@ pins-bus {
  		};
  	};
  

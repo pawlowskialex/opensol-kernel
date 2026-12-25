@@ -2,7 +2,7 @@ Subject: [PATCH 0/2] iio: accel: mc3230: Add MC3416 support
 To: Jonathan Cameron (iio); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT)
 Cc: David Lechner, Nuno Sá, Andy Shevchenko; linux-iio, devicetree, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: nothing (the DT user is in the Daylight DC-1 input series)
 
 The Daylight DC-1 tablet (MT8781, an MT6789 variant) has an mCube MC3416

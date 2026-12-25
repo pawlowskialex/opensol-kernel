@@ -1,4 +1,4 @@
-From 22c3dcbcca9dfddc5f2237e2a667ad422360e22d Mon Sep 17 00:00:00 2001
+From 9d552cb7e8b8c0fe2d57fea8100a8dbbf867faab Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:14:35 +0000
 Subject: [PATCH] dt-bindings: display: mediatek: ccorr: Add MT6789

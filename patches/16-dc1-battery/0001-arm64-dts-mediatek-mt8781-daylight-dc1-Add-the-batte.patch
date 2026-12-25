@@ -1,6 +1,6 @@
-From 656f9b8509eeff27932a342cef2df9b8126a4bfa Mon Sep 17 00:00:00 2001
+From 7f8c84e2fe49bd1f79ad4e125b0162c679fa36e4 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:46:05 +0000
+Date: Fri, 25 Dec 2026 17:34:02 +0000
 Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Add the battery
  fuel gauge
 
@@ -18,7 +18,7 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 28 insertions(+), 1 deletion(-)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
-index 9262d6361..91ed6e2fa 100644
+index 5dd873e1e..5d89d4f44 100644
 --- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
 @@ -24,6 +24,7 @@ aliases {
@@ -29,7 +29,7 @@ index 9262d6361..91ed6e2fa 100644
  		i2c8 = &i2c8;
  		i2c9 = &i2c9;
  		rtc0 = &mt6358_rtc;
-@@ -497,6 +498,18 @@ accelerometer@4c {
+@@ -488,6 +489,18 @@ accelerometer@4c {
  	};
  };
  
@@ -48,7 +48,7 @@ index 9262d6361..91ed6e2fa 100644
  &i2c8 {
  	pinctrl-names = "default";
  	pinctrl-0 = <&i2c8_pins>;
-@@ -788,6 +801,15 @@ pins-bus {
+@@ -779,6 +792,15 @@ pins-bus {
  		};
  	};
  
@@ -64,7 +64,7 @@ index 9262d6361..91ed6e2fa 100644
  	i2c8_pins: i2c8-pins {
  		pins-bus {
  			pinmux = <PINMUX_GPIO146__FUNC_SCL8>,
-@@ -1107,11 +1129,16 @@ mt6366_vcn28_reg: vcn28 {
+@@ -1097,11 +1119,16 @@ mt6366_vcn28_reg: vcn28 {
  				regulator-enable-ramp-delay = <270>;
  			};
  

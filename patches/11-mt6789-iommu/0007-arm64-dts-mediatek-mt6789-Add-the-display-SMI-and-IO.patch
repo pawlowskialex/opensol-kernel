@@ -1,6 +1,6 @@
-From da232085b41708897a6f1b4ff07d205f1235e268 Mon Sep 17 00:00:00 2001
+From 8d5d364dca0c93c016f0db38c69d7ab3d5641420 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:46:04 +0000
+Date: Fri, 25 Dec 2026 17:34:01 +0000
 Subject: [PATCH] arm64: dts: mediatek: mt6789: Add the display SMI and IOMMU
 
 Add the SMI common, the two display local arbiters and the multimedia

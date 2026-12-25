@@ -1,4 +1,4 @@
-From 89ac465f686804d9c37efa7268bfe1f9e0268929 Mon Sep 17 00:00:00 2001
+From e03a67a72ad1ed3f490a753daf98b7aa508a1b80 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:14:36 +0000
 Subject: [PATCH] dt-bindings: display: mediatek: dither: Add MT6789

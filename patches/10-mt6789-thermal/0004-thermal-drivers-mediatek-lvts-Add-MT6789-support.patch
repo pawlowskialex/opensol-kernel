@@ -1,6 +1,6 @@
-From cae5b104f29341ab4d141bc0c8e9f3d5592bcc0e Mon Sep 17 00:00:00 2001
+From 775080a2883634b51f3b4669540fcf2fd47ba2b5 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Thu, 17 Dec 2026 16:01:22 +0000
+Date: Fri, 25 Dec 2026 17:33:42 +0000
 Subject: [PATCH] thermal/drivers/mediatek/lvts: Add MT6789 support
 
 MT6789 has one LVTS domain: four controllers with 4, 4, 4 and 1

@@ -1,4 +1,4 @@
-From c714d9a62409c72216784a9c05e745724008bc1f Mon Sep 17 00:00:00 2001
+From e315e2aa366dba183155bcb826eafa1244f8c672 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:14:36 +0000
 Subject: [PATCH] dt-bindings: display: mediatek: gamma: Add MT6789

@@ -1,4 +1,4 @@
-From d8388f24ef99c28efceced4b33e601600f5dd5ea Mon Sep 17 00:00:00 2001
+From 7e12f02f0d712b0cf8f6d30f0af0442f4bde5e00 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:16:03 +0000
 Subject: [PATCH] soc: mediatek: mutex: Add MT6789 support

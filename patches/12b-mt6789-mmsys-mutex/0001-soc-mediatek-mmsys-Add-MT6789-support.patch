@@ -1,6 +1,6 @@
-From 69ac3cc2feb3b0dfa85a1c0b68c3a0c586dc09b4 Mon Sep 17 00:00:00 2001
+From 6d7352fe770557ff6a6a817b4849eecaa6846f3e Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:49 +0000
+Date: Fri, 25 Dec 2026 17:33:50 +0000
 Subject: [PATCH] soc: mediatek: mmsys: Add MT6789 support
 
 Add the MT6789 multimedia system controller. For now it only

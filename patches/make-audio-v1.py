@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build series 17 (MT6789 audio) on top of v7.4-rc2.
+"""Build series 17 (MT6789 audio) on top of v7.4.
 
-Run inside a clean kernel worktree at v7.4-rc2 (cwd). Applies the patch sets
+Run inside a clean kernel worktree at v7.4 (cwd). Applies the patch sets
 in patches/files/audio/ as eight commits:
 
   1. ASoC: dt-bindings: mt8186-afe-pcm: Add MT6789

@@ -1,4 +1,4 @@
-From 2b0de63aabbff378ecbc62ccdb2d51f0620c6950 Mon Sep 17 00:00:00 2001
+From 4eb552e47bd7e2e0e4c8ec28b92d6cb521fbf044 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:16:21 +0000
 Subject: [PATCH] drm/mediatek: ovl: Do not report acknowledged interrupts as
@@ -21,7 +21,7 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 10 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
-index 544587071..2bf09c2ad 100644
+index efa19d02c..c8e9ac0a9 100644
 --- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
 +++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
 @@ -171,11 +171,20 @@ static irqreturn_t mtk_disp_ovl_irq_handler(int irq, void *dev_id)

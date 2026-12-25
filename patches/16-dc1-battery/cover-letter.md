@@ -2,7 +2,7 @@ Subject: [PATCH 0/2] arm64: dts: mediatek: mt8781-daylight-dc1: Add the battery 
 To: Matthias Brugger, AngeloGioacchino Del Regno (MediaTek); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT)
 Cc: devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: the MT6789 dtsi series and the DC-1 input series (i2c7 controller node); applies on the DC-1 audio DT
 
 Two DT patches for the Daylight DC-1 tablet (MT8781, an MT6789 variant)

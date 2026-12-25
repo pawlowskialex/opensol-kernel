@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Export the M2 series to /work/out/patches/<dir>/ after m2-integration.sh.
 # Series 16 is DT only (no opensol/16-* branch).
-# Kernel commits come from opensol/NN-* (based on v7.4-rc2; 12 is based on 02);
+# Kernel commits come from opensol/NN-* (based on MAINLINE_TAG; 12 is based on 02);
 # DT commits come from opensol/m2-integration (they apply on top of 05) and
 # are numbered after the kernel commits of their series. DT commits are
 # assigned to a series by subject (table below), so adding one only needs a
@@ -9,6 +9,7 @@
 # for sending with b4. Series 12 (display) is split per subsystem by
 # split-display.py.
 set -euo pipefail
+. /opensol/scripts/versions.env
 cd /work/wt/dts
 I=opensol/m2-integration
 out=/work/out/patches
@@ -56,11 +57,11 @@ declare -A base_of=( [12-mt6789-display]=opensol/02-mt6789-clk [21-mt6789-disp-p
 dc1=$(git log --format=%H --grep='^arm64: dts: mediatek: Add Daylight DC-1$' -1 "$I")
 mapfile -t dt < <(git rev-list --reverse "$dc1..$I" -- arch/arm64/boot/dts)
 
-for s in 04-mt6789-pmdomain 07-dc1-input 08-mc3416 09-rt4539 10-mt6789-thermal 11-mt6789-iommu 13-mt6789-gpu 14-mt6789-usb 15-mt6375-charger 16-dc1-battery 17-mt6789-audio 18-mn29005 19-mt6789-suspend 20-mt76-wifi 21-mt6789-disp-pm 22-mmc-reprobe 23-mt6789-vdec 24-mt6358-auxadc 25-mtk-ufs 26-mt6789-vrr 27-mtk-pmic-keys 28-dc1-mono-panel; do
-    b=opensol/$s base=${base_of[$s]:-v7.4-rc2} n=0
+for s in 04-mt6789-pmdomain 07-dc1-input 08-mc3416 09-rt4539 10-mt6789-thermal 11-mt6789-iommu 13-mt6789-gpu 14-mt6789-usb 15-mt6375-charger 16-dc1-battery 17-mt6789-audio 18-mn29005 19-mt6789-suspend 20-mt76-wifi 21-mt6789-disp-pm 22-mmc-reprobe 23-mt6789-vdec 24-mt6358-auxadc 25-mtk-ufs 26-mt6789-vrr 27-mtk-pmic-keys 28-dc1-mono-panel 29-rt9471-reset; do
+    b=opensol/$s base=${base_of[$s]:-$MAINLINE_TAG} n=0
     if git rev-parse -q --verify "$b" >/dev/null; then  # DT-only series have no branch
         n=$(git rev-list --count "$base..$b")
-        git format-patch -q -N --base=v7.4-rc2 -o "$out/$s" "$base..$b"
+        git format-patch -q -N --base=$MAINLINE_TAG -o "$out/$s" "$base..$b"
     fi
     for c in "${dt[@]}"; do
         subj=$(git log -1 --format=%s "$c"); subj=${subj#arm64: dts: mediatek: }

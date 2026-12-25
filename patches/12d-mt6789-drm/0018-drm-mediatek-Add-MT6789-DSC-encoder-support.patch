@@ -1,4 +1,4 @@
-From 068f40f91a6268a25dd58715b6cfabaf6b45594b Mon Sep 17 00:00:00 2001
+From ed9b7f598251774f2c7584d6328ee68800968cb5 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:20:01 +0000
 Subject: [PATCH] drm/mediatek: Add MT6789 DSC encoder support
@@ -39,10 +39,10 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  3 files changed, 272 insertions(+)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_crtc.c b/drivers/gpu/drm/mediatek/mtk_crtc.c
-index 1941222a9..2415f4bf3 100644
+index 4ec74da66..25556184f 100644
 --- a/drivers/gpu/drm/mediatek/mtk_crtc.c
 +++ b/drivers/gpu/drm/mediatek/mtk_crtc.c
-@@ -1005,6 +1005,7 @@ int mtk_crtc_create(struct drm_device *drm_dev, const unsigned int *path,
+@@ -1016,6 +1016,7 @@ int mtk_crtc_create(struct drm_device *drm_dev, const unsigned int *path,
  		    unsigned int num_conn_routes)
  {
  	struct mtk_drm_private *priv = drm_dev->dev_private;
@@ -50,7 +50,7 @@ index 1941222a9..2415f4bf3 100644
  	struct device *dev = drm_dev->dev;
  	struct mtk_crtc *mtk_crtc;
  	unsigned int num_comp_planes = 0;
-@@ -1085,6 +1086,12 @@ int mtk_crtc_create(struct drm_device *drm_dev, const unsigned int *path,
+@@ -1097,6 +1098,12 @@ int mtk_crtc_create(struct drm_device *drm_dev, const unsigned int *path,
  						&mtk_crtc->base);
  	}
  

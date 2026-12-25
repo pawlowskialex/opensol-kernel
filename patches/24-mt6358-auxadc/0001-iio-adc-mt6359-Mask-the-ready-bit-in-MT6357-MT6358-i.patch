@@ -1,6 +1,6 @@
-From 788cdc72f02206f985a929eaa5fe483e7fba9beb Mon Sep 17 00:00:00 2001
+From c0127c7c3f835d5f578122cd09f8282cb00a87a1 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:46 +0000
+Date: Fri, 25 Dec 2026 17:33:49 +0000
 Subject: [PATCH] iio: adc: mt6359: Mask the ready bit in MT6357/MT6358
  impedance readings
 
@@ -34,7 +34,7 @@ index 88b0e2630..95a481682 100644
  		*ibat = 0;
  
 
-base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88
 -- 
 2.47.3
 

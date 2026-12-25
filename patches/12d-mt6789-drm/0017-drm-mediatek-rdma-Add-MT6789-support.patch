@@ -1,4 +1,4 @@
-From 2b072c6ffa6fe0e95c8ccf273cbb1bbe8dac94a1 Mon Sep 17 00:00:00 2001
+From fb6a63be7556d6813461b6502861b22ce012db51 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:17:57 +0000
 Subject: [PATCH] drm/mediatek: rdma: Add MT6789 support

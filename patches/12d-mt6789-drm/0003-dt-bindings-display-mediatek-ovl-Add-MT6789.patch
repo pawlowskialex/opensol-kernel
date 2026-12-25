@@ -1,4 +1,4 @@
-From 6359f4c724a8cea9c976f2827bdae6a62820ca7b Mon Sep 17 00:00:00 2001
+From f8017fe8b113af00c01c65a2ba858c55a3861636 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:14:35 +0000
 Subject: [PATCH] dt-bindings: display: mediatek: ovl: Add MT6789

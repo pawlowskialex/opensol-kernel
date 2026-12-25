@@ -1,6 +1,6 @@
-From 4af59d2ea5a3f919095af3020c053e9ca86bcd1f Mon Sep 17 00:00:00 2001
+From 1d07d6d5796b098260f3763b85bbcb5bb0229272 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:39 +0000
+Date: Fri, 25 Dec 2026 17:33:43 +0000
 Subject: [PATCH] dt-bindings: mfd: Add MediaTek MT6375
 
 The MT6375 is a sub-PMIC with a switching battery charger, a USB OTG
@@ -283,7 +283,7 @@ index 000000000..7525f0d97
 +
 +#endif
 
-base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88
 -- 
 2.47.3
 

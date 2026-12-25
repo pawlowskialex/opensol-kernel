@@ -1,6 +1,6 @@
-From 17162cf45fe6c128f32671fc97e782d3b41c6bfe Mon Sep 17 00:00:00 2001
+From 93aba26b431cba6bc8c7319219a1bc3cc0c6afbb Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:45 +0000
+Date: Fri, 25 Dec 2026 17:33:48 +0000
 Subject: [PATCH] media: mediatek: vcodec: Add the MT6789 VP9 decoder
 
 MT6789's decoder has a VP9 block next to the H.264 and VP8 ones.

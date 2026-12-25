@@ -1,6 +1,6 @@
-From 4a18890f0553da9e5a3d7a71f41b3fd2cb169870 Mon Sep 17 00:00:00 2001
+From 4df0615839e23fe93d1753fb51d01afd11864b70 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:46:03 +0000
+Date: Fri, 25 Dec 2026 17:34:01 +0000
 Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Add touchscreen,
  pen and accelerometer
 
@@ -20,10 +20,10 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 119 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
-index d2fbde801..d030a6e83 100644
+index df04d0cdb..7ad1783dd 100644
 --- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
-@@ -217,6 +217,37 @@ reg_vqmmc_sd: regulator-vqmmc-sd {
+@@ -208,6 +208,37 @@ reg_vqmmc_sd: regulator-vqmmc-sd {
  			 <3000000 0x0>;
  		vin-supply = <&mt6366_vsim2_reg>;
  	};
@@ -61,7 +61,7 @@ index d2fbde801..d030a6e83 100644
  };
  
  &gpu {
-@@ -224,6 +255,59 @@ &gpu {
+@@ -215,6 +246,59 @@ &gpu {
  	status = "okay";
  };
  
@@ -121,7 +121,7 @@ index d2fbde801..d030a6e83 100644
  &keypad {
  	pinctrl-names = "default";
  	pinctrl-0 = <&keypad_pins>;
-@@ -344,6 +428,33 @@ pins-clk {
+@@ -335,6 +419,33 @@ pins-clk {
  		};
  	};
  
@@ -155,7 +155,7 @@ index d2fbde801..d030a6e83 100644
  	keypad_pins: keypad-pins {
  		pins-rows {
  			pinmux = <PINMUX_GPIO68__FUNC_KPROW0>,
-@@ -360,6 +471,14 @@ pins-cols {
+@@ -351,6 +462,14 @@ pins-cols {
  		};
  	};
  

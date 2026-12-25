@@ -1,6 +1,6 @@
-From 8b77c85d459b32dd848872cd5c8dc36e001a991a Mon Sep 17 00:00:00 2001
+From 9e51eca53c8396db41ff2d23f535b009abb8d988 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Thu, 17 Dec 2026 16:01:22 +0000
+Date: Fri, 25 Dec 2026 17:33:42 +0000
 Subject: [PATCH] cpufreq: mediatek-hw: Add MT6789 support
 
 MT6789 uses the generic register layout, except that the transition

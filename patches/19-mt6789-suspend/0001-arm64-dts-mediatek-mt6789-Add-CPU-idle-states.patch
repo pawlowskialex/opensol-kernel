@@ -1,6 +1,6 @@
-From 68056775b91c317f3570dd022ebe52a8984fb951 Mon Sep 17 00:00:00 2001
+From 5d1876d8a56cd88971939d388eddfca1b651d0e6 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:46:08 +0000
+Date: Fri, 25 Dec 2026 17:34:03 +0000
 Subject: [PATCH] arm64: dts: mediatek: mt6789: Add CPU idle states
 
 Describe the PSCI CPU_SUSPEND states for powering down a CPU and the

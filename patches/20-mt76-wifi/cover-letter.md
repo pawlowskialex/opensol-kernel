@@ -2,7 +2,7 @@ Subject: [PATCH 0/2] wifi: mt76: mt7921s: MT7902 driver-own fix and power saving
 To: Felix Fietkau, Lorenzo Bianconi, Ryder Lee, Shayne Chen, Sean Wang (mt76)
 Cc: Matthias Brugger, AngeloGioacchino Del Regno; linux-wireless, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: nothing
 
 Two mt76 changes for the MT7902 over SDIO, found on the Daylight DC-1

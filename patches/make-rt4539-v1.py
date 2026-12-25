@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build series 09 (Richtek RT4539 backlight) on top of v7.4-rc2.
+"""Build series 09 (Richtek RT4539 backlight) on top of v7.4.
 
-Run inside a clean kernel worktree at v7.4-rc2 (cwd). Produces:
+Run inside a clean kernel worktree at v7.4 (cwd). Produces:
 
   1. dt-bindings: leds: backlight: Add Richtek RT4539
   2. backlight: Add Richtek RT4539 driver

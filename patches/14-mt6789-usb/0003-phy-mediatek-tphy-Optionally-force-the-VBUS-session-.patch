@@ -1,6 +1,6 @@
-From 6921732ed4b0712197fd5db1bc2bc3382f100dfa Mon Sep 17 00:00:00 2001
+From 8769f505928e15982a7bcf51e3367eed73f26704 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:42 +0000
+Date: Fri, 25 Dec 2026 17:33:45 +0000
 Subject: [PATCH] phy: mediatek: tphy: Optionally force the VBUS session
  signals
 

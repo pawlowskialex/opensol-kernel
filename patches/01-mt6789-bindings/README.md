@@ -1,6 +1,6 @@
 # 01: MT6789 / Daylight DC-1 bindings
 
-Generator: `make-m1-bindings.py`, run in a worktree at v7.4-rc2; the branch
+Generator: `make-m1-bindings.py`, run in a worktree at v7.4; the branch
 `opensol/01-mt6789-bindings` is taken as it is by the integration
 (`docs/building.md` "Changing a patch"). 13 patches:
 

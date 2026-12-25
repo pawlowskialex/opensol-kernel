@@ -1,6 +1,6 @@
-From 8a3ef6551d51cbc981cf2e27152231edb98b16cf Mon Sep 17 00:00:00 2001
+From 19c65655cea645edb2eb2917a072a14398a09f66 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:42 +0000
+Date: Fri, 25 Dec 2026 17:33:46 +0000
 Subject: [PATCH] usb: musb: gadget: Leave a host session alone on gadget
  (un)binding
 

@@ -1,4 +1,4 @@
-From 8088549cd80fa6a11e90fcd0c2f390763fb5e858 Mon Sep 17 00:00:00 2001
+From 1bd579150d791b9f75661d45a6e6c55eba67ce2a Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:08:09 +0000
 Subject: [PATCH] drm/mediatek: dsi: Don't touch the hardware when power-on
@@ -22,10 +22,10 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 4 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
-index a3a73ec14..62b06a389 100644
+index c7cc5c12a..04877bb6a 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
 +++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
-@@ -865,8 +865,10 @@ static void mtk_dsi_bridge_atomic_pre_enable(struct drm_bridge *bridge,
+@@ -871,8 +871,10 @@ static void mtk_dsi_bridge_atomic_pre_enable(struct drm_bridge *bridge,
  	int ret;
  
  	ret = mtk_dsi_poweron(dsi);
@@ -37,7 +37,7 @@ index a3a73ec14..62b06a389 100644
 +	}
  
  	mtk_dsi_lane_ready(dsi);
- 	mtk_dsi_clk_hs_mode(dsi, 1);
+ 	if (!(dsi->mode_flags & MIPI_DSI_MODE_LPM))
 -- 
 2.47.3
 

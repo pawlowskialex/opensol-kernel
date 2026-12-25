@@ -1,6 +1,6 @@
-From 25ac04bac4ca7c4e4c464d1f0c9acc6fd02b3c41 Mon Sep 17 00:00:00 2001
+From e488ad80a4eb7fb232ba12c91b20c002d0a4248d Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Fri, 25 Dec 2026 16:03:37 +0000
+Date: Fri, 25 Dec 2026 17:33:54 +0000
 Subject: [PATCH] drm/mediatek: Convert to grey for monochrome panels
 
 A panel without colour filters needs the same value for R, G and B, or
@@ -25,7 +25,7 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  4 files changed, 49 insertions(+), 12 deletions(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_crtc.c b/drivers/gpu/drm/mediatek/mtk_crtc.c
-index af33a69b3..73f786b5e 100644
+index c76eef922..473561f38 100644
 --- a/drivers/gpu/drm/mediatek/mtk_crtc.c
 +++ b/drivers/gpu/drm/mediatek/mtk_crtc.c
 @@ -44,6 +44,7 @@
@@ -36,7 +36,7 @@ index af33a69b3..73f786b5e 100644
  
  	bool				pending_needs_vblank;
  	struct drm_pending_vblank_event	*event;
-@@ -360,6 +361,7 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
+@@ -365,6 +366,7 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
  	width = crtc->state->adjusted_mode.hdisplay;
  	height = crtc->state->adjusted_mode.vdisplay;
  	vrefresh = drm_mode_vrefresh(&crtc->state->adjusted_mode);
@@ -44,7 +44,7 @@ index af33a69b3..73f786b5e 100644
  
  	drm_for_each_encoder(encoder, crtc->dev) {
  		if (encoder->crtc != crtc)
-@@ -372,6 +374,8 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
+@@ -377,6 +379,8 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
  			if (connector->display_info.bpc != 0 &&
  			    bpc > connector->display_info.bpc)
  				bpc = connector->display_info.bpc;
@@ -53,7 +53,7 @@ index af33a69b3..73f786b5e 100644
  		}
  		drm_connector_list_iter_end(&conn_iter);
  	}
-@@ -415,6 +419,8 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
+@@ -420,6 +424,8 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
  			mtk_ddp_comp_bgclr_in_on(comp);
  
  		mtk_ddp_comp_config(comp, width, height, vrefresh, bpc, NULL);
@@ -62,7 +62,7 @@ index af33a69b3..73f786b5e 100644
  		mtk_ddp_comp_start(comp);
  	}
  
-@@ -1067,7 +1073,8 @@ static void mtk_crtc_atomic_flush(struct drm_crtc *crtc,
+@@ -1077,7 +1083,8 @@ static void mtk_crtc_atomic_flush(struct drm_crtc *crtc,
  	if (crtc->state->color_mgmt_changed)
  		for (i = 0; i < mtk_crtc->ddp_comp_nr; i++) {
  			mtk_ddp_gamma_set(mtk_crtc->ddp_comp[i], crtc->state);

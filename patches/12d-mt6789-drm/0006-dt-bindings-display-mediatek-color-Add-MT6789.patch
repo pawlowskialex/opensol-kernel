@@ -1,4 +1,4 @@
-From de575df11c405607dce948ce6c8b6f9466dfa812 Mon Sep 17 00:00:00 2001
+From 4b0fa6ed72d68ab27708f698c1005d226fec4b12 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:14:35 +0000
 Subject: [PATCH] dt-bindings: display: mediatek: color: Add MT6789

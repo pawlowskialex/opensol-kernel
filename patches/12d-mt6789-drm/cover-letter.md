@@ -2,7 +2,7 @@ Subject: [PATCH 0/30] drm/mediatek: Add MT6789 display support
 To: Chun-Kuang Hu, Philipp Zabel (drm/mediatek); David Airlie, Simona Vetter (drm); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT); Matthias Brugger, AngeloGioacchino Del Regno (MediaTek)
 Cc: Jitao Shi (DSI); dri-devel, devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: build: nothing; runtime: MT6789 mmsys/mutex (soc/mediatek), MT6789 MIPI-TX (phy), MT6789 IOMMU/SMI
 Note: too large for one posting; plan is the generic fixes (13, 14, 20, 21-24) first, then the pipeline (1-19) and the DSI part (25-30)
 
@@ -57,7 +57,7 @@ Patches:
  18. drm/mediatek: Add MT6789 DSC encoder support
  19. drm/mediatek: Add MT6789 support
  20. drm/mediatek: crtc: Ignore frame-done before the CRTC has a state
- 21. drm/mediatek: dsi: Don't treat an interrupted wait as completion
+ 21. drm/mediatek: dsi: Return an error code from the interrupt wait
  22. drm/mediatek: dsi: Bound the busy wait in the interrupt handler
  23. drm/mediatek: dsi: Don't touch the hardware when power-on failed
  24. drm/mediatek: dsi: Start in command mode after the engine reset

@@ -1,6 +1,6 @@
-From 395fc0d9908e4348c4a3c4d452a197c44f6c700d Mon Sep 17 00:00:00 2001
+From 0c2020019938507113d2fb1c74fc4012069f665f Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:44 +0000
+Date: Fri, 25 Dec 2026 17:33:47 +0000
 Subject: [PATCH] media: mediatek: vcodec: Don't crash on a decoder interrupt
  without a context
 

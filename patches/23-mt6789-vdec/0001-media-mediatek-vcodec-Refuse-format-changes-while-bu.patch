@@ -1,6 +1,6 @@
-From 91e71698636b91d1f0dc5797590b45d1d210d55e Mon Sep 17 00:00:00 2001
+From df44aead5ff0c297ac8562a1079a9944c391938a Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:44 +0000
+Date: Fri, 25 Dec 2026 17:33:47 +0000
 Subject: [PATCH] media: mediatek: vcodec: Refuse format changes while buffers
  are allocated
 
@@ -55,7 +55,7 @@ index d76e891f7..017ee0870 100644
  
  	fmt = mtk_vdec_find_format(f, dec_pdata);
 
-base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88
 -- 
 2.47.3
 

@@ -1,6 +1,6 @@
-From 3dd5704e245102a5b650a5ec4e33c499d47aca7e Mon Sep 17 00:00:00 2001
+From f9c885c639e253bcd816910620e667965258e404 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Fri, 25 Dec 2026 16:03:37 +0000
+Date: Fri, 25 Dec 2026 17:33:54 +0000
 Subject: [PATCH] drm/connector: Let panels report that they are monochrome
 
 There are LCD panels that are built and driven like a colour panel, with
@@ -22,7 +22,7 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  2 files changed, 9 insertions(+)
 
 diff --git a/drivers/gpu/drm/drm_edid.c b/drivers/gpu/drm/drm_edid.c
-index b8f882a17..953d92867 100644
+index 498e89fab..67c378278 100644
 --- a/drivers/gpu/drm/drm_edid.c
 +++ b/drivers/gpu/drm/drm_edid.c
 @@ -6842,6 +6842,7 @@ static void drm_reset_display_info(struct drm_connector *connector)
@@ -53,7 +53,59 @@ index 2ee7c5932..dbfedff45 100644
  	 * @monitor_range: Frequency range supported by monitor range descriptor
  	 */
 
-base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88
+prerequisite-patch-id: 82da9afa3abe9ea3cf97b2c74c427f81a4d8ba65
+prerequisite-patch-id: acca96d2a776173f4f85aab339a26497d5a089c6
+prerequisite-patch-id: 2f374742be7eecbd323f3a72f3e4cdbc4381cad3
+prerequisite-patch-id: 46d11ddc150b9da5818bbb0cddc3687397ec1237
+prerequisite-patch-id: 19cd390c69734b7d2400ea541dc898b83703cc99
+prerequisite-patch-id: 36d38b885ee214dd3fc4aad9eff627a3af444c4c
+prerequisite-patch-id: 3933a642ec5995f6f509f428fb90a1aa47cdc349
+prerequisite-patch-id: e629da3416d197945e4d1862b5052dba0e10eaf1
+prerequisite-patch-id: a4cf28ffea45e4c0016c65f03c7b76eb53630f9a
+prerequisite-patch-id: d2b6c47b11bc683dd34dee98ecc6b1c5a15f6f99
+prerequisite-patch-id: 4c2baed79034a27ddf949a9ce5f4c81f78432448
+prerequisite-patch-id: 1929e5eb4687e6d94f51548631b3acf90c35e5c9
+prerequisite-patch-id: 51d208b77406c3e89d5b69b399106d961ecb5d36
+prerequisite-patch-id: 3e85389d99df76b0bba384fc45a6c72919455199
+prerequisite-patch-id: 828dcade185c5e4804cd9b4d661f189dd97df659
+prerequisite-patch-id: e80c5d58a6a1f26b89ea017d33d4cea175339cb8
+prerequisite-patch-id: e090df25a7bd5a4a70266c7759770ce8cceb2a24
+prerequisite-patch-id: d7562626b44e1bc24d15eafd4342cbb6f3358cd1
+prerequisite-patch-id: 59b1c3df0511d11315eb5b996dceaa0b98d48662
+prerequisite-patch-id: 63f022edff0bd64d0645e8ca828a6de7fb003b5d
+prerequisite-patch-id: 8b04c15568421db13d28d1651feb749c3871e253
+prerequisite-patch-id: 5275c04b2ae9583a07950a3c305708458efe09e9
+prerequisite-patch-id: c9af2b4f428157c47c35b7c95867df136c4071bb
+prerequisite-patch-id: 7b275432abbfdbd802d46e111aa2f63cb21925b8
+prerequisite-patch-id: daabaf90385d6756dab070ed2e856ec8596f0954
+prerequisite-patch-id: 795d8197aa97412aa83693f8cec7a5dfe1d71d76
+prerequisite-patch-id: c7cde07dcfc1f3196d12e66e242f77c63f0fc147
+prerequisite-patch-id: 65ccb3a64ea906669be05aa490f6c7d954ea0a49
+prerequisite-patch-id: 8294ad2c7d7275c2b5e2694002d6e1f35f3127a4
+prerequisite-patch-id: 71161c1f5f7432423e746db1433e88907a24c5d9
+prerequisite-patch-id: c888d86545273ea7b27c437559e4f02542d46a89
+prerequisite-patch-id: 6d89ad52fc30b8f3744f26628bac85eab368d767
+prerequisite-patch-id: f74889bdf50aa19a13b3033d83b776ca50fc7556
+prerequisite-patch-id: 1f2be3810658ca7d9a0d58fb81719ee68e0cd735
+prerequisite-patch-id: df4bcb275b58747f933756bbb3e3cbae0733d193
+prerequisite-patch-id: defc1946504df4bceb920335219cad884ba46abd
+prerequisite-patch-id: fa8dc6062c7b8627df71f0c41b9d3becd6632c58
+prerequisite-patch-id: 486baa146c401909824d114efb649fa7ed61aada
+prerequisite-patch-id: e82c4758774b70c7011e0b3c57b4f4997fe3eb3c
+prerequisite-patch-id: be2e4d1d8c068616b071095490413905ed52e1ab
+prerequisite-patch-id: d1d88d48ec649ecb8db57db0cc392c4969d83cf3
+prerequisite-patch-id: b3b2cf9a3ed16e1ce0cf594e3bf77cc8146ac7d7
+prerequisite-patch-id: e1fed14597fcf6cc06d847253acb4f269e5fd096
+prerequisite-patch-id: 42f7545b0830e63f1f950b4d0f12624315913eaf
+prerequisite-patch-id: ed70114af15ae2ca8494b4dc259519f0d9ddd6ef
+prerequisite-patch-id: 9c3f05fdcfd51a311583dd63474e3f9a659476cf
+prerequisite-patch-id: dc4eeb0c2f9cd4f16f29a788137b510a9bb075fb
+prerequisite-patch-id: fa842e9cf4164e206a4747115e4589b3eab90ca6
+prerequisite-patch-id: c4abcdb85b5cddc6a88f884bf489588b1e9a06cd
+prerequisite-patch-id: 299a275c4a65b25f766e77dd1052820bab8f064a
+prerequisite-patch-id: cbb20f11cd1b3d5f9e75941bb2cb45c56ee42966
+prerequisite-patch-id: 34d24594abc08efabea828055fd0fe211ffadfe3
 -- 
 2.47.3
 

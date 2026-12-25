@@ -1,4 +1,4 @@
-From 59f3ae2fa1e1e817257046ee21067e289a9e38d1 Mon Sep 17 00:00:00 2001
+From 6ec462bd965818889a0308c90d2d322c034f23d8 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:20:19 +0000
 Subject: [PATCH] drm/mediatek: Add MT6789 support
@@ -13,7 +13,7 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 27 insertions(+)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_drm_drv.c b/drivers/gpu/drm/mediatek/mtk_drm_drv.c
-index a8bf06907..262eeeaea 100644
+index a171cd7e0..93ffe5ae5 100644
 --- a/drivers/gpu/drm/mediatek/mtk_drm_drv.c
 +++ b/drivers/gpu/drm/mediatek/mtk_drm_drv.c
 @@ -122,6 +122,19 @@ static unsigned int mt8167_mtk_ddp_main[] = {
@@ -58,7 +58,7 @@ index a8bf06907..262eeeaea 100644
  	{ .compatible = "mediatek,mt8167-mmsys",
  	  .data = &mt8167_mmsys_driver_data},
  	{ .compatible = "mediatek,mt8173-mmsys",
-@@ -728,6 +749,8 @@ static const struct of_device_id mtk_ddp_comp_dt_ids[] = {
+@@ -727,6 +748,8 @@ static const struct of_device_id mtk_ddp_comp_dt_ids[] = {
  	  .data = (void *)MTK_DISP_DITHER },
  	{ .compatible = "mediatek,mt8183-disp-dither",
  	  .data = (void *)MTK_DISP_DITHER },
@@ -67,7 +67,7 @@ index a8bf06907..262eeeaea 100644
  	{ .compatible = "mediatek,mt8195-disp-dsc",
  	  .data = (void *)MTK_DISP_DSC },
  	{ .compatible = "mediatek,mt8167-disp-gamma",
-@@ -744,6 +767,8 @@ static const struct of_device_id mtk_ddp_comp_dt_ids[] = {
+@@ -743,6 +766,8 @@ static const struct of_device_id mtk_ddp_comp_dt_ids[] = {
  	  .data = (void *)MTK_DISP_MUTEX },
  	{ .compatible = "mediatek,mt2712-disp-mutex",
  	  .data = (void *)MTK_DISP_MUTEX },
@@ -76,7 +76,7 @@ index a8bf06907..262eeeaea 100644
  	{ .compatible = "mediatek,mt8167-disp-mutex",
  	  .data = (void *)MTK_DISP_MUTEX },
  	{ .compatible = "mediatek,mt8173-disp-mutex",
-@@ -820,6 +845,8 @@ static const struct of_device_id mtk_ddp_comp_dt_ids[] = {
+@@ -819,6 +844,8 @@ static const struct of_device_id mtk_ddp_comp_dt_ids[] = {
  	  .data = (void *)MTK_DPI },
  	{ .compatible = "mediatek,mt2701-dsi",
  	  .data = (void *)MTK_DSI },

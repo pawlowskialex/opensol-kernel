@@ -1,6 +1,6 @@
-From 49542c4c80952c280b6250bb53fee1053548b70b Mon Sep 17 00:00:00 2001
+From b12e488824cfc73047eeb673f5e385f90d8a9209 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:46 +0000
+Date: Fri, 25 Dec 2026 17:33:48 +0000
 Subject: [PATCH] MAINTAINERS: Add an entry for the ELAN MN29005 light sensor
  driver
 
@@ -12,10 +12,10 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 7 insertions(+)
 
 diff --git a/MAINTAINERS b/MAINTAINERS
-index 222b7fc2c..e2283b56b 100644
+index 108f16c46..1bbf2cdd7 100644
 --- a/MAINTAINERS
 +++ b/MAINTAINERS
-@@ -9832,6 +9832,13 @@ L:	linux-fbdev@vger.kernel.org
+@@ -9817,6 +9817,13 @@ L:	linux-fbdev@vger.kernel.org
  S:	Maintained
  F:	drivers/video/fbdev/efifb.c
  

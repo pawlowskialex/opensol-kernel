@@ -2,7 +2,7 @@ Subject: [PATCH 0/5] soc: mediatek: mmsys, mutex: Add MT6789 support
 To: Matthias Brugger, AngeloGioacchino Del Regno (MediaTek SoC); Chun-Kuang Hu, Philipp Zabel (mmsys/mutex); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT)
 Cc: devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: "clk: mediatek: Add MT6789 mmsys clock controller" (mediatek,mt6789-mmsys binding)
 
 This adds MT6789 (Helio G99) support to the MediaTek mmsys and display

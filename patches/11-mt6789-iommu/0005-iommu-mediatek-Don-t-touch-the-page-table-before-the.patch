@@ -1,6 +1,6 @@
-From 3d911fc4fbb14572ac0d2d3220c063f2240f7eec Mon Sep 17 00:00:00 2001
+From bbde649c5d5fc1aa618a13e48e88eddcf0d6729e Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:48 +0000
+Date: Fri, 25 Dec 2026 17:33:50 +0000
 Subject: [PATCH] iommu/mediatek: Don't touch the page table before the domain
  is attached
 

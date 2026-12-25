@@ -1,6 +1,6 @@
-From 4de131bd91792ced5a4ce4829e14e8e68f165f96 Mon Sep 17 00:00:00 2001
+From 175640f6514f2d891dd2197dacc11bf832a2c709 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:39 +0000
+Date: Fri, 25 Dec 2026 17:33:44 +0000
 Subject: [PATCH] iio: adc: Add MediaTek MT6375 charger ADC
 
 The MT6375 charger has an ADC for its input and battery voltages and

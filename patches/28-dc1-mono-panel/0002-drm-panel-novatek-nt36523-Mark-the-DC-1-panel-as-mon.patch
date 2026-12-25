@@ -1,6 +1,6 @@
-From 5236ac3152c7225795beef6944505993bb109477 Mon Sep 17 00:00:00 2001
+From f8ac0e72c044f740193195ec65f4f392848dbe29 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Fri, 25 Dec 2026 16:03:37 +0000
+Date: Fri, 25 Dec 2026 17:33:54 +0000
 Subject: [PATCH] drm/panel: novatek-nt36523: Mark the DC-1 panel as monochrome
 
 The reflective Sharp panel of the Daylight DC-1 has three subpixels for

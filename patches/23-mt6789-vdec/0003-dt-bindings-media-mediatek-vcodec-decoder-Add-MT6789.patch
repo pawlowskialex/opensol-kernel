@@ -1,6 +1,6 @@
-From 2ab153d56781764925f7af9ccf4ad06488b376fb Mon Sep 17 00:00:00 2001
+From 1d2d83f0d0b5046d21b9d814d61afd3573573bc6 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:44 +0000
+Date: Fri, 25 Dec 2026 17:33:47 +0000
 Subject: [PATCH] dt-bindings: media: mediatek,vcodec-decoder: Add MT6789
 
 MT6789 has the single-core decoder of MT8183, in the newer register

@@ -1,6 +1,6 @@
-From 4cf989d25a95eeeac5a987df99fc18d6615bc0ed Mon Sep 17 00:00:00 2001
+From 0481b8fda83d951606947a4d3d981884c67209da Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Thu, 17 Dec 2026 16:00:03 +0000
+Date: Fri, 25 Dec 2026 17:34:03 +0000
 Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Power the Wi-Fi
  card off in suspend
 

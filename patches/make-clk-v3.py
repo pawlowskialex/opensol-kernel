@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the MT6789 clock series v3 on top of v7.4-rc2 from Arseniy Velikanov's v2.
+"""Build the MT6789 clock series v3 on top of v7.4 from Arseniy Velikanov's v2.
 
 Run inside the kernel worktree (cwd). Produces a small clk-mux helper commit
 (ours) and two commits authored by Arseniy Velikanov, carrying his original

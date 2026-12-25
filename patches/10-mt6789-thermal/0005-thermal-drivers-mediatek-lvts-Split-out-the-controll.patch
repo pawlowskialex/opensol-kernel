@@ -1,6 +1,6 @@
-From e7c39a438f69d7bf6888d7211af0724003160d5d Mon Sep 17 00:00:00 2001
+From 80545f8ae67ac8c98f420e67977f33f11add3021 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Thu, 17 Dec 2026 16:01:22 +0000
+Date: Fri, 25 Dec 2026 17:33:42 +0000
 Subject: [PATCH] thermal/drivers/mediatek/lvts: Split out the controller
  programming
 

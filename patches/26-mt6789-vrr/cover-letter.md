@@ -2,7 +2,7 @@ Subject: [PATCH 0/5] drm/mediatek: Variable refresh rate on the MT6789 DSI
 To: Chun-Kuang Hu, Philipp Zabel (drm/mediatek); Neil Armstrong, Jessica Zhang (drm/panel); Jianhua Lu (nt36523); drm bridge maintainers (drm_bridge_connector, per get_maintainer.pl)
 Cc: Matthias Brugger, AngeloGioacchino Del Regno; David Airlie, Simona Vetter; dri-devel, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: the MT6789 display series (DSI host support, the DC-1 panel)
 
 The DSI host of MT6789 can end the vertical front porch of a video mode

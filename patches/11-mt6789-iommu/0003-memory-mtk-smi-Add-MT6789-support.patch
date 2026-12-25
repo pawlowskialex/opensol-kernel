@@ -1,6 +1,6 @@
-From b145e23c0c4c8be9efbeb13b3f0a1b7637a32875 Mon Sep 17 00:00:00 2001
+From 52beec4c139e5a076532390681530601c4b0b774 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:48 +0000
+Date: Fri, 25 Dec 2026 17:33:50 +0000
 Subject: [PATCH] memory: mtk-smi: Add MT6789 support
 
 Add the MT6789 SMI common and larbs. The common routes larbs 1, 2, 4,

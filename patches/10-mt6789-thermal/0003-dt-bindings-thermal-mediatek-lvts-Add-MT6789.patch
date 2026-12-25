@@ -1,6 +1,6 @@
-From 72228967721b39ea8ebc8c49937e3245d0ea76a1 Mon Sep 17 00:00:00 2001
+From b4587f5fdec6fec9d27e02a6f2537451bd6a0c21 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Thu, 17 Dec 2026 16:01:22 +0000
+Date: Fri, 25 Dec 2026 17:33:42 +0000
 Subject: [PATCH] dt-bindings: thermal: mediatek: lvts: Add MT6789
 
 MT6789 has a single LVTS domain with 13 sensors on four controllers

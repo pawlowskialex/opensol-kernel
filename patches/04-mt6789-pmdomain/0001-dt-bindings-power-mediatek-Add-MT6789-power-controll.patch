@@ -1,6 +1,6 @@
-From 2f077543e225d37835d33bad7b391d95ddda03e4 Mon Sep 17 00:00:00 2001
+From d7074e5bf33680d27fe381e3bab7206054a1714f Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:33 +0000
+Date: Fri, 25 Dec 2026 17:33:40 +0000
 Subject: [PATCH] dt-bindings: power: mediatek: Add MT6789 power controller
 
 Add the compatible for the SCPSYS power controller of the MediaTek
@@ -83,7 +83,7 @@ index 000000000..eac331ea6
 +
 +#endif /* _DT_BINDINGS_POWER_MEDIATEK_MT6789_POWER_H */
 
-base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88
 -- 
 2.47.3
 

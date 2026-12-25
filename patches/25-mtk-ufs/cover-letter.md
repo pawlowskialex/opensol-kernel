@@ -2,7 +2,7 @@ Subject: [PATCH] scsi: ufs: host: mediatek: Don't set the ADAPT type on legacy h
 To: Peter Wang, Chaotian Jing, Stanley Chu (MediaTek UFS); Alim Akhtar, Avri Altman, Bart Van Assche (UFS); Martin K. Petersen (SCSI)
 Cc: linux-scsi, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patch before sending)
-Base: v7.4-rc2 (rebase onto mkp/scsi for-next before sending)
+Base: v7.4 (rebase onto mkp/scsi for-next before sending)
 Depends on: nothing
 
 Single patch, no cover letter needed; notes for the "---" section:

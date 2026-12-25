@@ -1,6 +1,6 @@
-From a90305be33d8cbcc37bf68f1ba98641ed87a191a Mon Sep 17 00:00:00 2001
+From 178e596d7bca2c89b86383fc7e19cdb57dc82ff9 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Thu, 17 Dec 2026 15:59:40 +0000
+Date: Fri, 25 Dec 2026 17:33:47 +0000
 Subject: [PATCH] mmc: core: Re-probe the MediaTek MT7902 after a power cut
 
 When the MT7902 Wi-Fi/Bluetooth combo card loses power in system
@@ -22,10 +22,10 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 8 insertions(+)
 
 diff --git a/drivers/mmc/core/quirks.h b/drivers/mmc/core/quirks.h
-index 98cb680e3..99825d1a8 100644
+index be29be8ec..77052246a 100644
 --- a/drivers/mmc/core/quirks.h
 +++ b/drivers/mmc/core/quirks.h
-@@ -187,6 +187,14 @@ static const struct mmc_fixup __maybe_unused mmc_ext_csd_fixups[] = {
+@@ -196,6 +196,14 @@ static const struct mmc_fixup __maybe_unused mmc_ext_csd_fixups[] = {
  
  
  static const struct mmc_fixup __maybe_unused sdio_fixup_methods[] = {

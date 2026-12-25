@@ -1,6 +1,6 @@
-From 8205e43dae3b68a9dbf48e8ea300a3af49189645 Mon Sep 17 00:00:00 2001
+From e331563c14db6bb355c6714cb6a90f6a4ceb2e20 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:43 +0000
+Date: Fri, 25 Dec 2026 17:33:46 +0000
 Subject: [PATCH] wifi: mt76: mt7921s: Don't wait for the mailbox ACK on MT7902
 
 Returning the MT7902 to driver own over SDIO always fails while its
@@ -36,7 +36,7 @@ index 14e66f3f5..9e5aa3289 100644
  					 status & D2HRM3R_IS_DRIVER_OWN,
  					 2000, 1000000);
 
-base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88
 -- 
 2.47.3
 

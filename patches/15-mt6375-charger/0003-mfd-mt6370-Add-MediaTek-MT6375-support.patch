@@ -1,6 +1,6 @@
-From 3b28af46532b387b0f7947c32ce4d0eba276e4e1 Mon Sep 17 00:00:00 2001
+From 169285e1584425117c9e4d091777b9bb7e9c8850 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:39 +0000
+Date: Fri, 25 Dec 2026 17:33:44 +0000
 Subject: [PATCH] mfd: mt6370: Add MediaTek MT6375 support
 
 The MediaTek MT6375 is a sub-PMIC with a switching battery charger, a

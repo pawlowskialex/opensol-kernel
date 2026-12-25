@@ -1,6 +1,6 @@
-From a21d5f99b0042a8e058c2911fd0c30331075628f Mon Sep 17 00:00:00 2001
+From 3d2c776c79e9aad4679c2ece7bec2ab939820148 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:52 +0000
+Date: Fri, 25 Dec 2026 17:33:53 +0000
 Subject: [PATCH] soc: mediatek: mtk-mutex: Enable runtime PM
 
 The display mutex sits in the display power domain but never enables

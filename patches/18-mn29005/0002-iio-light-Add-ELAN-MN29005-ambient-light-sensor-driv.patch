@@ -1,6 +1,6 @@
-From 508434269d9287c670ffa716a7cf7772de4bcddb Mon Sep 17 00:00:00 2001
+From c4d14575fe7c02053282093a124b8dec071e4a7f Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:46 +0000
+Date: Fri, 25 Dec 2026 17:33:48 +0000
 Subject: [PATCH] iio: light: Add ELAN MN29005 ambient light sensor driver
 
 Add a driver for the ambient light sensor of the ELAN MN29005. The

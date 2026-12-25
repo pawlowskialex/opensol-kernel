@@ -1,6 +1,6 @@
-From 4cb185c1e42acb7691b0c11b9b1faca52c4ee619 Mon Sep 17 00:00:00 2001
+From 19d0339a01d1bf6f19585d8ac1e4d94e3d723258 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:35 +0000
+Date: Fri, 25 Dec 2026 17:33:41 +0000
 Subject: [PATCH] iio: accel: mc3230: Add MC3416 support
 
 The MC3416 is register compatible with the MC3230 for mode control and
@@ -20,10 +20,10 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  2 files changed, 90 insertions(+), 27 deletions(-)
 
 diff --git a/drivers/iio/accel/Kconfig b/drivers/iio/accel/Kconfig
-index 141ac9842..f5c017d4a 100644
+index c6fce69ac..152c5129d 100644
 --- a/drivers/iio/accel/Kconfig
 +++ b/drivers/iio/accel/Kconfig
-@@ -536,8 +536,8 @@ config MC3230
+@@ -540,8 +540,8 @@ config MC3230
  	tristate "mCube MC3230 Digital Accelerometer Driver"
  	depends on I2C
  	help

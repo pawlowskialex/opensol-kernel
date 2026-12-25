@@ -25,10 +25,10 @@ git rev-parse -q --verify "$base^{commit}" >/dev/null ||
 
 [ "${1:-}" = --generators ] || exit 0
 
-# The dc-1-pmos kernel carried to MAINLINE_TAG: source of some data tables.
+# The dc-1-pmos kernel carried to v7.4-rc2: source of some data tables.
 cd /work/linux
 echo ">> $PORT_BRANCH"
-git fetch -q --depth=1 "$PORT_URL" "+$PORT_BRANCH:fwd/$MAINLINE_TAG"
+git fetch -q --depth=1 "$PORT_URL" "+$PORT_BRANCH:fwd/v7.4-rc2"
 # These series are taken from their patches; the others are generated.
 wt=/work/wt/dts
 [ -d "$wt" ] || git worktree add -q --detach "$wt" "$MAINLINE_TAG"

@@ -1,6 +1,6 @@
-From 711697fc6e5fd158263da45005b0a260712aa58c Mon Sep 17 00:00:00 2001
+From b279286e953ea16d270cc829ee5046851433a615 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Thu, 17 Dec 2026 15:54:26 +0000
+Date: Fri, 25 Dec 2026 17:33:43 +0000
 Subject: [PATCH] ASoC: mediatek: mt8186: Prepare for SoC variants
 
 Other SoCs, such as MT6789, have this AFE with a few differences: the

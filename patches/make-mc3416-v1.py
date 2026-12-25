@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build series 08 (mCube MC3416 accelerometer) on top of v7.4-rc2.
+"""Build series 08 (mCube MC3416 accelerometer) on top of v7.4.
 
-Run inside a clean kernel worktree at v7.4-rc2 (cwd). Produces two commits:
+Run inside a clean kernel worktree at v7.4 (cwd). Produces two commits:
 
   1. dt-bindings: iio: accel: Add mCube MC3230 family
      (moves mc3230/mc3510c out of trivial-devices so boards can describe

@@ -2,7 +2,7 @@ Subject: [PATCH 0/6] arm64: dts: mediatek: Add the MT6789 display pipeline and t
 To: Matthias Brugger, AngeloGioacchino Del Regno (MediaTek); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT)
 Cc: devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: the MT6789 dtsi, power-domain, front-light and SMI/IOMMU DT patches, and every display binding (mmsys clocks, mmsys/mutex, MIPI-TX, drm/mediatek, NT36523 panel series)
 
 This describes the display of the Daylight DC-1 tablet (MT8781, an MT6789

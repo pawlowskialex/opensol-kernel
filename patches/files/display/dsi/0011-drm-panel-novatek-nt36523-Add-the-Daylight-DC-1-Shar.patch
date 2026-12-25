@@ -1,7 +1,7 @@
-From 9aaefbaefc329358f3f5d6fc7c801ddde710f380 Mon Sep 17 00:00:00 2001
+From 60c0a5e9f35a0a6a78e204a5fc950618fe191bb8 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:12:37 +0000
-Subject: [PATCH 3/3] drm/panel: novatek-nt36523: Add the Daylight DC-1 Sharp
+Subject: [PATCH 11/11] drm/panel: novatek-nt36523: Add the Daylight DC-1 Sharp
  panel
 
 The Daylight DC-1 tablet has a 1200x1600 Sharp panel with a Novatek

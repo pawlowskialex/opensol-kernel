@@ -1,4 +1,4 @@
-From 4423eb6f6a3aa02ea6558e37e3dd46992497bcc8 Mon Sep 17 00:00:00 2001
+From 443996b249ed991cb4707648b4159d9944cecb6d Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:11:00 +0000
 Subject: [PATCH] drm/mediatek: dsi: Add MT6789 support
@@ -23,10 +23,10 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 11 insertions(+)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
-index 0777bbecc..76775bbb4 100644
+index da72dd742..10126a403 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
 +++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
-@@ -1605,6 +1605,16 @@ static void mtk_dsi_remove(struct platform_device *pdev)
+@@ -1612,6 +1612,16 @@ static void mtk_dsi_remove(struct platform_device *pdev)
  	mipi_dsi_host_unregister(&dsi->host);
  }
  
@@ -43,7 +43,7 @@ index 0777bbecc..76775bbb4 100644
  static const struct mtk_dsi_driver_data mt8173_dsi_driver_data = {
  	.reg_cmdq_off = 0x200,
  	.reg_vm_cmd_off = 0x130,
-@@ -1646,6 +1656,7 @@ static const struct mtk_dsi_driver_data mt8188_dsi_driver_data = {
+@@ -1653,6 +1663,7 @@ static const struct mtk_dsi_driver_data mt8188_dsi_driver_data = {
  static const struct of_device_id mtk_dsi_of_match[] = {
  	{ .compatible = "mediatek,mt2701-dsi", .data = &mt2701_dsi_driver_data },
  	{ .compatible = "mediatek,mt8167-dsi", .data = &mt2701_dsi_driver_data },

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build series 18 (ELAN MN29005 ambient light sensor) on top of v7.4-rc2.
+"""Build series 18 (ELAN MN29005 ambient light sensor) on top of v7.4.
 
-Run inside a clean kernel worktree at v7.4-rc2 (cwd). Produces:
+Run inside a clean kernel worktree at v7.4 (cwd). Produces:
 
   1. dt-bindings: iio: light: Add ELAN MN29005
   2. iio: light: Add ELAN MN29005 ambient light sensor driver

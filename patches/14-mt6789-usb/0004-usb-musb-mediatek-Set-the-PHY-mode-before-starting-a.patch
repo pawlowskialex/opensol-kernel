@@ -1,6 +1,6 @@
-From 69b6e053fe695a1f68cae711605df413209043ae Mon Sep 17 00:00:00 2001
+From 77ea131203299b7c427a1ecec7f10b6570ca07f7 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:42 +0000
+Date: Fri, 25 Dec 2026 17:33:46 +0000
 Subject: [PATCH] usb: musb: mediatek: Set the PHY mode before starting a
  session
 

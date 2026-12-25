@@ -1,6 +1,6 @@
-From 909f5677d12661f14e641a9cbb6f932e68a8c08f Mon Sep 17 00:00:00 2001
+From 198182e9c349465cc2d7fd49e3b50d0a0f25b461 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:46:05 +0000
+Date: Fri, 25 Dec 2026 17:34:02 +0000
 Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Add the MT6375
  charger
 
@@ -26,7 +26,7 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 75 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
-index 91ed6e2fa..4e8463d8f 100644
+index 5d89d4f44..b73063c64 100644
 --- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
 @@ -12,6 +12,7 @@
@@ -54,7 +54,7 @@ index 91ed6e2fa..4e8463d8f 100644
  	chosen {
  		#address-cells = <2>;
  		#size-cells = <2>;
-@@ -473,6 +484,61 @@ &i2c5 {
+@@ -464,6 +475,61 @@ &i2c5 {
  	clock-frequency = <100000>;
  	status = "okay";
  
@@ -116,7 +116,7 @@ index 91ed6e2fa..4e8463d8f 100644
  	frontlight_white: backlight@3c {
  		compatible = "richtek,rt4539";
  		reg = <0x3c>;
-@@ -507,6 +573,7 @@ &i2c7 {
+@@ -498,6 +564,7 @@ &i2c7 {
  	fuel-gauge@55 {
  		compatible = "ti,bq78z100";
  		reg = <0x55>;
@@ -124,7 +124,7 @@ index 91ed6e2fa..4e8463d8f 100644
  	};
  };
  
-@@ -844,6 +911,14 @@ pins-cols {
+@@ -835,6 +902,14 @@ pins-cols {
  		};
  	};
  

@@ -1,6 +1,6 @@
-From d5dd14492d872ff23420a14a04f6f1b4f79c9a3d Mon Sep 17 00:00:00 2001
+From 75cc7307d16590c64cdf51abaf24cb628c93ee0f Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Thu, 17 Dec 2026 15:54:26 +0000
+Date: Fri, 25 Dec 2026 17:33:43 +0000
 Subject: [PATCH] ASoC: mediatek: mt8186: Take the audio clock gate parents
  from DT
 

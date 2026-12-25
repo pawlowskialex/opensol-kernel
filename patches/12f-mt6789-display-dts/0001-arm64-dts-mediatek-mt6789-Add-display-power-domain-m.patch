@@ -1,6 +1,6 @@
-From 786625f0f0bfb072c7ca4e45c781310d76a72ec4 Mon Sep 17 00:00:00 2001
+From f012b8e4a262fd915627983d4bbabca33e297208 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:46:03 +0000
+Date: Fri, 25 Dec 2026 17:34:01 +0000
 Subject: [PATCH] arm64: dts: mediatek: mt6789: Add display power domain, mmsys
  and DSI
 

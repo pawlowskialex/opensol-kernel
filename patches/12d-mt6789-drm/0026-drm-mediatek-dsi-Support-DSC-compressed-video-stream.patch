@@ -1,4 +1,4 @@
-From 07e5997873390197d74588e6c873b147d9f3f22f Mon Sep 17 00:00:00 2001
+From d0ad6003d9b01c1e30f9caae56a096d93fd8267c Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:09:43 +0000
 Subject: [PATCH] drm/mediatek: dsi: Support DSC-compressed video streams
@@ -87,7 +87,7 @@ index 679d413bf..41f268a62 100644
  int mtk_gamma_clk_enable(struct device *dev);
  void mtk_gamma_clk_disable(struct device *dev);
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
-index 8a6233a51..e770c9237 100644
+index 564cc46c0..f100e0e4b 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
 +++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
 @@ -18,6 +18,8 @@
@@ -115,7 +115,7 @@ index 8a6233a51..e770c9237 100644
  
  #define DSI_VSA_NL		0x20
  #define DSI_VBP_NL		0x24
-@@ -219,6 +222,7 @@ struct mtk_dsi {
+@@ -223,6 +226,7 @@ struct mtk_dsi {
  
  	unsigned long mode_flags;
  	enum mipi_dsi_pixel_format format;
@@ -123,7 +123,7 @@ index 8a6233a51..e770c9237 100644
  	unsigned int lanes;
  	struct videomode vm;
  	struct mtk_phy_timing phy_timing;
-@@ -397,36 +401,56 @@ static void mtk_dsi_rxtx_control(struct mtk_dsi *dsi)
+@@ -401,36 +405,56 @@ static void mtk_dsi_rxtx_control(struct mtk_dsi *dsi)
  	writel(regval, dsi->regs + DSI_TXRX_CTRL);
  }
  
@@ -197,7 +197,7 @@ index 8a6233a51..e770c9237 100644
  
  	if (config_vact) {
  		vact_nl = FIELD_PREP(VACT_NL, dsi->vm.vactive);
-@@ -456,7 +480,7 @@ static void mtk_dsi_config_vdo_timing_per_frame_lp(struct mtk_dsi *dsi)
+@@ -460,7 +484,7 @@ static void mtk_dsi_config_vdo_timing_per_frame_lp(struct mtk_dsi *dsi)
  		dsi_tmp_buf_bpp = 3;
  
  	da_hs_trail = dsi->phy_timing.da_hs_trail;
@@ -206,7 +206,7 @@ index 8a6233a51..e770c9237 100644
  
  	if (dsi->mode_flags & MIPI_DSI_MODE_VIDEO_SYNC_PULSE) {
  		horizontal_sync_active_byte =
-@@ -561,7 +585,7 @@ static void mtk_dsi_config_vdo_timing_per_line_lp(struct mtk_dsi *dsi)
+@@ -565,7 +589,7 @@ static void mtk_dsi_config_vdo_timing_per_line_lp(struct mtk_dsi *dsi)
  		horizontal_backporch_byte =
  			roundup(horizontal_backporch_byte, dsi->lanes) - 2;
  		horizontal_backporch_byte -=
@@ -215,7 +215,7 @@ index 8a6233a51..e770c9237 100644
  	}
  
  	writel(horizontal_sync_active_byte, dsi->regs + DSI_HSA_WC);
-@@ -578,10 +602,15 @@ static void mtk_dsi_config_vdo_timing(struct mtk_dsi *dsi)
+@@ -582,10 +606,15 @@ static void mtk_dsi_config_vdo_timing(struct mtk_dsi *dsi)
  	writel(vm->vfront_porch, dsi->regs + DSI_VFP_NL);
  	writel(vm->vactive, dsi->regs + DSI_VACT_NL);
  
@@ -233,7 +233,7 @@ index 8a6233a51..e770c9237 100644
  
  	if (dsi->driver_data->support_per_frame_lp)
  		mtk_dsi_config_vdo_timing_per_frame_lp(dsi);
-@@ -712,7 +741,7 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+@@ -716,7 +745,7 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
  	if (++dsi->refcount != 1)
  		return 0;
  
@@ -242,7 +242,7 @@ index 8a6233a51..e770c9237 100644
  	if (ret < 0) {
  		dev_err(dev, "Unknown MIPI DSI format %d\n", dsi->format);
  		return ret;
-@@ -906,7 +935,7 @@ mtk_dsi_bridge_mode_valid(struct drm_bridge *bridge,
+@@ -913,7 +942,7 @@ mtk_dsi_bridge_mode_valid(struct drm_bridge *bridge,
  	struct mtk_dsi *dsi = bridge_to_dsi(bridge);
  	int bpp;
  
@@ -251,7 +251,7 @@ index 8a6233a51..e770c9237 100644
  	if (bpp < 0)
  		return MODE_ERROR;
  
-@@ -982,6 +1011,13 @@ static int mtk_dsi_encoder_init(struct drm_device *drm, struct mtk_dsi *dsi)
+@@ -989,6 +1018,13 @@ static int mtk_dsi_encoder_init(struct drm_device *drm, struct mtk_dsi *dsi)
  	return ret;
  }
  
@@ -265,7 +265,7 @@ index 8a6233a51..e770c9237 100644
  unsigned int mtk_dsi_encoder_index(struct device *dev)
  {
  	struct mtk_dsi *dsi = dev_get_drvdata(dev);
-@@ -1017,6 +1053,75 @@ static const struct component_ops mtk_dsi_component_ops = {
+@@ -1024,6 +1060,75 @@ static const struct component_ops mtk_dsi_component_ops = {
  	.unbind = mtk_dsi_unbind,
  };
  
@@ -341,7 +341,7 @@ index 8a6233a51..e770c9237 100644
  static int mtk_dsi_host_attach(struct mipi_dsi_host *host,
  			       struct mipi_dsi_device *device)
  {
-@@ -1028,10 +1133,17 @@ static int mtk_dsi_host_attach(struct mipi_dsi_host *host,
+@@ -1035,10 +1140,17 @@ static int mtk_dsi_host_attach(struct mipi_dsi_host *host,
  	if (device->hs_rate > U32_MAX)
  		return -EINVAL;
  

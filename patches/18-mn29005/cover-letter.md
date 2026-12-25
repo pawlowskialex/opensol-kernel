@@ -2,7 +2,7 @@ Subject: [PATCH 0/4] iio: light: Add ELAN MN29005 ambient light sensor driver
 To: Jonathan Cameron (iio); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT); Matthias Brugger, AngeloGioacchino Del Regno (MediaTek, DT patch)
 Cc: David Lechner, Nuno Sá, Andy Shevchenko; linux-iio, devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: patches 1-3: nothing; DT patch 4: the MT6789 dtsi series and the MT6789 I2C controller nodes (DC-1 input series)
 
 The Daylight DC-1 tablet (MT8781, an MT6789 variant) has an MN29005

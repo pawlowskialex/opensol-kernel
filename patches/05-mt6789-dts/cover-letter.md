@@ -2,7 +2,7 @@ Subject: [PATCH 0/2] arm64: dts: mediatek: Add MT6789 and the Daylight DC-1
 To: Matthias Brugger, AngeloGioacchino Del Regno (MediaTek); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT)
 Cc: devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: the MT6789 bindings series (sent together), the MT6789 clock series (clock and reset headers) and the MT6789 pinctrl series (binding)
 
 This series adds an initial device tree for the MediaTek MT6789 (Helio

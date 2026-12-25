@@ -1,6 +1,6 @@
-From a44500f2fbf323f2642ef067ae4a5a79668650c8 Mon Sep 17 00:00:00 2001
+From 1cdcdfbe7931773d7763f87d0540e05a41cd09de Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:46:08 +0000
+Date: Fri, 25 Dec 2026 17:34:03 +0000
 Subject: [PATCH] arm64: dts: mediatek: mt6789: Add the video decoder
 
 Add the VDEC power domain, the vdecsys clock controller, the decoder's

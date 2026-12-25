@@ -1,6 +1,6 @@
-From 4a06333d43da1f05e0502a2e2d1f77d63efa1b88 Mon Sep 17 00:00:00 2001
+From 79e8f929de94e49055f98a7d0b1fa17d7a45458a Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:41 +0000
+Date: Fri, 25 Dec 2026 17:33:45 +0000
 Subject: [PATCH] power: supply: rt9471: Support use as a secondary charger
 
 The RT9471 can charge in parallel with a primary charger, which then

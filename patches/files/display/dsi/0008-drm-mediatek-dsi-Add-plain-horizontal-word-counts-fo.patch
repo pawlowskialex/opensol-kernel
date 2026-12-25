@@ -1,7 +1,7 @@
-From cfe0e20a7e519cedf783e456399490c963cae320 Mon Sep 17 00:00:00 2001
+From e95c3ccb23726ffc2ee0b6c774bed52f9930a529 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:10:51 +0000
-Subject: [PATCH 08/10] drm/mediatek: dsi: Add plain horizontal word counts for
+Subject: [PATCH 08/11] drm/mediatek: dsi: Add plain horizontal word counts for
  video mode
 
 In video mode without per-frame LP, mtk_dsi_config_vdo_timing_per_line_lp()
@@ -28,10 +28,10 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 37 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
-index e496dba32..177d648c1 100644
+index 6dccf1a82..7f90bb4fa 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
 +++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
-@@ -200,6 +200,7 @@ struct mtk_dsi_driver_data {
+@@ -205,6 +205,7 @@ struct mtk_dsi_driver_data {
  	bool cmdq_long_packet_ctl;
  	bool support_per_frame_lp;
  	bool dphy_timing_ns;
@@ -39,7 +39,7 @@ index e496dba32..177d648c1 100644
  };
  
  struct mtk_dsi {
-@@ -510,7 +511,8 @@ static void mtk_dsi_ps_control(struct mtk_dsi *dsi, bool config_vact)
+@@ -533,7 +534,8 @@ static void mtk_dsi_ps_control(struct mtk_dsi *dsi, bool config_vact)
  	if (config_vact) {
  		vact_nl = FIELD_PREP(VACT_NL, dsi->vm.vactive);
  		writel(vact_nl, dsi->regs + DSI_VACT_NL);
@@ -49,7 +49,7 @@ index e496dba32..177d648c1 100644
  	}
  	writel(ps_val, dsi->regs + DSI_PSCTRL);
  }
-@@ -648,6 +650,37 @@ static void mtk_dsi_config_vdo_timing_per_line_lp(struct mtk_dsi *dsi)
+@@ -671,6 +673,37 @@ static void mtk_dsi_config_vdo_timing_per_line_lp(struct mtk_dsi *dsi)
  	writel(horizontal_frontporch_byte, dsi->regs + DSI_HFP_WC);
  }
  
@@ -87,7 +87,7 @@ index e496dba32..177d648c1 100644
  static void mtk_dsi_config_vdo_timing(struct mtk_dsi *dsi)
  {
  	struct videomode *vm = &dsi->vm;
-@@ -667,7 +700,9 @@ static void mtk_dsi_config_vdo_timing(struct mtk_dsi *dsi)
+@@ -690,7 +723,9 @@ static void mtk_dsi_config_vdo_timing(struct mtk_dsi *dsi)
  			dsi->regs + DSI_SIZE_CON);
  	}
  

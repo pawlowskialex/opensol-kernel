@@ -6,7 +6,7 @@ arm64 is much faster: the container runs natively there and emulates nothing.
 
 ```sh
 scripts/opensol image                    # the container image (once)
-scripts/opensol workspace                # Linux v7.4-rc2 and U-Boot (once)
+scripts/opensol workspace                # Linux v7.4 and U-Boot (once)
 scripts/opensol series                   # patches/ -> branch opensol/v7.4
 scripts/opensol kernel opensol-test1     # kernel, devicetree, modules
 scripts/opensol release opensol-test1    # U-Boot, then out/opensol-dc1-opensol-test1.tar.gz

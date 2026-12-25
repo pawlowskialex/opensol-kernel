@@ -1,4 +1,4 @@
-From c3b35a0dc3ec7226a8c78f60843eee048a9dbd01 Mon Sep 17 00:00:00 2001
+From 2f6feea16cbc3eb1e409dbb79b945713820c2fe9 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Tue, 24 Nov 2026 12:10:00 +0000
 Subject: [PATCH] drm/mediatek: ovl: Stop a scanout left by the boot loader on
@@ -31,7 +31,7 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 22 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
-index a432b737e..8e69133ef 100644
+index 21633b2f5..23a3b45c3 100644
 --- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
 +++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
 @@ -157,6 +157,7 @@ struct mtk_disp_ovl_data {
@@ -70,7 +70,7 @@ index a432b737e..8e69133ef 100644
  }
  
  void mtk_ovl_clk_disable(struct device *dev)
-@@ -788,6 +807,7 @@ static const struct mtk_disp_ovl_data mt6789_ovl_driver_data = {
+@@ -790,6 +809,7 @@ static const struct mtk_disp_ovl_data mt6789_ovl_driver_data = {
  	.num_formats = ARRAY_SIZE(mt8173_formats),
  	.bypass_shadow = true,
  	.drain_layers_on_stop = true,
@@ -78,7 +78,7 @@ index a432b737e..8e69133ef 100644
  };
  
  static const struct mtk_disp_ovl_data mt6789_ovl_2l_driver_data = {
-@@ -803,6 +823,7 @@ static const struct mtk_disp_ovl_data mt6789_ovl_2l_driver_data = {
+@@ -805,6 +825,7 @@ static const struct mtk_disp_ovl_data mt6789_ovl_2l_driver_data = {
  	.num_formats = ARRAY_SIZE(mt8173_formats),
  	.bypass_shadow = true,
  	.drain_layers_on_stop = true,

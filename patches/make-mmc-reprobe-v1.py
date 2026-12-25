@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build series 22 (SDIO cards re-probed after a power cut in suspend) on v7.4-rc2.
+"""Build series 22 (SDIO cards re-probed after a power cut in suspend) on v7.4.
 
-Run inside a clean kernel worktree at v7.4-rc2 (cwd). Produces:
+Run inside a clean kernel worktree at v7.4 (cwd). Produces:
 
   1. mmc: sdio: Re-probe cards that can't resume after a power cut
   2. mmc: core: Re-probe the MediaTek MT7902 after a power cut

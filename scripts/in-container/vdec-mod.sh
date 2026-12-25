@@ -16,15 +16,16 @@
 #   insmod mtk-vcodec-decN.ko
 # Only the decoder module is rebuilt; mtk-vcodec-common/-dbgfs stay loaded.
 set -euo pipefail
+. /opensol/scripts/versions.env
 n=$1
 build=/work/build/${2:-opensol113}
 wt=/work/wt/vdecgen
 out=/work/mod/vc$n
 v=drivers/media/platform/mediatek/vcodec
 
-[ -d "$wt" ] || git -C /work/linux worktree add -q --detach "$wt" v7.4-rc2
+[ -d "$wt" ] || git -C /work/linux worktree add -q --detach "$wt" $MAINLINE_TAG
 cd "$wt"
-git checkout -q -f --detach v7.4-rc2
+git checkout -q -f --detach $MAINLINE_TAG
 git clean -qfd
 python3 /opensol/patches/make-vdec-v1.py >/dev/null
 # development only, for opensol93 (DT without the new regions, common module

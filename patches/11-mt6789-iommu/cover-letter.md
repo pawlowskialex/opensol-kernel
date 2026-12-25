@@ -2,7 +2,7 @@ Subject: [PATCH 0/7] iommu/mediatek, memory: mtk-smi: Add MT6789 support
 To: Yong Wu (MediaTek IOMMU/SMI); Joerg Roedel, Will Deacon, Robin Murphy (iommu); Krzysztof Kozlowski (memory); Rob Herring, Conor Dooley (DT); Matthias Brugger, AngeloGioacchino Del Regno (MediaTek)
 Cc: iommu, devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: patches 1-6: nothing; DT patch 7: the MT6789 clock, power-domain and dtsi series
 
 This series adds the MediaTek MT6789 (Helio G99) multimedia IOMMU and SMI,

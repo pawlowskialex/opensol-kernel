@@ -2,7 +2,7 @@ Subject: [PATCH 0/10] cpufreq/thermal: mediatek: Add MT6789 CPU frequency scalin
 To: Viresh Kumar, Rafael J. Wysocki (cpufreq); Daniel Lezcano, Zhang Rui, Lukasz Luba (thermal); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT); Matthias Brugger, AngeloGioacchino Del Regno (MediaTek)
 Cc: Hector Yuan; Balsam CHIHI; linux-pm, devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: patches 1-7: nothing; DT patches 8-9: the MT6789 dtsi series, and the GPU node (MT6789 GPU series) for the GPU cooling map
 
 This series adds CPU frequency scaling and LVTS thermal sensors for the

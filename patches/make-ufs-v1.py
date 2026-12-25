@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build series 25 (ufs-mediatek: no ADAPT attribute on pre-UniPro-1.8 hosts)
-on top of v7.4-rc2. Run inside a clean kernel worktree at v7.4-rc2 (cwd).
+on top of v7.4. Run inside a clean kernel worktree at v7.4 (cwd).
 
   1. scsi: ufs: host: mediatek: Don't set the ADAPT type on legacy hosts
 

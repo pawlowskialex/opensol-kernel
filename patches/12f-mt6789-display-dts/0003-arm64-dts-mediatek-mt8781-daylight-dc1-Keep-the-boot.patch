@@ -1,6 +1,6 @@
-From 29738558f14ebc2298de2c8fb79a5455a2b93a06 Mon Sep 17 00:00:00 2001
+From 95d68b2e7dbfed769b3a8d2e08786def2c757107 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:46:04 +0000
+Date: Fri, 25 Dec 2026 17:34:01 +0000
 Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Keep the boot
  display powered
 
@@ -14,7 +14,7 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 20 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
-index 25f74fac8..765c0481f 100644
+index 04a87363c..2ffe45901 100644
 --- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
 @@ -41,6 +41,26 @@ framebuffer@fe8c1000 {

@@ -1,4 +1,4 @@
-From 6c5e556964957f0660809d62a85b4f69238aa42a Mon Sep 17 00:00:00 2001
+From a19cbe76b3f8760e3ee9bacff2205255acd1228b Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:08:02 +0000
 Subject: [PATCH 02/11] drm/mediatek: dsi: Bound the busy wait in the interrupt
@@ -22,7 +22,7 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 16 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
-index 7e96f022b..a3a73ec14 100644
+index 274faad52..c7cc5c12a 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
 +++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
 @@ -157,6 +157,9 @@
@@ -35,7 +35,7 @@ index 7e96f022b..a3a73ec14 100644
  #define NS_TO_CYCLE(n, c)    ((n) / (c) + (((n) % (c)) ? 1 : 0))
  
  #define MTK_DSI_HOST_IS_READ(type) \
-@@ -638,6 +641,14 @@ static int mtk_dsi_wait_for_irq_done(struct mtk_dsi *dsi, u32 irq_flag,
+@@ -642,6 +645,14 @@ static int mtk_dsi_wait_for_irq_done(struct mtk_dsi *dsi, u32 irq_flag,
  	return -ETIMEDOUT;
  }
  
@@ -50,7 +50,7 @@ index 7e96f022b..a3a73ec14 100644
  static irqreturn_t mtk_dsi_irq(int irq, void *dev_id)
  {
  	struct mtk_dsi *dsi = dev_id;
-@@ -647,10 +658,11 @@ static irqreturn_t mtk_dsi_irq(int irq, void *dev_id)
+@@ -651,10 +662,11 @@ static irqreturn_t mtk_dsi_irq(int irq, void *dev_id)
  	status = readl(dsi->regs + DSI_INTSTA) & flag;
  
  	if (status) {

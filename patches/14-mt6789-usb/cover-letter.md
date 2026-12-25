@@ -2,7 +2,7 @@ Subject: [PATCH 0/10] usb: musb: mediatek: MT6789 support, OTG fixes and runtime
 To: Greg Kroah-Hartman, Bin Liu (MUSB); Chunfeng Yun, Min Guo (MediaTek USB/T-PHY); Vinod Koul, Neil Armstrong (phy); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT); Matthias Brugger, AngeloGioacchino Del Regno (MediaTek)
 Cc: linux-usb, linux-phy, devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: patches 1-8: nothing; DT patches 9-10: the MT6789 dtsi series and the MT6375 series (the role switch links to its USB-C connector)
 
 This enables the MUSB dual-role USB 2.0 port of the MediaTek MT6789 (Helio

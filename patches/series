@@ -116,7 +116,7 @@
 12d-mt6789-drm/0018-drm-mediatek-Add-MT6789-DSC-encoder-support.patch
 12d-mt6789-drm/0019-drm-mediatek-Add-MT6789-support.patch
 12d-mt6789-drm/0020-drm-mediatek-crtc-Ignore-frame-done-before-the-CRTC-.patch
-12d-mt6789-drm/0021-drm-mediatek-dsi-Don-t-treat-an-interrupted-wait-as-.patch
+12d-mt6789-drm/0021-drm-mediatek-dsi-Return-an-error-code-from-the-inter.patch
 12d-mt6789-drm/0022-drm-mediatek-dsi-Bound-the-busy-wait-in-the-interrup.patch
 12d-mt6789-drm/0023-drm-mediatek-dsi-Don-t-touch-the-hardware-when-power.patch
 12d-mt6789-drm/0024-drm-mediatek-dsi-Start-in-command-mode-after-the-eng.patch
@@ -185,3 +185,4 @@
 28-dc1-mono-panel/0001-drm-connector-Let-panels-report-that-they-are-monoch.patch
 28-dc1-mono-panel/0002-drm-panel-novatek-nt36523-Mark-the-DC-1-panel-as-mon.patch
 28-dc1-mono-panel/0003-drm-mediatek-Convert-to-grey-for-monochrome-panels.patch
+29-rt9471-reset/0001-power-supply-rt9471-Wait-after-the-register-reset.patch

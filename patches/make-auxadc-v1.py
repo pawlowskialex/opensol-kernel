@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build series 24 (MT6358 AUXADC battery-voltage fixes) on top of v7.4-rc2.
+"""Build series 24 (MT6358 AUXADC battery-voltage fixes) on top of v7.4.
 
-Run inside a clean kernel worktree at v7.4-rc2 (cwd). Produces two commits,
+Run inside a clean kernel worktree at v7.4 (cwd). Produces two commits,
 both fixes for mainline's mt6359-auxadc (found on the DC-1's MT6366, an
 MT6358 variant, 2026-11-14; docs/power.md "PMIC AUXADC"):
 

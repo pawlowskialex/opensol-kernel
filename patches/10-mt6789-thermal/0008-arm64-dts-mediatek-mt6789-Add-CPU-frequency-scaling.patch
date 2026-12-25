@@ -1,6 +1,6 @@
-From 03a0ff6e9d5b1073f1f4c0a8695fc413e6bf036c Mon Sep 17 00:00:00 2001
+From 4fb27830ce64a105f5b5c06e46c2d1b2eb46c11c Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Thu, 17 Dec 2026 16:01:48 +0000
+Date: Fri, 25 Dec 2026 17:34:02 +0000
 Subject: [PATCH] arm64: dts: mediatek: mt6789: Add CPU frequency scaling
 
 Add the CPUFREQ HW engine with its two performance domains (CPU0-5 and

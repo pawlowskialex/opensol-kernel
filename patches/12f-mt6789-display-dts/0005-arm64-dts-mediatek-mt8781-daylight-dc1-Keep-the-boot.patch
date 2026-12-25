@@ -1,6 +1,6 @@
-From 851af7c86481b7e9185a6295e15c601b0ddde286 Mon Sep 17 00:00:00 2001
+From 4dddcd007998a4e2deda108457af3d64ac3483d4 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:46:04 +0000
+Date: Fri, 25 Dec 2026 17:34:01 +0000
 Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Keep the boot
  splash mapped
 
@@ -15,7 +15,7 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 21 insertions(+), 1 deletion(-)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
-index 765c0481f..4fc4d040e 100644
+index 2ffe45901..bc83b341f 100644
 --- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
 @@ -182,8 +182,20 @@ dfdmcu_mem: dfdmcu-dump@fe000000 {
@@ -40,7 +40,7 @@ index 765c0481f..4fc4d040e 100644
  			no-map;
  		};
  
-@@ -473,6 +485,14 @@ &mmc1 {
+@@ -464,6 +476,14 @@ &mmc1 {
  	status = "okay";
  };
  

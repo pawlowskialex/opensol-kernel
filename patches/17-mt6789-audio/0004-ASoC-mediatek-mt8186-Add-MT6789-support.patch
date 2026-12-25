@@ -1,6 +1,6 @@
-From 205ded6fb13a285b05aceb93afcc6723c6062d00 Mon Sep 17 00:00:00 2001
+From 0118547a1b58ec4dc4ce714869118be2871d778a Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Thu, 17 Dec 2026 15:54:26 +0000
+Date: Fri, 25 Dec 2026 17:33:43 +0000
 Subject: [PATCH] ASoC: mediatek: mt8186: Add MT6789 support
 
 The MT6789 AFE has the register layout, interrupts and memory

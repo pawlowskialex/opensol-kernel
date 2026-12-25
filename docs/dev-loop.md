@@ -19,7 +19,7 @@ subsystem matching the stock-release baseline (`device-data/baseline-r78.txt`).
   - Volume `opensol-work` is mounted at `/work`; the repo at `/opensol`
     (read-only).
 - **Kernel repo `/work/linux`:**
-  - `mainline` (v7.4-rc2) and `community` (the pinned jagar tree).
+  - `MAINLINE_TAG` (v7.4, `scripts/versions.env`) and `community` (the pinned jagar tree).
   - `fwd/v7.4-rc2`: the community tree carried to v7.4-rc2. This is the
     **source material** for new series; read files with
     `git show fwd/v7.4-rc2:<path>`.

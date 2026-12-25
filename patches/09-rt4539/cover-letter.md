@@ -2,7 +2,7 @@ Subject: [PATCH 0/4] backlight: Add Richtek RT4539 driver
 To: Lee Jones, Daniel Thompson, Jingoo Han (backlight); Pavel Machek (leds binding); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT); Matthias Brugger, AngeloGioacchino Del Regno (MediaTek, DT patch)
 Cc: Helge Deller; dri-devel, linux-leds, linux-fbdev, devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: patches 1-3: nothing; DT patch 4: the MT6789 dtsi series and the MT6789 I2C controller nodes (Daylight DC-1 input series)
 
 The Richtek RT4539 is an I2C-controlled boost LED driver with six sinks.

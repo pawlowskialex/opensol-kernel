@@ -1,6 +1,6 @@
-From 94a33b224b882512c643ae7d82ad9224e9de254d Mon Sep 17 00:00:00 2001
+From c9c50dc547a82d899380c025fc796cab90f6a341 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Thu, 17 Dec 2026 16:01:22 +0000
+Date: Fri, 25 Dec 2026 17:33:42 +0000
 Subject: [PATCH] dt-bindings: cpufreq: mediatek-hw: Add MT6789
 
 The MT6789 CPUFREQ HW engine has the generic register layout except for
@@ -28,7 +28,7 @@ index d0aecde2b..3cecfdbc5 100644
    reg:
      minItems: 1
 
-base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88
 -- 
 2.47.3
 

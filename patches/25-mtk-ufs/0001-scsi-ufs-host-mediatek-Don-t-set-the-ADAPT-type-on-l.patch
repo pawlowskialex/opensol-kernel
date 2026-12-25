@@ -1,6 +1,6 @@
-From a53db984c0fca8df492d90b73c81473675a33efb Mon Sep 17 00:00:00 2001
+From c363fa3ffe70719af12f22b5824efeada975084c Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:47 +0000
+Date: Fri, 25 Dec 2026 17:33:49 +0000
 Subject: [PATCH] scsi: ufs: host: mediatek: Don't set the ADAPT type on legacy
  hosts
 
@@ -24,10 +24,10 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 11 insertions(+), 14 deletions(-)
 
 diff --git a/drivers/ufs/host/ufs-mediatek.c b/drivers/ufs/host/ufs-mediatek.c
-index 7691349c5..ca4d7c475 100644
+index 1a25fa081..aa0477631 100644
 --- a/drivers/ufs/host/ufs-mediatek.c
 +++ b/drivers/ufs/host/ufs-mediatek.c
-@@ -1468,22 +1468,19 @@ static int ufs_mtk_pre_pwr_change(struct ufs_hba *hba,
+@@ -1486,22 +1486,19 @@ static int ufs_mtk_pre_pwr_change(struct ufs_hba *hba,
  		return ret;
  	}
  
@@ -62,7 +62,7 @@ index 7691349c5..ca4d7c475 100644
  	return ret;
  }
 
-base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88
 -- 
 2.47.3
 

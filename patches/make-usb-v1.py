@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build series 14 (MediaTek MT6789 USB) on top of v7.4-rc2.
+"""Build series 14 (MediaTek MT6789 USB) on top of v7.4.
 
-Run inside a clean kernel worktree at v7.4-rc2 (cwd). Produces:
+Run inside a clean kernel worktree at v7.4 (cwd). Produces:
 
   1. dt-bindings: usb: mediatek,musb: Add MT6789 and a graph port
   2. dt-bindings: phy: mediatek,tphy: Add MT6789 and forced VBUS-valid

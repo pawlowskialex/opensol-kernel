@@ -1,6 +1,6 @@
-From 7082362b56aaa4c6e3e505a8e44c80b44cd5e2cd Mon Sep 17 00:00:00 2001
+From 606e8d7aaf0ecf48d353918a1eeec3a1d53283cd Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:52 +0000
+Date: Fri, 25 Dec 2026 17:33:52 +0000
 Subject: [PATCH] drm/mediatek: dsi: Hold a runtime PM reference while the host
  is used
 
@@ -21,7 +21,7 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 40 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
-index 76775bbb4..d22065c67 100644
+index 10126a403..6cf3ce156 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
 +++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
 @@ -12,6 +12,7 @@
@@ -32,7 +32,7 @@ index 76775bbb4..d22065c67 100644
  #include <linux/reset.h>
  #include <linux/units.h>
  
-@@ -889,10 +890,16 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+@@ -893,10 +894,16 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
  		dsi->data_rate = DIV_ROUND_UP_ULL(dsi->vm.pixelclock * bit_per_pixel,
  						  dsi->lanes);
  
@@ -50,7 +50,7 @@ index 76775bbb4..d22065c67 100644
  	}
  
  	phy_power_on(dsi->phy);
-@@ -936,6 +943,8 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+@@ -940,6 +947,8 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
  	clk_disable_unprepare(dsi->engine_clk);
  err_phy_power_off:
  	phy_power_off(dsi->phy);
@@ -59,7 +59,7 @@ index 76775bbb4..d22065c67 100644
  err_refcount:
  	dsi->refcount--;
  	return ret;
-@@ -971,6 +980,7 @@ static void mtk_dsi_poweroff(struct mtk_dsi *dsi)
+@@ -975,6 +984,7 @@ static void mtk_dsi_poweroff(struct mtk_dsi *dsi)
  	clk_disable_unprepare(dsi->digital_clk);
  
  	phy_power_off(dsi->phy);
@@ -67,7 +67,7 @@ index 76775bbb4..d22065c67 100644
  
  	dsi->lanes_ready = false;
  }
-@@ -1172,8 +1182,10 @@ static void mtk_dsi_stop_boot_video(struct mtk_dsi *dsi)
+@@ -1179,8 +1189,10 @@ static void mtk_dsi_stop_boot_video(struct mtk_dsi *dsi)
  
  	if (!dsi->driver_data->has_frame_done_int)
  		return;
@@ -79,7 +79,7 @@ index 76775bbb4..d22065c67 100644
  	if (clk_prepare_enable(dsi->digital_clk))
  		goto out_engine_clk;
  
-@@ -1209,6 +1221,8 @@ static void mtk_dsi_stop_boot_video(struct mtk_dsi *dsi)
+@@ -1216,6 +1228,8 @@ static void mtk_dsi_stop_boot_video(struct mtk_dsi *dsi)
  	clk_disable_unprepare(dsi->digital_clk);
  out_engine_clk:
  	clk_disable_unprepare(dsi->engine_clk);
@@ -88,7 +88,7 @@ index 76775bbb4..d22065c67 100644
  }
  
  static int mtk_dsi_bind(struct device *dev, struct device *master, void *data)
-@@ -1454,10 +1468,9 @@ static ssize_t mtk_dsi_host_send_cmd(struct mtk_dsi *dsi,
+@@ -1461,10 +1475,9 @@ static ssize_t mtk_dsi_host_send_cmd(struct mtk_dsi *dsi,
  	return mtk_dsi_wait_for_irq_done(dsi, flag, 2000);
  }
  
@@ -101,7 +101,7 @@ index 76775bbb4..d22065c67 100644
  	struct drm_device *drm = dsi->bridge.dev;
  	ssize_t recv_cnt;
  	u8 read_data[16];
-@@ -1525,6 +1538,24 @@ static ssize_t mtk_dsi_host_transfer(struct mipi_dsi_host *host,
+@@ -1532,6 +1545,24 @@ static ssize_t mtk_dsi_host_transfer(struct mipi_dsi_host *host,
  	return ret < 0 ? ret : recv_cnt;
  }
  
@@ -126,7 +126,7 @@ index 76775bbb4..d22065c67 100644
  static const struct mipi_dsi_host_ops mtk_dsi_ops = {
  	.attach = mtk_dsi_host_attach,
  	.detach = mtk_dsi_host_detach,
-@@ -1580,6 +1611,10 @@ static int mtk_dsi_probe(struct platform_device *pdev)
+@@ -1587,6 +1618,10 @@ static int mtk_dsi_probe(struct platform_device *pdev)
  
  	platform_set_drvdata(pdev, dsi);
  

@@ -2,7 +2,7 @@ Subject: [PATCH 0/2] phy: mediatek: mipi-dsi: Add MT6789 support
 To: Vinod Koul, Neil Armstrong (phy); Chunfeng Yun, Chun-Kuang Hu, Philipp Zabel (MediaTek PHY/DSI); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT)
 Cc: Matthias Brugger, AngeloGioacchino Del Regno; linux-phy, dri-devel, devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: nothing
 
 This adds the MT6789 (Helio G99) MIPI D-PHY transmitter, used by the DSI

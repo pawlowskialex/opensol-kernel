@@ -1,6 +1,6 @@
-From 14acd4b35dfdb95fc29d4fb83807c5eea6fa94af Mon Sep 17 00:00:00 2001
+From 22174b555fcdb0b97c667579e8b23c415c56406f Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:46:02 +0000
+Date: Fri, 25 Dec 2026 17:34:00 +0000
 Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Supply the GPU
  power domains
 
@@ -13,10 +13,10 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 8 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
-index 7af76550f..e91de3935 100644
+index 6fd0d42c3..af9205307 100644
 --- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
-@@ -230,6 +230,14 @@ MATRIX_KEY(0, 1, KEY_PROG1)
+@@ -221,6 +221,14 @@ MATRIX_KEY(0, 1, KEY_PROG1)
  	status = "okay";
  };
  

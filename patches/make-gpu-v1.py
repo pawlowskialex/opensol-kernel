@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build the kernel half of the MT6789 GPU series (13) on top of v7.4-rc2.
+"""Build the kernel half of the MT6789 GPU series (13) on top of v7.4.
 
-Run inside a clean kernel worktree at v7.4-rc2 (cwd). Produces five commits:
+Run inside a clean kernel worktree at v7.4 (cwd). Produces five commits:
 
   1. clk: mediatek: mux: Keep the parent chosen during a rate change
   2. dt-bindings: gpu: mali-bifrost: Add MT6789

@@ -2,7 +2,7 @@ Subject: [PATCH 0/5] drm/mediatek: Let the display power domain turn off when bl
 To: Chun-Kuang Hu, Philipp Zabel (drm/mediatek, mtk-mutex); Matthias Brugger, AngeloGioacchino Del Regno (MediaTek SoC)
 Cc: David Airlie, Simona Vetter; dri-devel, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: nothing to build; tested on top of the MT6789 display series
 
 On the Daylight DC-1 tablet (MT8781, an MT6789 variant) the display power

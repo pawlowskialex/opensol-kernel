@@ -1,6 +1,6 @@
 # 27: mtk-pmic-keys: long-press reset bits of MT6357/MT6358/MT6359
 
-Generator: `patches/make-pmic-keys-v1.py` (on v7.4-rc2). One patch:
+Generator: `patches/make-pmic-keys-v1.py` (on v7.4). One patch:
 
 1. Input: mtk-pmic-keys - Fix the long-press reset bits of MT6357/8/9
    (`Fixes:` 994673dc6657, 297770ec5c93, bc25e6bf032e, all verified on

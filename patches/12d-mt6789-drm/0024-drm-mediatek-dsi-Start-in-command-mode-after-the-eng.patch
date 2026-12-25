@@ -1,4 +1,4 @@
-From 442b3c0eb730ddbb92c04ae09e60c49a8d57c851 Mon Sep 17 00:00:00 2001
+From 125fad5f98b54b43d6e70f2bf20a5dd6eab4faac Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:08:17 +0000
 Subject: [PATCH] drm/mediatek: dsi: Start in command mode after the engine
@@ -23,10 +23,10 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 8 insertions(+)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
-index 62b06a389..2b3d9e0be 100644
+index 04877bb6a..7cf26fda5 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
 +++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
-@@ -748,6 +748,14 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+@@ -752,6 +752,14 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
  		       dsi->regs + dsi->driver_data->reg_shadow_dbg_off);
  
  	mtk_dsi_reset_engine(dsi);

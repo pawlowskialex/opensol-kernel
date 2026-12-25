@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build series 07 (DC-1 input devices) on top of v7.4-rc2.
+"""Build series 07 (DC-1 input devices) on top of v7.4.
 
-Run inside a clean kernel worktree at v7.4-rc2 (cwd). Produces:
+Run inside a clean kernel worktree at v7.4 (cwd). Produces:
 
   1. dt-bindings: input: touchscreen: trivial-touch: Add ILI2910
   2. Input: ilitek_ts_i2c - Add ILI2910 compatible

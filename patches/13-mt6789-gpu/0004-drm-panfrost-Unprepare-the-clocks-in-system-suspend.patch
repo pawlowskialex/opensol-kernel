@@ -1,6 +1,6 @@
-From 07e6a2d46db33e651c92337aa0f81a4a99583297 Mon Sep 17 00:00:00 2001
+From 210c3b590411b85ea2e34e63ab74ba1f4fd98165 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:36 +0000
+Date: Fri, 25 Dec 2026 17:33:42 +0000
 Subject: [PATCH] drm/panfrost: Unprepare the clocks in system suspend
 
 panfrost prepares its clocks at probe and keeps them prepared until it

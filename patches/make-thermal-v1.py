@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build series 10 (MT6789 CPU frequency scaling and LVTS thermal) on v7.4-rc2.
+"""Build series 10 (MT6789 CPU frequency scaling and LVTS thermal) on v7.4.
 
-Run inside a clean kernel worktree at v7.4-rc2 (cwd). Produces:
+Run inside a clean kernel worktree at v7.4 (cwd). Produces:
 
   1. dt-bindings: cpufreq: mediatek-hw: Add MT6789
   2. cpufreq: mediatek-hw: Add MT6789 support

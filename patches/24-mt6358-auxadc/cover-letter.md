@@ -2,7 +2,7 @@ Subject: [PATCH 0/2] iio: adc: mt6359: Fix two MT6358 AUXADC readings
 To: Jonathan Cameron (iio)
 Cc: AngeloGioacchino Del Regno, Matthias Brugger; David Lechner, Nuno Sá, Andy Shevchenko; linux-iio, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: nothing
 
 Two fixes for mt6359-auxadc, found on the MT6366 (an MT6358 variant) of

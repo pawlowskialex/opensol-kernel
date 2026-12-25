@@ -1,6 +1,6 @@
-From 8475f532d48f95a4d154dfcdabc63d72e1ee25e0 Mon Sep 17 00:00:00 2001
+From 45951e95979567a03b210b92cedebc9793928c77 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:34 +0000
+Date: Fri, 25 Dec 2026 17:33:40 +0000
 Subject: [PATCH] dt-bindings: input: touchscreen: trivial-touch: Add ILI2910
 
 Add the Ilitek ILI2910, a 10-point capacitive touch controller that
@@ -24,7 +24,7 @@ index 6316a8d32..4214ab968 100644
        - maxim,max11801
        # Microchip AR1020 and AR1021 touchscreen interface (I2C)
 
-base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88
 -- 
 2.47.3
 

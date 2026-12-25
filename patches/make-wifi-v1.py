@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build series 20 (MT7902 over SDIO, mt76) on top of v7.4-rc2.
+"""Build series 20 (MT7902 over SDIO, mt76) on top of v7.4.
 
-Run inside a clean kernel worktree at v7.4-rc2 (cwd). Produces:
+Run inside a clean kernel worktree at v7.4 (cwd). Produces:
 
   1. wifi: mt76: mt7921s: Don't wait for the mailbox ACK on MT7902
   2. wifi: mt76: mt7921: Enable power saving on the MT7902 over SDIO

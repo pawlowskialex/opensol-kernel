@@ -1,6 +1,6 @@
-From 235cef138c2f9b5052fa88a8f2def6f2cd3be547 Mon Sep 17 00:00:00 2001
+From cb7b2ee3a447aefd0578a8f95b848c5651d2aa6c Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Thu, 17 Dec 2026 16:01:22 +0000
+Date: Fri, 25 Dec 2026 17:33:43 +0000
 Subject: [PATCH] thermal/drivers/mediatek/lvts: Wait for each configuration
  command
 

@@ -1,6 +1,6 @@
-From 6515d6cacf4eee88b68a7f5e56f25d65166db3a6 Mon Sep 17 00:00:00 2001
+From c9917dbbc6b4405dd3f7a793a791723032727e0d Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:46:02 +0000
+Date: Fri, 25 Dec 2026 17:34:00 +0000
 Subject: [PATCH] arm64: dts: mediatek: mt6789: Add GPU
 
 Add the Mali-G57 MC2 GPU, its clock controller and its operating points.

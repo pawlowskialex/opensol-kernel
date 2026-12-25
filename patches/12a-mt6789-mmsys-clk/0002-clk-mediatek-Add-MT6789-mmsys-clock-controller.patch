@@ -1,6 +1,6 @@
-From 608cfc6ffea67184422b80a5539ee64d4dcf3ea9 Mon Sep 17 00:00:00 2001
+From 84670c64235b70988c36c29ba9c9a3f6805aa465 Mon Sep 17 00:00:00 2001
 From: Arseniy Velikanov <me@adomerle.pw>
-Date: Wed, 25 Nov 2026 00:45:49 +0000
+Date: Fri, 25 Dec 2026 17:33:50 +0000
 Subject: [PATCH] clk: mediatek: Add MT6789 mmsys clock controller
 
 Add the display (mmsys) clock gates of MT6789. The mmsys driver

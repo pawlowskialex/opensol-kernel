@@ -1,4 +1,4 @@
-From 815baeb2292639dffebc2df663f8b5e2e62b5dad Mon Sep 17 00:00:00 2001
+From 8296c418f11781447d5d461207514e1875188fd3 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 18:34:33 +0000
 Subject: [PATCH] drm/mediatek: crtc: Ignore frame-done before the CRTC has a
@@ -34,10 +34,10 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 12 insertions(+)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_crtc.c b/drivers/gpu/drm/mediatek/mtk_crtc.c
-index 2415f4bf3..5a8781d89 100644
+index 25556184f..1d229f36a 100644
 --- a/drivers/gpu/drm/mediatek/mtk_crtc.c
 +++ b/drivers/gpu/drm/mediatek/mtk_crtc.c
-@@ -649,6 +649,18 @@ static void mtk_crtc_ddp_irq(void *data)
+@@ -654,6 +654,18 @@ static void mtk_crtc_ddp_irq(void *data)
  
  #if IS_REACHABLE(CONFIG_MTK_CMDQ)
  	struct drm_device *dev = mtk_crtc->base.dev;

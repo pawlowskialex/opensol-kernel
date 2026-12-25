@@ -1,4 +1,4 @@
-From 35e3716c94e0273f97c3f5bff65a0b7ce3cbbc58 Mon Sep 17 00:00:00 2001
+From 5e27befea96452c2052b34a6267678207595bd9a Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:15:10 +0000
 Subject: [PATCH] soc: mediatek: mmsys: Add MT6789 display routing

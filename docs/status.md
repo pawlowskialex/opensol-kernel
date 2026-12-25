@@ -1,6 +1,6 @@
 # Status
 
-As of December 2026, kernel opensol121 (v7.4-rc2). What works is in the
+As of December 2026, kernel opensol122 (v7.4). What works is in the
 [README](../README.md); every component is in [hardware.md](hardware.md).
 
 ## Known problems
@@ -8,10 +8,8 @@ As of December 2026, kernel opensol121 (v7.4-rc2). What works is in the
 - **USB-C power:** once, the port ended up repeating PD hard resets and stayed
   that way across a restart. Unbinding and rebinding the `mt6375-tcpc` driver
   fixed it. The cause is unknown.
-- **Second charger:** in about one start in four (12 of 52) it doesn't answer
-  on I²C while its driver sets it up. It then stays off, and the first charger
-  works alone, so charging is slower. To start it by hand:
-  `echo 7-0053 | sudo tee /sys/bus/i2c/drivers/rt9471/bind`.
+- **Battery gauge:** now and then a single reading times out, which can delay a
+  battery query by two seconds. The next reading works.
 - **Charging without a temperature reading:** charging stops outside 0–50 °C,
   but if the battery gauge can't be read at all, charging continues.
 - **Night light:** the picture is converted to grey before the desktop's night

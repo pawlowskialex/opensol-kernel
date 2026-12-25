@@ -1,6 +1,6 @@
-From f15b131ab3ecab9793910f4d3a66f1e8dc103d0d Mon Sep 17 00:00:00 2001
+From a27c2dfc0542e5a9e98d96a6cba9665c635030d1 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:45 +0000
+Date: Fri, 25 Dec 2026 17:33:47 +0000
 Subject: [PATCH] media: mediatek: vcodec: Add the MT6789 VP8 decoder
 
 MT6789's decoder has the VP8 blocks MT8173's has: a VP8 block with the

@@ -1,4 +1,4 @@
-From 11560c899141ec1f2b5d626be01ef0b9659299e6 Mon Sep 17 00:00:00 2001
+From efdaac4b33b5094bca25d2d265801403f4b2b512 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Fri, 13 Nov 2026 02:12:37 +0000
 Subject: [PATCH] drm/panel: novatek-nt36523: Add the Daylight DC-1 Sharp panel

@@ -2,7 +2,7 @@ Subject: [PATCH 0/12] media: mediatek: vcodec: Add the firmware-less MT6789 vide
 To: Tiffany Lin, Andrew-CT Chen, Yunfei Dong (mtk-vcodec); Mauro Carvalho Chehab (media); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT); Matthias Brugger, AngeloGioacchino Del Regno (MediaTek)
 Cc: linux-media, devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: kernel patches: nothing; DT patch 12: the MT6789 clock, power-domain, SMI/IOMMU and display DT
 
 The video decoder of the MediaTek MT6789 (Helio G99) is the single-core

@@ -2,7 +2,7 @@ Subject: [PATCH 0/13] dt-bindings: Add MediaTek MT6789 and the Daylight DC-1
 To: Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT); Matthias Brugger, AngeloGioacchino Del Regno (MediaTek)
 Cc: subsystem maintainers of the touched schemas (serial, watchdog, i2c, nvmem, mmc, pwrap, ufs, phy, timer); devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: nothing; the users are the MT6789 dtsi and DC-1 dts in the "arm64: dts: mediatek: Add MT6789 and the Daylight DC-1" series, which should go together with this one
 
 This series adds the device tree bindings needed to boot the MediaTek

@@ -1,6 +1,6 @@
-From f7b589f2ff6376376634e1486b0537da515bd0a9 Mon Sep 17 00:00:00 2001
+From d75565232de26bba2cbd808a221abc6bd7f3f673 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Thu, 17 Dec 2026 15:54:26 +0000
+Date: Fri, 25 Dec 2026 17:33:43 +0000
 Subject: [PATCH] ASoC: mediatek: mt8186: Allow the DL1 right channel on the
  ADDA left output
 

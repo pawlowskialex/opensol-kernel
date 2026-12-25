@@ -2,7 +2,7 @@ Subject: [PATCH 0/3] mmc: sdio: Re-probe cards that lose power in suspend
 To: Ulf Hansson (mmc); Matthias Brugger, AngeloGioacchino Del Regno (MediaTek, DT patch); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT)
 Cc: linux-mmc, devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: patches 1-2: nothing; DT patch 3: the MT6789 dtsi and DC-1 DT series
 
 The MT7902 SDIO Wi-Fi/Bluetooth chip of the Daylight DC-1 tablet (MT8781,

@@ -1,6 +1,6 @@
-From 6b120d53fcec8b4cbcbc07fab24bdbf13d23594c Mon Sep 17 00:00:00 2001
+From 1146d1dc1d2333c4bdda5acad23d86f892095814 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Thu, 17 Dec 2026 15:54:53 +0000
+Date: Fri, 25 Dec 2026 17:34:02 +0000
 Subject: [PATCH] arm64: dts: mediatek: mt6789: Add the audio front end
 
 Add the audio front end (AFE), in the AUDIO power domain. It is the

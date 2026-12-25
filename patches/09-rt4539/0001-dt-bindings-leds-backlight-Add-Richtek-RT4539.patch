@@ -1,6 +1,6 @@
-From 36e8b6559f45e3a3571175b75993d67ba73519e1 Mon Sep 17 00:00:00 2001
+From b4927c6a97b301530b35ae06b2daf13cd35bef46 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:35 +0000
+Date: Fri, 25 Dec 2026 17:33:41 +0000
 Subject: [PATCH] dt-bindings: leds: backlight: Add Richtek RT4539
 
 The RT4539 is a boost converter with six current sinks for white LED
@@ -92,7 +92,7 @@ index 000000000..70792378e
 +        };
 +    };
 
-base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88
 -- 
 2.47.3
 

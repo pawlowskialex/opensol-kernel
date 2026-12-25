@@ -1,6 +1,6 @@
-From 717d0725275204a00c64fdd386806bf90adf41a6 Mon Sep 17 00:00:00 2001
+From 864c25e085fbd8c8e45b9aa2af963cb4b9fffceb Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Thu, 17 Dec 2026 15:54:26 +0000
+Date: Fri, 25 Dec 2026 17:33:43 +0000
 Subject: [PATCH] ASoC: mediatek: mt8186-mt6366: Add MT6789 sound card
 
 MT6789 boards with the MT6366 codec use the AFE DAIs and the codec link

@@ -2,7 +2,7 @@ Subject: [PATCH 0/6] arm64: mediatek: Daylight DC-1 touchscreen, pen, lid switch
 To: Dmitry Torokhov (input); Jiri Kosina, Benjamin Tissoires (HID); Matthias Brugger, AngeloGioacchino Del Regno (MediaTek); Rob Herring, Krzysztof Kozlowski, Conor Dooley (DT)
 Cc: linux-input, devicetree, linux-mediatek, linux-arm-kernel, linux-kernel lists
 (re-run scripts/get_maintainer.pl on the final patches before sending)
-Base: v7.4-rc2 (rebase onto the subsystem's current -next before sending)
+Base: v7.4 (rebase onto the subsystem's current -next before sending)
 Depends on: patches 1-3: nothing; DT patches 4-6: the MT6789 bindings (I2C), clock and dtsi series; patch 5's accelerometer node uses the binding from the "iio: accel: mc3230: Add MC3416 support" series
 
 This series enables the input devices of the Daylight DC-1 tablet (MT8781,

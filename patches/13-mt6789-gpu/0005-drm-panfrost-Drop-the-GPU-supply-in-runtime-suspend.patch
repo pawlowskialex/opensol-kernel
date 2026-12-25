@@ -1,6 +1,6 @@
-From 9122c3779c6c694488dfdda1c79ea2daa6497cf1 Mon Sep 17 00:00:00 2001
+From 569e5bfcc7e03d49ef8940ec1a9fa7b49179329e Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:37 +0000
+Date: Fri, 25 Dec 2026 17:33:42 +0000
 Subject: [PATCH] drm/panfrost: Drop the GPU supply in runtime suspend
 
 With GPU_PM_VREG_OFF, panfrost drops the OPP table's vote on the GPU

@@ -1,4 +1,4 @@
-From b17d95e791785b0fee80644c6e9bedc25a22469e Mon Sep 17 00:00:00 2001
+From a5aa0326fff57839fb4deac9a5220746b4eb9a03 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
 Date: Tue, 24 Nov 2026 12:00:00 +0000
 Subject: [PATCH] drm/mediatek: ovl: Disable the interrupts left on by the boot
@@ -34,10 +34,10 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 13 insertions(+)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
-index 2bf09c2ad..ac586b698 100644
+index c8e9ac0a9..7eb673e77 100644
 --- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
 +++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
-@@ -649,6 +649,19 @@ static int mtk_disp_ovl_probe(struct platform_device *pdev)
+@@ -646,6 +646,19 @@ static int mtk_disp_ovl_probe(struct platform_device *pdev)
  	priv->data = of_device_get_match_data(dev);
  	platform_set_drvdata(pdev, priv);
  

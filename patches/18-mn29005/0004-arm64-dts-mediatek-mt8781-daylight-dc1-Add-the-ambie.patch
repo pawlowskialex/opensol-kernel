@@ -1,6 +1,6 @@
-From 6b46dc0ed16463243543a1f29fb3470af116633d Mon Sep 17 00:00:00 2001
+From ce22da13d5f8dc61f5ffac820d263b0b3e827d09 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:46:08 +0000
+Date: Fri, 25 Dec 2026 17:34:03 +0000
 Subject: [PATCH] arm64: dts: mediatek: mt8781-daylight-dc1: Add the ambient
  light sensor
 
@@ -12,7 +12,7 @@ Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
  1 file changed, 22 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
-index 965e88e34..3f4afa877 100644
+index ae95ff0aa..08d6aaf2b 100644
 --- a/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt8781-daylight-dc1.dts
 @@ -22,6 +22,7 @@ / {
@@ -23,7 +23,7 @@ index 965e88e34..3f4afa877 100644
  		i2c2 = &i2c2;
  		i2c5 = &i2c5;
  		i2c6 = &i2c6;
-@@ -450,6 +451,18 @@ touchscreen@41 {
+@@ -441,6 +442,18 @@ touchscreen@41 {
  	};
  };
  
@@ -42,7 +42,7 @@ index 965e88e34..3f4afa877 100644
  &i2c2 {
  	pinctrl-names = "default";
  	pinctrl-0 = <&i2c2_pins>;
-@@ -886,6 +899,15 @@ pins-bus {
+@@ -877,6 +890,15 @@ pins-bus {
  		};
  	};
  

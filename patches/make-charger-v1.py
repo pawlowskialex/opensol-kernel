@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build series 15 (MediaTek MT6375 sub-PMIC charger) on top of v7.4-rc2.
+"""Build series 15 (MediaTek MT6375 sub-PMIC charger) on top of v7.4.
 
-Run inside a clean kernel worktree at v7.4-rc2 (cwd). Produces:
+Run inside a clean kernel worktree at v7.4 (cwd). Produces:
 
   1. dt-bindings: mfd: Add MediaTek MT6375
   2. mfd: mt6370: Take the chip specifics from match data

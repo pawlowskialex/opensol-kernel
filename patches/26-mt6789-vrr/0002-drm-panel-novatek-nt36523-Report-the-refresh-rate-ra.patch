@@ -1,6 +1,6 @@
-From 2fbd413f6a53e6b6e7455f45104d547e5a6c564a Mon Sep 17 00:00:00 2001
+From fa39e061d6c38e605452ebb8b50c8b6f25c9fe84 Mon Sep 17 00:00:00 2001
 From: Alex Pawlowski <pawlowski.alx@gmail.com>
-Date: Wed, 25 Nov 2026 00:45:53 +0000
+Date: Fri, 25 Dec 2026 17:33:53 +0000
 Subject: [PATCH] drm/panel: novatek-nt36523: Report the refresh rate range of
  the DC-1 panel
 

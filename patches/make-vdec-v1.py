@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Build series 23 (MT6789 video decoder) on top of v7.4-rc2 (cwd: kernel
-worktree at v7.4-rc2).
+"""Build series 23 (MT6789 video decoder) on top of v7.4 (cwd: kernel
+worktree at v7.4).
 
 Produces:
 
