@@ -49,13 +49,14 @@ declare -A series_of=(
     ["mt6789: Add the video decoder"]=23-mt6789-vdec
 )
 declare -A base_of=( [12-mt6789-display]=opensol/02-mt6789-clk [21-mt6789-disp-pm]=opensol/12-mt6789-display
-                     [26-mt6789-vrr]=opensol/21-mt6789-disp-pm )
+                     [26-mt6789-vrr]=opensol/21-mt6789-disp-pm
+                     [28-dc1-mono-panel]=opensol/26-mt6789-vrr )
 
 # DT commits after 05's last commit (subject "...: Add Daylight DC-1")
 dc1=$(git log --format=%H --grep='^arm64: dts: mediatek: Add Daylight DC-1$' -1 "$I")
 mapfile -t dt < <(git rev-list --reverse "$dc1..$I" -- arch/arm64/boot/dts)
 
-for s in 04-mt6789-pmdomain 07-dc1-input 08-mc3416 09-rt4539 10-mt6789-thermal 11-mt6789-iommu 13-mt6789-gpu 14-mt6789-usb 15-mt6375-charger 16-dc1-battery 17-mt6789-audio 18-mn29005 19-mt6789-suspend 20-mt76-wifi 21-mt6789-disp-pm 22-mmc-reprobe 23-mt6789-vdec 24-mt6358-auxadc 25-mtk-ufs 26-mt6789-vrr 27-mtk-pmic-keys; do
+for s in 04-mt6789-pmdomain 07-dc1-input 08-mc3416 09-rt4539 10-mt6789-thermal 11-mt6789-iommu 13-mt6789-gpu 14-mt6789-usb 15-mt6375-charger 16-dc1-battery 17-mt6789-audio 18-mn29005 19-mt6789-suspend 20-mt76-wifi 21-mt6789-disp-pm 22-mmc-reprobe 23-mt6789-vdec 24-mt6358-auxadc 25-mtk-ufs 26-mt6789-vrr 27-mtk-pmic-keys 28-dc1-mono-panel; do
     b=opensol/$s base=${base_of[$s]:-v7.4-rc2} n=0
     if git rev-parse -q --verify "$b" >/dev/null; then  # DT-only series have no branch
         n=$(git rev-list --count "$base..$b")

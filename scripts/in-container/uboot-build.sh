@@ -23,6 +23,8 @@ git -C $src rev-parse -q --verify "$base^{commit}" >/dev/null || git -C $src fet
 if [ -d $wt ]; then git -C $wt checkout -q --detach && git -C $wt reset -q --hard && git -C $wt clean -qfdx; fi
 [ -d $wt ] || git -C $src worktree add -q --detach $wt "$base"
 git -C $wt checkout -q --detach "$base"
+# Fixed, so everyone gets the same commit IDs.
+export GIT_AUTHOR_DATE="2026-12-24T12:00:00Z" GIT_COMMITTER_DATE="2026-12-24T12:00:00Z"
 python3 /opensol/uboot/make-uboot.py $wt "$dts" "$ksrc"
 git -C $src branch -f opensol/dc1 "$(git -C $wt rev-parse HEAD)"
 

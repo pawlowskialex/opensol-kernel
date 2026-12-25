@@ -8,13 +8,13 @@ files and programs are the same in both.
 ## Before you start
 
 **What has and hasn't been tested**
-- The kernel runs daily on one DC-1, on the older, postmarketOS-based
-  dc-1-pmos with GNOME.
+- opensol runs daily on one DC-1. This guide (install, update and `confirm`)
+  was followed on that tablet on 2026-12-25. It has the older,
+  postmarketOS-based dc-1-pmos with GNOME.
 - dc-1-pmos is now based on Alpine with Plasma Mobile. The installer was tested
   against that version's boot image and tools on simulated partitions. **Nobody
   has reported running opensol on it yet.**
-- The U-Boot in the current source was tested in QEMU. An earlier build of it
-  runs on the DC-1 every day; this one hasn't been started there yet.
+- `uninstall` was only tested on simulated partitions.
 
 **What can go wrong**
 - opensol doesn't start: the bootloader tries twice, then returns to dc-1-pmos.
@@ -38,12 +38,9 @@ files and programs are the same in both.
 
 On the tablet, with dc-1-pmos running:
 
-1. Get `opensol-dc1-<version>.tar.gz` and its `.sha256` file. **There is no
-   prebuilt release yet**: it follows once this guide has been run on a tablet
-   from start to finish. Until then,
-   [build them](https://github.com/pawlowskialex/opensol-kernel/blob/main/docs/building.md)
-   and copy them to the tablet. Releases will appear
-   [here](https://github.com/pawlowskialex/opensol-kernel/releases).
+1. Download `opensol-dc1-<version>.tar.gz` and its `.sha256` file from the
+   [releases](https://github.com/pawlowskialex/opensol-kernel/releases), or
+   [build them](https://github.com/pawlowskialex/opensol-kernel/blob/main/docs/building.md).
 2. Check and unpack:
 
    ```sh

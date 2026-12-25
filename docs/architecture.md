@@ -104,7 +104,7 @@ We do not build yet another distro. "The OS" is:
 Display UX notes, specific to a 59/118 Hz (variable down to 6 Hz)
 greyscale reflective LCD with no e-ink waveforms:
 - A normal Wayland compositor works as-is.
-- High-contrast themes and the DRM CTM (CCORR) can be used for a true
-  greyscale pipeline.
+- The kernel converts the picture to grey (series 28), since the panel has
+  three subpixels per pixel but no colour filters.
 - OVL planes only rotate 0/180°, so portrait-native UI avoids a GPU blit
   every frame.

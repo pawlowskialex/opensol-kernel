@@ -15,7 +15,11 @@ U-Boot ── /EFI/BOOT/BOOTAA64.EFI on the ESP (= systemd-boot) ──▶ kerne
 
 ## Current state (2026-11-24)
 
-Installed on slot b: `device-data/backups/boot_b-uboot8-opensol83.img`
+Installed on slot b since 2026-12-25: the U-Boot of the opensol121 release
+(branch `opensol/dc1` 80bc28969, same source as uboot8 apart from the pin range
+in 0011 and a newer control devicetree), written by `install/opensol-install`.
+The ESP boot menu works with it. Before that:
+`device-data/backups/boot_b-uboot8-opensol83.img`
 (U-Boot `2027.01-rc2-00013-g2aefa94f6f9b`, sha256 24556367…, 2026-11-24,
 the review fixes below), the default boot path through systemd-boot on the
 ESP ("ESP" below); acceptance 10/10 with opensol117

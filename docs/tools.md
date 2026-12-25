@@ -32,6 +32,7 @@ explains the test procedure.
 | `scripts/tools/vrr-timing.py`, `vrr-latch.py`, `vrr-onoff.py` | what the early stop does when: trigger and `VFP_NL` written at chosen points of a frame, readback, on/off sequences (live `/dev/mem`, unblank first, restore themselves) |
 | `scripts/tools/vrr-kms/run.sh [-n] [FPS:SECS ...]` | KMS test client on the tablet from a text VT: page flips at programmed rates with or without `VRR_ENABLED`, flip timestamps against commit times, the panel's real frames from TE; a moving bar shows tearing |
 | `scripts/tools/vrr-power.sh [secs] [rounds]` | battery drain with a static picture at fixed 120 Hz, fixed 60 Hz and VRR idle (gauge current, `vrr-kms` on a text VT); tablet on battery; use ≥ 120 s phases (the gauge settles slowly) |
+| `scripts/tools/grey-matrix.py read / grey / colour` | the display's colour matrix (DISP_CCORR0) live via `/dev/mem`; needed only on kernels before opensol121 |
 | `scripts/tools/gamma-lut.py read [FILE] / write FILE / test R G B` | DISP_GAMMA0 LUT live via `/dev/mem` (all 4 banks, absolute values; writes encode the odd-entry differences); display on only; mutter rewrites it on night-light changes |
 | `scripts/tools/drm-props.py [card]` | CRTC and connector properties (`VRR_ENABLED`, `GAMMA_LUT`, `vrr_capable`) without DRM master, while the compositor runs |
 | `scripts/tools/video-power.sh [secs] [rounds] [dmabuf\|sysmem]` | battery drain, still desktop vs. looped 1080p30 H.264 hardware playback (fullscreen waylandsink), GNOME idle inhibited; on battery, session unlocked |

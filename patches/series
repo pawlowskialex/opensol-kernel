@@ -182,3 +182,6 @@
 18-mn29005/0004-arm64-dts-mediatek-mt8781-daylight-dc1-Add-the-ambie.patch
 22-mmc-reprobe/0003-arm64-dts-mediatek-mt8781-daylight-dc1-Power-the-Wi-.patch
 23-mt6789-vdec/0012-arm64-dts-mediatek-mt6789-Add-the-video-decoder.patch
+28-dc1-mono-panel/0001-drm-connector-Let-panels-report-that-they-are-monoch.patch
+28-dc1-mono-panel/0002-drm-panel-novatek-nt36523-Mark-the-DC-1-panel-as-mon.patch
+28-dc1-mono-panel/0003-drm-mediatek-Convert-to-grey-for-monochrome-panels.patch

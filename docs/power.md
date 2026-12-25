@@ -1670,3 +1670,19 @@ MediaTek SIP SMCs at boot, not sent by us).
   before; the gauge read 4516 right before and right after the hour).
   Standby on the ≈7.7 Ah pack: from ≈10 days to over a year in theory
   (self-discharge and gauge limits dominate at that level).
+
+## RT9471 setup fails in one start out of four (counted 2026-12-25)
+
+The journal since 2026-11-21 has 52 starts of opensol kernels; in 12 of them
+the RT9471's probe failed with "Failed to init registers", 6 times with -110
+and 6 times with -6. The earlier figure (2 in about 45) was too low.
+
+- It comes in groups: 9 starts in a row on 2026-12-17 (opensol119, uboot8),
+  then none in the next 7 opensol starts, then both starts on 2026-12-25
+  (opensol120 and 121, new U-Boot). So neither the kernel version nor the
+  U-Boot build explains it.
+- Binding the driver again later worked both times it was tried.
+- The device ID is read correctly before the failure. The first write of
+  `rt9471_init_regs` resets the chip, and the next write follows within a few
+  microseconds. Not known: which write fails, and whether a delay after the
+  reset or a retry cures it.

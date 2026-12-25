@@ -1,0 +1,180 @@
+From 25ac04bac4ca7c4e4c464d1f0c9acc6fd02b3c41 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Fri, 25 Dec 2026 16:03:37 +0000
+Subject: [PATCH] drm/mediatek: Convert to grey for monochrome panels
+
+A panel without colour filters needs the same value for R, G and B, or
+coloured areas show as stripes. Program the colour matrix (CCORR) to put
+the BT.709 luma on all three channels when the panel is reported as
+monochrome. If userspace sets a CTM, it is applied first and the result is
+converted.
+
+CCORR loses its registers with the power domain, so write the matrix
+whenever the CRTC is enabled, not only when userspace changes it. Nothing
+changes for other panels.
+
+On the Daylight DC-1, whose reflective panel is of this kind, red areas
+were striped before and are an even grey now.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_crtc.c       |  9 ++++-
+ drivers/gpu/drm/mediatek/mtk_ddp_comp.h   |  7 ++--
+ drivers/gpu/drm/mediatek/mtk_disp_ccorr.c | 42 +++++++++++++++++++----
+ drivers/gpu/drm/mediatek/mtk_disp_drv.h   |  3 +-
+ 4 files changed, 49 insertions(+), 12 deletions(-)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_crtc.c b/drivers/gpu/drm/mediatek/mtk_crtc.c
+index af33a69b3..73f786b5e 100644
+--- a/drivers/gpu/drm/mediatek/mtk_crtc.c
++++ b/drivers/gpu/drm/mediatek/mtk_crtc.c
+@@ -44,6 +44,7 @@
+ struct mtk_crtc {
+ 	struct drm_crtc			base;
+ 	bool				enabled;
++	bool				monochrome;
+ 
+ 	bool				pending_needs_vblank;
+ 	struct drm_pending_vblank_event	*event;
+@@ -360,6 +361,7 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
+ 	width = crtc->state->adjusted_mode.hdisplay;
+ 	height = crtc->state->adjusted_mode.vdisplay;
+ 	vrefresh = drm_mode_vrefresh(&crtc->state->adjusted_mode);
++	mtk_crtc->monochrome = false;
+ 
+ 	drm_for_each_encoder(encoder, crtc->dev) {
+ 		if (encoder->crtc != crtc)
+@@ -372,6 +374,8 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
+ 			if (connector->display_info.bpc != 0 &&
+ 			    bpc > connector->display_info.bpc)
+ 				bpc = connector->display_info.bpc;
++			if (connector->display_info.monochrome)
++				mtk_crtc->monochrome = true;
+ 		}
+ 		drm_connector_list_iter_end(&conn_iter);
+ 	}
+@@ -415,6 +419,8 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
+ 			mtk_ddp_comp_bgclr_in_on(comp);
+ 
+ 		mtk_ddp_comp_config(comp, width, height, vrefresh, bpc, NULL);
++		if (mtk_crtc->monochrome)
++			mtk_ddp_ctm_set(comp, crtc->state, true);
+ 		mtk_ddp_comp_start(comp);
+ 	}
+ 
+@@ -1067,7 +1073,8 @@ static void mtk_crtc_atomic_flush(struct drm_crtc *crtc,
+ 	if (crtc->state->color_mgmt_changed)
+ 		for (i = 0; i < mtk_crtc->ddp_comp_nr; i++) {
+ 			mtk_ddp_gamma_set(mtk_crtc->ddp_comp[i], crtc->state);
+-			mtk_ddp_ctm_set(mtk_crtc->ddp_comp[i], crtc->state);
++			mtk_ddp_ctm_set(mtk_crtc->ddp_comp[i], crtc->state,
++					mtk_crtc->monochrome);
+ 		}
+ 	mtk_crtc_vrr_set(mtk_crtc, crtc->state->vrr_enabled);
+ 	mtk_crtc_update_config(mtk_crtc, !!mtk_crtc->event);
+diff --git a/drivers/gpu/drm/mediatek/mtk_ddp_comp.h b/drivers/gpu/drm/mediatek/mtk_ddp_comp.h
+index f811a1a06..91cffd307 100644
+--- a/drivers/gpu/drm/mediatek/mtk_ddp_comp.h
++++ b/drivers/gpu/drm/mediatek/mtk_ddp_comp.h
+@@ -94,7 +94,7 @@ struct mtk_ddp_comp_funcs {
+ 	void (*bgclr_in_on)(struct device *dev);
+ 	void (*bgclr_in_off)(struct device *dev);
+ 	void (*ctm_set)(struct device *dev,
+-			struct drm_crtc_state *state);
++			struct drm_crtc_state *state, bool monochrome);
+ 	struct device * (*dma_dev_get)(struct device *dev);
+ 	u32 (*get_blend_modes)(struct device *dev);
+ 	const u32 *(*get_formats)(struct device *dev);
+@@ -278,10 +278,11 @@ static inline void mtk_ddp_comp_bgclr_in_off(struct mtk_ddp_comp *comp)
+ }
+ 
+ static inline void mtk_ddp_ctm_set(struct mtk_ddp_comp *comp,
+-				   struct drm_crtc_state *state)
++				   struct drm_crtc_state *state,
++				   bool monochrome)
+ {
+ 	if (comp->funcs && comp->funcs->ctm_set)
+-		comp->funcs->ctm_set(comp->dev, state);
++		comp->funcs->ctm_set(comp->dev, state, monochrome);
+ }
+ 
+ static inline struct device *mtk_ddp_comp_dma_dev_get(struct mtk_ddp_comp *comp)
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ccorr.c b/drivers/gpu/drm/mediatek/mtk_disp_ccorr.c
+index cd35d8a42..9911011da 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_ccorr.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_ccorr.c
+@@ -81,7 +81,26 @@ void mtk_ccorr_stop(struct device *dev)
+ 	writel_relaxed(0x0, ccorr->regs + DISP_CCORR_EN);
+ }
+ 
+-void mtk_ccorr_ctm_set(struct device *dev, struct drm_crtc_state *state)
++/* Make each output channel the BT.709 luma of what the matrix gave before. */
++static void mtk_ccorr_to_grey(u16 *coeffs)
++{
++	/* in 1/2048 */
++	static const int luma[] = { 435, 1465, 148 };
++	int i;
++
++	for (i = 0; i < 3; i++) {
++		int sum = luma[0] * (s16)coeffs[i] +
++			  luma[1] * (s16)coeffs[3 + i] +
++			  luma[2] * (s16)coeffs[6 + i];
++
++		coeffs[i] = DIV_ROUND_CLOSEST(sum, 2048);
++		coeffs[3 + i] = coeffs[i];
++		coeffs[6 + i] = coeffs[i];
++	}
++}
++
++void mtk_ccorr_ctm_set(struct device *dev, struct drm_crtc_state *state,
++		       bool monochrome)
+ {
+ 	struct mtk_disp_ccorr *ccorr = dev_get_drvdata(dev);
+ 	struct drm_property_blob *blob = state->ctm;
+@@ -92,14 +111,23 @@ void mtk_ccorr_ctm_set(struct device *dev, struct drm_crtc_state *state)
+ 	struct cmdq_pkt *cmdq_pkt = NULL;
+ 	u32 matrix_bits = ccorr->data->matrix_bits;
+ 
+-	if (!blob)
++	if (blob) {
++		ctm = (struct drm_color_ctm *)blob->data;
++		input = ctm->matrix;
++
++		for (i = 0; i < ARRAY_SIZE(coeffs); i++)
++			coeffs[i] = drm_color_ctm_s31_32_to_qm_n(input[i], 2,
++								 matrix_bits);
++	} else if (monochrome) {
++		coeffs[0] = BIT(matrix_bits);
++		coeffs[4] = BIT(matrix_bits);
++		coeffs[8] = BIT(matrix_bits);
++	} else {
+ 		return;
++	}
+ 
+-	ctm = (struct drm_color_ctm *)blob->data;
+-	input = ctm->matrix;
+-
+-	for (i = 0; i < ARRAY_SIZE(coeffs); i++)
+-		coeffs[i] = drm_color_ctm_s31_32_to_qm_n(input[i], 2, matrix_bits);
++	if (monochrome)
++		mtk_ccorr_to_grey(coeffs);
+ 
+ 	mtk_ddp_write(cmdq_pkt, coeffs[0] << 16 | coeffs[1],
+ 		      &ccorr->cmdq_reg, ccorr->regs, DISP_CCORR_COEF_0);
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_drv.h b/drivers/gpu/drm/mediatek/mtk_disp_drv.h
+index 51d4a379e..ebec741a3 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_drv.h
++++ b/drivers/gpu/drm/mediatek/mtk_disp_drv.h
+@@ -23,7 +23,8 @@ void mtk_aal_gamma_set(struct device *dev, struct drm_crtc_state *state);
+ void mtk_aal_start(struct device *dev);
+ void mtk_aal_stop(struct device *dev);
+ 
+-void mtk_ccorr_ctm_set(struct device *dev, struct drm_crtc_state *state);
++void mtk_ccorr_ctm_set(struct device *dev, struct drm_crtc_state *state,
++		       bool monochrome);
+ int mtk_ccorr_clk_enable(struct device *dev);
+ void mtk_ccorr_clk_disable(struct device *dev);
+ void mtk_ccorr_config(struct device *dev, unsigned int w,
+-- 
+2.47.3
+

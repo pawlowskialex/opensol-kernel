@@ -37,6 +37,7 @@ gen opensol/11-mt6789-iommu /opensol/patches/make-iommu-v1.py
 gen opensol/12-mt6789-display /opensol/patches/make-display-v1.py opensol/02-mt6789-clk
 gen opensol/21-mt6789-disp-pm /opensol/patches/make-disp-pm-v1.py opensol/12-mt6789-display
 gen opensol/26-mt6789-vrr /opensol/patches/make-vrr-v1.py opensol/21-mt6789-disp-pm
+gen opensol/28-dc1-mono-panel /opensol/patches/make-mono-v1.py opensol/26-mt6789-vrr
 
 cd /work/wt/dts
 git checkout -q -f -B opensol/m2-integration v7.4-rc2
@@ -47,6 +48,7 @@ for s in 01-mt6789-bindings 02-mt6789-clk 03-mt6789-pinctrl 04-mt6789-pmdomain 0
         git cherry-pick "opensol/02-mt6789-clk..opensol/12-mt6789-display" >/dev/null
         git cherry-pick "opensol/12-mt6789-display..opensol/21-mt6789-disp-pm" >/dev/null
         git cherry-pick "opensol/21-mt6789-disp-pm..opensol/26-mt6789-vrr" >/dev/null
+        git cherry-pick "opensol/26-mt6789-vrr..opensol/28-dc1-mono-panel" >/dev/null
     fi
 done
 python3 /opensol/patches/make-dts-m2.py >/dev/null

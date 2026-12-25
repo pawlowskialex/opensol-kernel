@@ -1,0 +1,59 @@
+From 3dd5704e245102a5b650a5ec4e33c499d47aca7e Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Fri, 25 Dec 2026 16:03:37 +0000
+Subject: [PATCH] drm/connector: Let panels report that they are monochrome
+
+There are LCD panels that are built and driven like a colour panel, with
+three subpixels for each pixel and RGB data on the link, but have no
+colour filters. Such a panel shows grey as intended, but a saturated
+colour only lights one or two of the three subpixels and appears as fine
+stripes.
+
+The picture has to be converted to grey before it is sent. The display
+driver can usually do that with its colour matrix, but it can't know that
+it has to: only the panel driver knows what the panel is.
+
+Add a flag to struct drm_display_info for that.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/gpu/drm/drm_edid.c  | 1 +
+ include/drm/drm_connector.h | 8 ++++++++
+ 2 files changed, 9 insertions(+)
+
+diff --git a/drivers/gpu/drm/drm_edid.c b/drivers/gpu/drm/drm_edid.c
+index b8f882a17..953d92867 100644
+--- a/drivers/gpu/drm/drm_edid.c
++++ b/drivers/gpu/drm/drm_edid.c
+@@ -6842,6 +6842,7 @@ static void drm_reset_display_info(struct drm_connector *connector)
+ 	info->edid_hdmi_ycbcr444_dc_modes = 0;
+ 
+ 	info->non_desktop = 0;
++	info->monochrome = false;
+ 	memset(&info->monitor_range, 0, sizeof(info->monitor_range));
+ 	memset(&info->luminance_range, 0, sizeof(info->luminance_range));
+ 
+diff --git a/include/drm/drm_connector.h b/include/drm/drm_connector.h
+index 2ee7c5932..dbfedff45 100644
+--- a/include/drm/drm_connector.h
++++ b/include/drm/drm_connector.h
+@@ -1000,6 +1000,14 @@ struct drm_display_info {
+ 	 */
+ 	bool non_desktop;
+ 
++	/**
++	 * @monochrome: The panel takes RGB data but has no colour filters: the
++	 * R, G and B values of a pixel drive three grey subpixels next to each
++	 * other. The display driver must send the same value for all three,
++	 * or coloured areas show as stripes. Set by panel drivers.
++	 */
++	bool monochrome;
++
+ 	/**
+ 	 * @monitor_range: Frequency range supported by monitor range descriptor
+ 	 */
+
+base-commit: 7475ea8b58616b33c04afb976cf0fbaad9dd63fb
+-- 
+2.47.3
+

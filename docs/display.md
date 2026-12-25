@@ -979,3 +979,21 @@ From the review of 2026-11-22. Generators: `make-display-v1.py`
   that owns their devices (`mtk_ddp_comp_init()` only looks devices up).
 - **26:** `vrr_capable` is set by `drm_bridge_connector` after `get_modes()`
   from `monitor_range` (new first patch), not from the DSI's `mode_valid()`.
+
+## The panel needs a grey picture (series 28, 2026-12-25)
+
+The panel is black and white but is driven like a colour panel: three
+subpixels per pixel, RGB data, no colour filters. A saturated colour lights
+only some of the subpixels. The YouTube logo (red) showed as stripes on
+opensol120.
+
+- **Cause:** DISP_CCORR0 (0x1400b000) held the identity matrix. dc-1-pmos's
+  kernel writes the BT.709 luma to all three channels there
+  (`mtk_ccorr_config()`); series 12 had left that out.
+- **Proof:** writing the same five values live
+  (`scripts/tools/grey-matrix.py grey`) made the logo an even grey.
+- **Fix:** series 28. The panel driver reports a monochrome panel, and
+  drm/mediatek converts to grey after any CTM from userspace.
+- **Left:** the gamma table comes after the matrix and has one curve per
+  channel. A desktop's night light lowers green and blue there, so the three
+  subpixels differ again while it's on.

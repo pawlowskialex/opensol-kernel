@@ -1,0 +1,52 @@
+From 5236ac3152c7225795beef6944505993bb109477 Mon Sep 17 00:00:00 2001
+From: Alex Pawlowski <pawlowski.alx@gmail.com>
+Date: Fri, 25 Dec 2026 16:03:37 +0000
+Subject: [PATCH] drm/panel: novatek-nt36523: Mark the DC-1 panel as monochrome
+
+The reflective Sharp panel of the Daylight DC-1 has three subpixels for
+each pixel but no colour filters. A red area only lights every third
+subpixel column and shows as stripes.
+
+Report the panel as monochrome, so that the display driver converts the
+picture to grey. Also report that there is no subpixel order: text
+rendering that relies on it only makes the edges uneven.
+
+Signed-off-by: Alex Pawlowski <pawlowski.alx@gmail.com>
+---
+ drivers/gpu/drm/panel/panel-novatek-nt36523.c | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/drivers/gpu/drm/panel/panel-novatek-nt36523.c b/drivers/gpu/drm/panel/panel-novatek-nt36523.c
+index e061351a0..4eebce206 100644
+--- a/drivers/gpu/drm/panel/panel-novatek-nt36523.c
++++ b/drivers/gpu/drm/panel/panel-novatek-nt36523.c
+@@ -61,6 +61,7 @@ struct panel_desc {
+ 	bool is_dual_dsi;
+ 	bool has_dcs_backlight;
+ 	bool has_avdd_avee;
++	bool monochrome;
+ };
+ 
+ static inline struct panel_info *to_panel_info(struct drm_panel *panel)
+@@ -1089,6 +1090,7 @@ static const struct panel_desc dc1_sharp_desc = {
+ 	.init_sequence = dc1_sharp_init_sequence,
+ 	.reset = dc1_sharp_reset,
+ 	.has_avdd_avee = true,
++	.monochrome = true,
+ };
+ 
+ static void nt36523_reset(struct panel_info *pinfo)
+@@ -1249,6 +1251,10 @@ static int nt36523_get_modes(struct drm_panel *panel,
+ 	connector->display_info.width_mm = pinfo->desc->width_mm;
+ 	connector->display_info.height_mm = pinfo->desc->height_mm;
+ 	connector->display_info.bpc = pinfo->desc->bpc;
++	if (pinfo->desc->monochrome) {
++		connector->display_info.monochrome = true;
++		connector->display_info.subpixel_order = SubPixelNone;
++	}
+ 	if (pinfo->desc->min_vrefresh) {
+ 		connector->display_info.monitor_range.min_vfreq =
+ 			pinfo->desc->min_vrefresh;
+-- 
+2.47.3
+

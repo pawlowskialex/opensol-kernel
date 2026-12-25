@@ -71,5 +71,6 @@ Hard-won facts about this hardware and about testing on it.
   re-probe and keeps the SPM out of its deepest level; space suspend tests
   ≥ 20 s apart.
 - **The DC-1 panel is black and white:** check colour-path changes in
-  registers, not by eye.
+  registers, not by eye. But do look at saturated colours: if they show as
+  stripes, the grey conversion is missing.
 

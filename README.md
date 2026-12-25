@@ -4,7 +4,7 @@ Mainline Linux for the [Daylight DC-1](https://daylightcomputer.com), the
 10.5" black and white tablet (codename `jagar`, MediaTek MT8781 / Helio G99,
 the same chip as the MT6789).
 
-opensol is Linux v7.4-rc2 plus 184 patches, written to be sent upstream, and a
+opensol is Linux v7.4-rc2 plus 187 patches, written to be sent upstream, and a
 mainline U-Boot that makes the tablet boot like a PC. The goal is that an
 unmodified kernel.org kernel and an ordinary distribution run on the DC-1.
 
@@ -38,8 +38,8 @@ You need a DC-1 with an unlocked bootloader that already runs
 it, on the other boot slot, and uses its root filesystem. If opensol doesn't
 start, the tablet goes back to dc-1-pmos by itself.
 
-- **Install:** [docs/install.md](docs/install.md). There is no prebuilt release
-  yet, so you build it first.
+- **Install:** [docs/install.md](docs/install.md), with a prebuilt
+  [release](https://github.com/pawlowskialex/opensol-kernel/releases)
 - **Build it yourself:** [docs/building.md](docs/building.md). In short, with
   Docker:
 

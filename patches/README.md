@@ -5,9 +5,9 @@ Each `NN-*` directory holds a series as `git format-patch` output against
 container from a clean worktree of `v7.4-rc2` (`scripts/opensol shell`).
 
 `scripts/in-container/m2-integration.sh` regenerates 04, 07–15, 17, 18 and
-20–27 (12 on top of 02, 21 on top of 12, 26 on top of 21) and rebuilds
+20–28 (12 on top of 02, 21 on top of 12, 26 on top of 21, 28 on top of 26) and rebuilds
 `opensol/m2-integration`: 01–04, 07–10, 17, 15, 14, 20, 22, 18, 24, 25, 27,
-11, 13, 12 (kernel), 21, 26, 23, then 05, then the DT commits of
+11, 13, 12 (kernel), 21, 26, 28, 23, then 05, then the DT commits of
 `make-dts-m2.py` (series 16 and 19 are
 DT only). `scripts/in-container/export-m2.sh` exports those series; copy
 back only the series you changed (the others differ in metadata only) and
@@ -36,6 +36,7 @@ its kernel patches, since they apply on top of 05.
 | `23-mt6789-vdec/` | `make-vdec-v1.py` (backend source in `files/vdec/`), plus the decoder DT patch from `make-dts-m2.py` | media: mtk-vcodec decodes MT6789's H.264, HEVC, VP9, VP8 and MPEG-2 without firmware (two mainline fixes first: S_FMT busy handling, interrupt without a context; binding, no-firmware type, hold-capture, shared VP9 layouts, shared code + one backend per codec); DT: VDEC domain, vdecsys, larb 4, decoder with 12 regions. See its README |
 | `21-mt6789-disp-pm/` | `make-disp-pm-v1.py` (on series 12) | Display power domain off when blanked: runtime PM in DDP components, the DSI (own references) and mtk-mutex, one component driver for DITHER/DSC/OD/POSTMASK/UFOE. See its README |
 | `26-mt6789-vrr/` | `make-vrr-v1.py` (on series 21) | Variable refresh rate on the DSI panel: `vrr_capable` from the bridge connector, panel refresh range, DSI VFP early stop, CRTC starts frames on demand. See its README |
+| `28-dc1-mono-panel/` | `make-mono-v1.py` (on series 26) | The DC-1's panel has no colour filters: the panel driver reports it as monochrome and drm/mediatek converts the picture to grey (CCORR). See its README |
 | `24-mt6358-auxadc/` | `make-auxadc-v1.py` | iio: mt6359-auxadc: MT6357/MT6358 impedance reading masked, MT6358 VBAT scale (two fixes, `Fixes:` 3587914bf61d). See its README |
 | `25-mtk-ufs/` | `make-ufs-v1.py` | scsi: ufs-mediatek: no `PA_TXHSADAPTTYPE` write on pre-UniPro-1.8 hosts (`Fixes:` 7212d624f863). See its README |
 | `27-mtk-pmic-keys/` | `make-pmic-keys-v1.py` | Input: mtk-pmic-keys: long-press reset bits of MT6357/MT6358/MT6359 (`Fixes:` ×3, stable). See its README |
